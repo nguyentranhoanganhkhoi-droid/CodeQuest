@@ -6,7 +6,7 @@
     <title>{{.Title}}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Orbitron:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/app.css">
     <style>
         .lesson-layout { display: grid; grid-template-columns: 270px 1fr; gap: 22px; align-items: start; }
@@ -119,26 +119,25 @@
     </style>
 </head>
 <body>
-<div class="app-shell">
     {{template "sidebar" .}}
 
-    <div class="main-content-shell">
-        <header class="top-bar">
-            <div class="top-bar-left">
-                <button class="mobile-menu-btn" onclick="toggleMobileSidebar()">☰</button>
-                <a href="/courses" style="color:#94a3b8; text-decoration:none; font-size:13px; font-weight:700;">← Lộ trình</a>
-                <span style="font-weight:800; font-size:15px;">🐍 Học & Chạy Python Trực Tiếp</span>
+    <main class="main-container">
+        <div class="top-bar">
+            <div style="display:flex; align-items:center; gap:10px;">
+                <button class="cq-mobile-menu-btn" onclick="toggleCqSidebar()">☰</button>
+                <a href="/courses" style="color:#00f2fe; text-decoration:none; font-size:13px; font-weight:700;">← Kho Bài Học 4.0</a>
+                <div class="sys-ready"><span class="pulse-dot"></span><span>CODEQUEST // PYTHON CODE LAB (PYODIDE)</span></div>
             </div>
-            <div class="auth-actions">
+            <div class="auth-btns">
                 {{if .IsLoggedIn}}
-                    <a href="/profile" class="user-pill">👤 {{.Username}}</a>
+                    <a href="/profile" class="user-pill-box">👤 {{.Username}}</a>
                 {{else}}
                     <a href="/login" class="btn-login">Đăng nhập lưu tiến độ</a>
                 {{end}}
             </div>
-        </header>
+        </div>
 
-        <main class="page-body">
+        <div>
             <div class="lesson-layout">
                 <aside class="lesson-nav-panel" id="lesson-sidebar-list">
                     <div class="lesson-nav-title">10 Bài Học Python</div>
@@ -187,15 +186,12 @@
                     </div>
                 </div>
             </div>
-        </main>
-    </div>
-</div>
+        </div>
+    </main>
 
 <script src="/static/pyodide_runner.js"></script>
 <script>
-    const COMPLETED_LESSONS = {
-        {{if .User}}{{range $k, $v := .User.CompletedLessons}}{{if $v}}{{$k}}: true,{{end}}{{end}}{{end}}
-    };
+    const COMPLETED_LESSONS = {};
 
     const LESSON_DATABASE = {
         1: {

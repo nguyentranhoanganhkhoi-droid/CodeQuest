@@ -6,427 +6,303 @@
     <title>{{.Title}}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&family=Orbitron:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/app.css">
     <style>
-        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 22px; }
-        .stat-card { background: #0b1222; border: 1.5px solid #17233b; border-radius: 15px; padding: 18px 20px; }
-        .stat-lbl { color: #94a3b8; font-size: 12px; font-weight: 700; text-transform: uppercase; }
-        .stat-num { font-size: 26px; font-weight: 800; color: #38bdf8; font-family: 'Fira Code', monospace; margin-top: 6px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+        .stat-card { background: #070e20; border: 1.5px solid rgba(0, 242, 254, 0.28); border-radius: 16px; padding: 18px 20px; }
+        .stat-lbl { font-size: 11.5px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.6px; }
+        .stat-val { font-family: 'Orbitron', monospace; font-size: 26px; font-weight: 900; color: #00f2fe; margin-top: 6px; }
 
-        .admin-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
-        .admin-tab-btn {
-            background: #0b1222; border: 1.5px solid #1e2d4a; color: #94a3b8;
-            padding: 10px 18px; border-radius: 10px; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: 0.2s;
+        .admin-tabs { display: flex; flex-wrap: wrap; gap: 10px; }
+        .tab-btn {
+            background: #070e20; border: 1.5px solid rgba(0, 242, 254, 0.25); color: #94a3b8;
+            padding: 10px 18px; border-radius: 11px; font-size: 13px; font-weight: 800; cursor: pointer; transition: 0.2s;
         }
-        .admin-tab-btn:hover { color: #fff; border-color: #38bdf8; }
-        .admin-tab-btn.active { background: rgba(56, 189, 248, 0.16); border-color: #38bdf8; color: #38bdf8; }
-
+        .tab-btn.active { background: rgba(0, 242, 254, 0.16); border-color: #00f2fe; color: #00f2fe; box-shadow: 0 0 16px rgba(0, 242, 254, 0.2); }
         .tab-panel { display: none; }
-        .tab-panel.active { display: block; }
+        .tab-panel.active { display: flex; flex-direction: column; gap: 16px; }
 
-        .table-wrap { background: #0b1222; border: 1.5px solid #17233b; border-radius: 16px; overflow-x: auto; margin-bottom: 22px; }
-        table { width: 100%; border-collapse: collapse; text-align: left; min-width: 680px; }
-        th, td { padding: 13px 16px; border-bottom: 1px solid #131f35; font-size: 13.5px; }
-        th { background: #0f192d; color: #94a3b8; font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; }
-        tr:hover td { background: rgba(56, 189, 248, 0.04); }
+        .table-wrap { background: #070e20; border: 1.5px solid rgba(0, 242, 254, 0.25); border-radius: 16px; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 700px; }
+        th { background: #0c1730; color: #00f2fe; font-family: 'Orbitron', sans-serif; font-size: 11px; padding: 13px 16px; text-align: left; border-bottom: 1.5px solid rgba(0, 242, 254, 0.2); }
+        td { padding: 13px 16px; border-bottom: 1px solid rgba(30, 48, 84, 0.65); font-size: 13.5px; }
+        tr:hover td { background: rgba(0, 242, 254, 0.04); }
 
-        .action-tag { background: rgba(56, 189, 248, 0.14); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); padding: 3px 9px; border-radius: 6px; font-size: 12px; font-weight: 600; }
-        .btn-sm { padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 700; border: 1px solid #283a5c; background: #111c33; color: #e2e8f0; cursor: pointer; margin-right: 4px; }
-        .btn-sm:hover { border-color: #38bdf8; color: #38bdf8; }
-        .btn-sm.danger { border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; background: rgba(239, 68, 68, 0.1); }
-        .btn-sm.danger:hover { background: #ef4444; color: #fff; }
+        .badge-on { background: rgba(74, 222, 128, 0.15); border: 1px solid #4ade80; color: #4ade80; padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 800; }
+        .badge-off { background: rgba(244, 63, 94, 0.15); border: 1px solid #f43f5e; color: #fb7185; padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 800; }
+        .btn-sm { background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.4); color: #00f2fe; padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer; margin-right: 4px; }
+        .btn-sm:hover { background: #00f2fe; color: #030611; }
+        .btn-sm.danger { background: rgba(244, 63, 94, 0.12); border-color: rgba(244, 63, 94, 0.45); color: #fda4af; }
+        .btn-sm.danger:hover { background: #e11d48; color: #fff; }
 
-        .q-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-        .q-field { display: flex; flex-direction: column; gap: 6px; }
+        .q-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .q-field { display: flex; flex-direction: column; gap: 5px; }
         .q-field.full { grid-column: 1 / -1; }
-        .q-field label { font-size: 12.5px; font-weight: 700; color: #cbd5e1; }
+        .q-field label { font-size: 12px; font-weight: 700; color: #cbd5e1; }
         .q-field input, .q-field select, .q-field textarea {
-            background: #050914; border: 1.5px solid #1e2d4a; color: #f8fafc; padding: 10px 12px;
-            border-radius: 9px; font-size: 13.5px; font-family: inherit; outline: none;
+            background: #040814; border: 1.5px solid rgba(0, 242, 254, 0.25); color: #fff;
+            padding: 9px 12px; border-radius: 9px; font-size: 13px; outline: none;
         }
-        .q-field textarea { font-family: 'Fira Code', monospace; min-height: 70px; resize: vertical; }
-        .q-field input:focus, .q-field select:focus, .q-field textarea:focus { border-color: #38bdf8; }
-        .btn-primary {
-            background: linear-gradient(135deg, #0ea5e9, #0284c7); color: #fff; border: none;
-            padding: 10px 20px; border-radius: 9px; font-weight: 800; font-size: 13.5px; cursor: pointer;
-        }
+        .q-field textarea { font-family: 'Fira Code', monospace; min-height: 66px; }
+        .btn-primary { background: linear-gradient(135deg, #00d2ff, #ff6b00); color: #fff; border: none; padding: 10px 20px; border-radius: 9px; font-weight: 800; cursor: pointer; }
 
-        @media (max-width: 900px) {
-            .stats-grid { grid-template-columns: repeat(2, 1fr); }
-            .q-form-grid { grid-template-columns: 1fr; }
-        }
+        .modal-bg { position: fixed; inset: 0; background: rgba(2, 6, 20, 0.85); display: none; align-items: center; justify-content: center; z-index: 300; padding: 18px; }
+        .modal-box { background: #070e20; border: 2px solid #00f2fe; border-radius: 18px; padding: 22px; width: 100%; max-width: 660px; max-height: 84vh; display: flex; flex-direction: column; gap: 12px; }
+        .hist-scroll { overflow-y: auto; max-height: 56vh; display: flex; flex-direction: column; gap: 8px; }
+
+        @media (max-width: 900px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } .q-grid { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
-<div class="app-shell">
     {{template "sidebar" .}}
 
-    <div class="main-content-shell">
-        <header class="top-bar">
-            <div class="top-bar-left">
-                <button class="mobile-menu-btn" onclick="toggleMobileSidebar()">☰</button>
-                <span style="font-weight:800; font-size:15px; color:#fca5a5;">🛡️ ADMIN CONSOLE — QUẢN TRỊ PYARENA</span>
+    <main class="main-container">
+        <div class="top-bar">
+            <div style="display:flex; align-items:center; gap:10px;">
+                <button class="cq-mobile-menu-btn" onclick="toggleCqSidebar()">☰</button>
+                <div class="sys-ready" style="color:#fb7185;"><span class="pulse-dot"></span><span>CODEQUEST // ADMIN COMMAND CONSOLE 4.0</span></div>
             </div>
-            <div class="auth-actions">
-                <div class="sys-status"><span class="status-dot"></span><span>LIVE 2.0s</span></div>
+            <div class="auth-btns">
+                <a href="/logout" class="btn-logout-top">🚪 Đăng xuất</a>
             </div>
-        </header>
+        </div>
 
-        <main class="page-body">
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <div class="stat-lbl">Đang Hoạt Động</div>
-                    <div class="stat-num" id="stat-active">0</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-lbl">Phòng Đấu Live</div>
-                    <div class="stat-num" id="stat-rooms" style="color:#fb7185;">0</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-lbl">Tổng Tài Khoản</div>
-                    <div class="stat-num" id="stat-users" style="color:#4ade80;">0</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-lbl">Ngân Hàng Câu Hỏi</div>
-                    <div class="stat-num" id="stat-questions" style="color:#fbbf24;">0</div>
-                </div>
+        <div class="stats-grid">
+            <div class="stat-card"><div class="stat-lbl">ĐANG ONLINE</div><div class="stat-val" id="st-on" style="color:#4ade80;">0</div></div>
+            <div class="stat-card"><div class="stat-lbl">PHÒNG ĐẤU LIVE</div><div class="stat-val" id="st-rooms" style="color:#fb7185;">0</div></div>
+            <div class="stat-card"><div class="stat-lbl">TỔNG TÀI KHOẢN</div><div class="stat-val" id="st-users">0</div></div>
+            <div class="stat-card"><div class="stat-lbl">NGÂN HÀNG CÂU HỎI</div><div class="stat-val" id="st-q" style="color:#fb923c;">0</div></div>
+        </div>
+
+        <div class="admin-tabs">
+            <button class="tab-btn active" onclick="switchTab('live', this)">📡 Giám sát Online/Offline & Phòng Live</button>
+            <button class="tab-btn" onclick="switchTab('users', this)">👥 Quản lý Tài khoản</button>
+            <button class="tab-btn" onclick="switchTab('questions', this)">📚 Ngân hàng Câu hỏi (CRUD)</button>
+            <button class="tab-btn" onclick="switchTab('matches', this)">🏆 Lịch sử Trận đấu</button>
+        </div>
+
+        <section id="tab-live" class="tab-panel active">
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>NGƯỜI CHƠI</th><th>TRẠNG THÁI</th><th>HOẠT ĐỘNG GẦN NHẤT</th><th>ĐIỂM / LẦN CUỐI</th><th>NHẬT KÝ</th></tr></thead>
+                    <tbody id="act-tbody"></tbody>
+                </table>
             </div>
-
-            <div class="admin-tabs">
-                <button class="admin-tab-btn active" onclick="switchAdminTab('live', this)">📡 Giám sát Live & Phòng Đấu</button>
-                <button class="admin-tab-btn" onclick="switchAdminTab('users', this)">👥 Quản lý Tài khoản</button>
-                <button class="admin-tab-btn" onclick="switchAdminTab('questions', this)">📚 Ngân hàng Câu hỏi</button>
-                <button class="admin-tab-btn" onclick="switchAdminTab('matches', this)">🏆 Lịch sử Trận đấu</button>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>MÃ PHÒNG</th><th>CHẾ ĐỘ</th><th>NGƯỜI CHƠI</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
+                    <tbody id="rooms-tbody"></tbody>
+                </table>
             </div>
+        </section>
 
-            <!-- TAB 1: LIVE MONITORING -->
-            <section id="tab-live" class="tab-panel active">
-                <h3 style="font-size:15px; margin-bottom:10px; color:#38bdf8;">👤 Hoạt động người chơi thời gian thực</h3>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr><th>Người chơi</th><th>Hoạt động hiện tại</th><th>Trạng thái</th><th>Cập nhật</th></tr>
-                        </thead>
-                        <tbody id="players-tbody">
-                            <tr><td colspan="4" style="text-align:center; color:#94a3b8; padding:24px;">Đang tải...</td></tr>
-                        </tbody>
-                    </table>
+        <section id="tab-users" class="tab-panel">
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>TÀI KHOẢN</th><th>VAI TRÒ</th><th>ELO</th><th>EXP</th><th>THẮNG / TRẬN</th><th>THAO TÁC</th></tr></thead>
+                    <tbody id="users-tbody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="tab-questions" class="tab-panel">
+            <div class="cq-hud-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <strong id="q-title-lbl" style="color:#00f2fe;">➕ Thêm Câu Hỏi Mới Vào Ngân Hàng Đấu Trường</strong>
+                    <button id="btn-q-cancel" class="btn-sm" style="display:none;" onclick="resetQ()">Hủy sửa</button>
                 </div>
-
-                <h3 style="font-size:15px; margin-bottom:10px; color:#fb7185;">⚔️ Các phòng Đấu trường đang mở</h3>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr><th>Mã phòng</th><th>Tên phòng</th><th>Chế độ / Chủ đề</th><th>Người chơi</th><th>Trạng thái</th><th>Thao tác</th></tr>
-                        </thead>
-                        <tbody id="rooms-tbody">
-                            <tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:24px;">Chưa có phòng nào đang hoạt động.</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            <!-- TAB 2: USERS MANAGEMENT -->
-            <section id="tab-users" class="tab-panel">
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr><th>Tài khoản</th><th>Vai trò</th><th>Elo</th><th>Thắng / Trận</th><th>Bài học & Code</th><th>Thao tác</th></tr>
-                        </thead>
-                        <tbody id="users-tbody"></tbody>
-                    </table>
-                </div>
-            </section>
-
-            <!-- TAB 3: QUESTION BANK CRUD -->
-            <section id="tab-questions" class="tab-panel">
-                <div class="card-box" style="margin-bottom:20px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-                        <h3 id="q-form-title" style="font-size:16px; color:#38bdf8;">➕ Thêm Câu Hỏi Mới Vào Ngân Hàng Đấu Trường</h3>
-                        <button class="btn-sm" id="btn-cancel-edit" style="display:none;" onclick="resetQuestionForm()">Hủy sửa</button>
+                <form id="q-form" class="q-grid" onsubmit="saveQ(event)">
+                    <input type="hidden" id="q-id" value="0">
+                    <div class="q-field"><label>Chủ đề</label>
+                        <select id="q-topic">
+                            <option value="basic">basic — Cơ bản</option><option value="control">control — Điều khiển</option>
+                            <option value="data">data — Cấu trúc dữ liệu</option><option value="functions">functions — Hàm</option>
+                            <option value="oop">oop — OOP</option><option value="advanced">advanced — Nâng cao</option>
+                        </select>
                     </div>
-                    <form id="q-form" onsubmit="saveQuestion(event)" class="q-form-grid">
-                        <input type="hidden" id="q-id" value="0">
-                        <div class="q-field">
-                            <label>Chủ đề</label>
-                            <select id="q-topic">
-                                <option value="basic">basic — Cơ bản & Kiểu dữ liệu</option>
-                                <option value="control">control — Luồng điều khiển</option>
-                                <option value="data">data — List, Tuple, Dict, Set</option>
-                                <option value="functions">functions — Hàm & Lambda</option>
-                                <option value="oop">oop — Hướng đối tượng OOP</option>
-                                <option value="advanced">advanced — Pythonic, Asyncio, Big-O</option>
-                            </select>
-                        </div>
-                        <div class="q-field">
-                            <label>Đáp án đúng</label>
-                            <select id="q-ans">
-                                <option value="0">Đáp án A</option>
-                                <option value="1">Đáp án B</option>
-                                <option value="2">Đáp án C</option>
-                                <option value="3">Đáp án D</option>
-                            </select>
-                        </div>
-                        <div class="q-field full">
-                            <label>Nội dung câu hỏi</label>
-                            <input type="text" id="q-question" required placeholder="Nhập câu hỏi Python...">
-                        </div>
-                        <div class="q-field full">
-                            <label>Đoạn mã minh họa (tuỳ chọn)</label>
-                            <textarea id="q-code" placeholder="print(type(10 / 2))"></textarea>
-                        </div>
-                        <div class="q-field"><label>Đáp án A</label><input type="text" id="q-opt-0" required></div>
-                        <div class="q-field"><label>Đáp án B</label><input type="text" id="q-opt-1" required></div>
-                        <div class="q-field"><label>Đáp án C</label><input type="text" id="q-opt-2" required></div>
-                        <div class="q-field"><label>Đáp án D</label><input type="text" id="q-opt-3" required></div>
-                        <div class="q-field full">
-                            <label>Giải thích rút kinh nghiệm</label>
-                            <input type="text" id="q-exp" required placeholder="Giải thích ngắn gọn tại sao đáp án đó đúng...">
-                        </div>
-                        <div class="q-field full">
-                            <button type="submit" class="btn-primary">💾 Lưu Câu Hỏi</button>
-                        </div>
-                    </form>
-                </div>
+                    <div class="q-field"><label>Đáp án đúng</label>
+                        <select id="q-ans"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select>
+                    </div>
+                    <div class="q-field full"><label>Câu hỏi</label><input type="text" id="q-text" required></div>
+                    <div class="q-field full"><label>Đoạn mã Python (tùy chọn)</label><textarea id="q-code"></textarea></div>
+                    <div class="q-field"><label>Đáp án A</label><input type="text" id="q-o0" required></div>
+                    <div class="q-field"><label>Đáp án B</label><input type="text" id="q-o1" required></div>
+                    <div class="q-field"><label>Đáp án C</label><input type="text" id="q-o2" required></div>
+                    <div class="q-field"><label>Đáp án D</label><input type="text" id="q-o3" required></div>
+                    <div class="q-field full"><label>Giải thích</label><input type="text" id="q-exp" required></div>
+                    <div class="q-field full"><button type="submit" class="btn-primary">💾 Lưu Câu Hỏi</button></div>
+                </form>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>ID</th><th>CHỦ ĐỀ</th><th>CÂU HỎI & ĐÁP ÁN ĐÚNG</th><th>THAO TÁC</th></tr></thead>
+                    <tbody id="q-tbody"></tbody>
+                </table>
+            </div>
+        </section>
 
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:10px; flex-wrap:wrap;">
-                    <h3 style="font-size:15px;">📋 Danh sách câu hỏi hiện có</h3>
-                    <select id="q-filter-topic" onchange="loadQuestions()" style="background:#0b1222; border:1px solid #24375a; color:#fff; padding:7px 12px; border-radius:8px;">
-                        <option value="all">Tất cả chủ đề</option>
-                        <option value="basic">basic</option>
-                        <option value="control">control</option>
-                        <option value="data">data</option>
-                        <option value="functions">functions</option>
-                        <option value="oop">oop</option>
-                        <option value="advanced">advanced</option>
-                    </select>
-                </div>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr><th style="width:55px;">ID</th><th style="width:95px;">Chủ đề</th><th>Câu hỏi & Đáp án đúng</th><th style="width:140px;">Thao tác</th></tr>
-                        </thead>
-                        <tbody id="questions-tbody"></tbody>
-                    </table>
-                </div>
-            </section>
+        <section id="tab-matches" class="tab-panel">
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>#</th><th>PHÒNG / CHẾ ĐỘ</th><th>TỈ SỐ XANH VS ĐỎ</th><th>MVP</th><th>THỜI GIAN</th></tr></thead>
+                    <tbody id="m-tbody"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
 
-            <!-- TAB 4: MATCH HISTORY -->
-            <section id="tab-matches" class="tab-panel">
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr><th>#</th><th>Phòng / Chế độ</th><th>Vô địch</th><th>Chi tiết điểm</th><th>Thời gian</th></tr>
-                        </thead>
-                        <tbody id="matches-tbody"></tbody>
-                    </table>
-                </div>
-            </section>
-        </main>
+    <div class="modal-bg" id="hist-modal" onclick="if(event.target===this)this.style.display='none'">
+        <div class="modal-box">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <strong id="hm-title" style="color:#00f2fe; font-size:16px;">📜 Nhật ký hoạt động</strong>
+                <button class="btn-sm danger" onclick="document.getElementById('hist-modal').style.display='none'">✕</button>
+            </div>
+            <div class="hist-scroll" id="hm-list"></div>
+        </div>
     </div>
-</div>
 
-<script>
-    let cachedQuestions = [];
-
-    function esc(str) {
-        return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-    }
-
-    function switchAdminTab(tab, btn) {
-        document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById('tab-' + tab).classList.add('active');
-        if (tab === 'users') loadUsers();
-        if (tab === 'questions') loadQuestions();
-    }
-
-    async function fetchLiveOverview() {
-        try {
+    <script>
+        let cacheActivities = [], cacheQ = [];
+        function esc(s) { return String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+        function switchTab(t, btn) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById('tab-' + t).classList.add('active');
+            if (t === 'users') loadUsers();
+            if (t === 'questions') loadQ();
+        }
+        async function loadLive() {
             const res = await fetch('/api/admin/active-players');
             if (!res.ok) return;
-            const data = await res.json();
+            const d = await res.json();
+            cacheActivities = d.activities || [];
+            const rooms = d.rooms || [];
+            const matches = d.matches || [];
+            document.getElementById('st-on').innerText = cacheActivities.filter(a => a.isOnline).length;
+            document.getElementById('st-rooms').innerText = rooms.length;
+            document.getElementById('st-users').innerText = d.totalUsers || 0;
+            document.getElementById('st-q').innerText = d.totalQuestions || 0;
 
-            const players = data.activePlayers || [];
-            const rooms = data.rooms || [];
-            const matches = data.matches || [];
-
-            document.getElementById('stat-active').innerText = players.length;
-            document.getElementById('stat-rooms').innerText = rooms.length;
-            document.getElementById('stat-users').innerText = data.totalUsers || 0;
-            document.getElementById('stat-questions').innerText = data.totalQuestions || 0;
-
-            const ptb = document.getElementById('players-tbody');
-            ptb.innerHTML = players.length === 0
-                ? `<tr><td colspan="4" style="text-align:center; color:#94a3b8; padding:24px;">Chưa có người chơi nào hoạt động.</td></tr>`
-                : players.map(p => `
+            document.getElementById('act-tbody').innerHTML = cacheActivities.length === 0
+                ? '<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:20px;">Chưa có dữ liệu hoạt động.</td></tr>'
+                : cacheActivities.map((a, i) => `
                     <tr>
-                        <td><strong>👤 ${esc(p.username)}</strong></td>
-                        <td><span class="action-tag">${esc(p.currentAction)}</span></td>
-                        <td style="color:#4ade80; font-weight:700;">● ${esc(p.status)}</td>
-                        <td style="font-family:'Fira Code'; font-size:12px; color:#64748b;">${esc(p.lastActive)}</td>
-                    </tr>
-                `).join('');
+                        <td><strong>👤 ${esc(a.username)}</strong></td>
+                        <td>${a.isOnline ? '<span class="badge-on">● ONLINE</span>' : '<span class="badge-off">● OFFLINE</span>'}</td>
+                        <td>${esc(a.currentAction)}</td>
+                        <td style="font-family:'Fira Code'; font-size:12px;">${a.totalScore} PTS • ${esc(a.lastActive)}</td>
+                        <td><button class="btn-sm" onclick="openHist(${i})">📜 Xem (${(a.history||[]).length})</button></td>
+                    </tr>`).join('');
 
-            const rtb = document.getElementById('rooms-tbody');
-            rtb.innerHTML = rooms.length === 0
-                ? `<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:24px;">Chưa có phòng đấu nào đang mở.</td></tr>`
+            document.getElementById('rooms-tbody').innerHTML = rooms.length === 0
+                ? '<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:20px;">Chưa có phòng đấu đang chạy.</td></tr>'
                 : rooms.map(r => `
                     <tr>
-                        <td style="font-family:'Fira Code'; color:#38bdf8; font-weight:800;">${esc(r.code)} ${r.isPrivate ? '🔒' : ''}</td>
-                        <td>${esc(r.name)}</td>
-                        <td>${esc(r.mode)} • ${esc(r.topic)} (${r.totalRounds} câu)</td>
+                        <td style="font-family:'Fira Code'; color:#00f2fe; font-weight:800;">${esc(r.id)} ${r.isPrivate ? '🔒' : ''}</td>
+                        <td>${esc(r.mode).toUpperCase()}</td>
                         <td>${r.playerCount} / ${r.maxPlayers}</td>
-                        <td>${r.gameRunning ? '<span style="color:#fb7185; font-weight:700;">🔥 Đang thi đấu (Câu '+r.round+')</span>' : '<span style="color:#4ade80;">⏳ Đang chờ</span>'}</td>
-                        <td><button class="btn-sm danger" onclick="forceCloseRoom('${esc(r.code)}')">Đóng phòng</button></td>
-                    </tr>
-                `).join('');
+                        <td>${r.running ? '🔥 Câu ' + r.round : '⏳ Chờ bắt đầu'}</td>
+                        <td><button class="btn-sm danger" onclick="closeRoom('${esc(r.id)}')">Đóng phòng</button></td>
+                    </tr>`).join('');
 
-            const mtb = document.getElementById('matches-tbody');
-            mtb.innerHTML = matches.length === 0
-                ? `<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:24px;">Chưa có trận đấu nào hoàn thành.</td></tr>`
+            document.getElementById('m-tbody').innerHTML = matches.length === 0
+                ? '<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:20px;">Chưa có trận đấu hoàn thành.</td></tr>'
                 : matches.map(m => `
                     <tr>
-                        <td style="font-family:'Fira Code';">#${m.id}</td>
-                        <td><strong>${esc(m.roomCode)}</strong> (${esc(m.mode)})</td>
-                        <td style="color:#fbbf24; font-weight:800;">🏆 ${esc(m.winner)}</td>
-                        <td style="font-size:12.5px;">${(m.players||[]).map(p => `${esc(p.username)}: <strong>${p.score}</strong>`).join(' • ')}</td>
-                        <td style="font-family:'Fira Code'; font-size:12px; color:#94a3b8;">${esc(m.playedAt)}</td>
-                    </tr>
-                `).join('');
-        } catch (e) { console.error(e); }
-    }
-
-    async function forceCloseRoom(code) {
-        if (!confirm('Đóng phòng ' + code + '?')) return;
-        await fetch('/api/admin/rooms/close', {
-            method: 'POST', headers: {'Content-Type':'application/json'},
-            body: JSON.stringify({ code })
-        });
-        fetchLiveOverview();
-    }
-
-    async function loadUsers() {
-        const res = await fetch('/api/admin/users');
-        if (!res.ok) return;
-        const data = await res.json();
-        const tb = document.getElementById('users-tbody');
-        tb.innerHTML = (data.users || []).map(u => `
-            <tr>
-                <td><strong>👤 ${esc(u.username)}</strong></td>
-                <td>${u.isAdmin ? '<span style="color:#fca5a5; font-weight:800;">ADMIN</span>' : '<span style="color:#94a3b8;">User</span>'}</td>
-                <td style="font-family:'Fira Code'; color:#38bdf8; font-weight:800;">${u.score}</td>
-                <td>${u.wins} / ${u.matchesPlayed}</td>
-                <td>📚 ${Object.keys(u.completedLessons||{}).length}/10 • 💻 ${Object.keys(u.solvedChallenges||{}).length} AC</td>
-                <td>
-                    <button class="btn-sm" onclick="userAction('reset_score','${esc(u.username)}')">Reset Elo</button>
-                    ${u.username !== 'admin' ? `<button class="btn-sm" onclick="userAction('toggle_admin','${esc(u.username)}')">${u.isAdmin ? 'Gỡ Admin' : 'Cấp Admin'}</button>` : ''}
-                    ${u.username !== 'admin' ? `<button class="btn-sm danger" onclick="userAction('delete','${esc(u.username)}')">Xóa</button>` : ''}
-                </td>
-            </tr>
-        `).join('');
-    }
-
-    async function userAction(action, username) {
-        if (action === 'delete' && !confirm('Xóa vĩnh viễn tài khoản ' + username + '?')) return;
-        const res = await fetch('/api/admin/users', {
-            method: 'POST', headers: {'Content-Type':'application/json'},
-            body: JSON.stringify({ action, username })
-        });
-        if (!res.ok) { const d = await res.json(); alert(d.error || 'Lỗi'); }
-        loadUsers();
-        fetchLiveOverview();
-    }
-
-    async function loadQuestions() {
-        const topic = document.getElementById('q-filter-topic').value;
-        const res = await fetch('/api/admin/questions?topic=' + encodeURIComponent(topic));
-        if (!res.ok) return;
-        const data = await res.json();
-        cachedQuestions = data.questions || [];
-        const tb = document.getElementById('questions-tbody');
-        tb.innerHTML = cachedQuestions.map(q => `
-            <tr>
-                <td style="font-family:'Fira Code';">#${q.id}</td>
-                <td><span class="action-tag">${esc(q.topic)}</span></td>
-                <td>
-                    <div style="font-weight:700; color:#fff; margin-bottom:4px;">${esc(q.question)}</div>
-                    ${q.code ? `<pre style="font-family:'Fira Code'; font-size:11.5px; color:#7dd3fc; background:#050914; padding:6px 8px; border-radius:6px; margin-bottom:4px; overflow-x:auto;">${esc(q.code)}</pre>` : ''}
-                    <div style="font-size:12px; color:#4ade80;">✓ Đúng: ${esc((q.options||[])[q.ans] || '')}</div>
-                </td>
-                <td>
-                    <button class="btn-sm" onclick="editQuestion(${q.id})">Sửa</button>
-                    <button class="btn-sm danger" onclick="deleteQuestion(${q.id})">Xóa</button>
-                </td>
-            </tr>
-        `).join('');
-    }
-
-    function editQuestion(id) {
-        const q = cachedQuestions.find(x => x.id === id);
-        if (!q) return;
-        document.getElementById('q-id').value = q.id;
-        document.getElementById('q-topic').value = q.topic;
-        document.getElementById('q-ans').value = q.ans;
-        document.getElementById('q-question').value = q.question;
-        document.getElementById('q-code').value = q.code || '';
-        for (let i = 0; i < 4; i++) {
-            document.getElementById('q-opt-' + i).value = (q.options || [])[i] || '';
+                        <td>#${m.id}</td>
+                        <td><strong>${esc(m.roomId)}</strong> (${esc(m.mode).toUpperCase()})</td>
+                        <td>🔵 ${m.blueScore} vs 🔴 ${m.redScore}</td>
+                        <td style="color:#fb923c; font-weight:800;">🌟 ${esc(m.mvp)}</td>
+                        <td style="font-family:'Fira Code'; font-size:12px;">${esc(m.playedAt)}</td>
+                    </tr>`).join('');
         }
-        document.getElementById('q-exp').value = q.exp || '';
-        document.getElementById('q-form-title').innerText = '✏️ Đang chỉnh sửa Câu hỏi #' + q.id;
-        document.getElementById('btn-cancel-edit').style.display = 'inline-block';
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function resetQuestionForm() {
-        document.getElementById('q-form').reset();
-        document.getElementById('q-id').value = '0';
-        document.getElementById('q-form-title').innerText = '➕ Thêm Câu Hỏi Mới Vào Ngân Hàng Đấu Trường';
-        document.getElementById('btn-cancel-edit').style.display = 'none';
-    }
-
-    async function saveQuestion(e) {
-        e.preventDefault();
-        const payload = {
-            id: parseInt(document.getElementById('q-id').value) || 0,
-            topic: document.getElementById('q-topic').value,
-            question: document.getElementById('q-question').value.trim(),
-            code: document.getElementById('q-code').value,
-            options: [
-                document.getElementById('q-opt-0').value.trim(),
-                document.getElementById('q-opt-1').value.trim(),
-                document.getElementById('q-opt-2').value.trim(),
-                document.getElementById('q-opt-3').value.trim(),
-            ],
-            ans: parseInt(document.getElementById('q-ans').value),
-            exp: document.getElementById('q-exp').value.trim()
-        };
-        const res = await fetch('/api/admin/questions', {
-            method: 'POST', headers: {'Content-Type':'application/json'},
-            body: JSON.stringify(payload)
-        });
-        if (!res.ok) {
-            const d = await res.json();
-            alert(d.error || 'Lỗi lưu câu hỏi');
-            return;
+        function openHist(idx) {
+            const a = cacheActivities[idx]; if (!a) return;
+            document.getElementById('hm-title').innerText = '📜 Nhật ký: ' + a.username;
+            document.getElementById('hm-list').innerHTML = (a.history||[]).map(h => `
+                <div style="background:#040814; border:1px solid rgba(0,242,254,0.2); border-radius:9px; padding:9px 12px; font-size:12.5px;">
+                    <div style="color:#00f2fe; font-family:'Fira Code'; font-size:11px;">${esc(h.time)} • ${esc(h.status)}</div>
+                    <div style="color:#f8fafc; margin-top:3px;">${esc(h.action)}</div>
+                </div>`).join('');
+            document.getElementById('hist-modal').style.display = 'flex';
         }
-        resetQuestionForm();
-        loadQuestions();
-        fetchLiveOverview();
-    }
-
-    async function deleteQuestion(id) {
-        if (!confirm('Xóa câu hỏi #' + id + '?')) return;
-        await fetch('/api/admin/questions?id=' + id, { method: 'DELETE' });
-        loadQuestions();
-        fetchLiveOverview();
-    }
-
-    fetchLiveOverview();
-    setInterval(fetchLiveOverview, 2000);
-</script>
+        async function closeRoom(roomId) {
+            await fetch('/api/admin/rooms/close', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({roomId}) });
+            loadLive();
+        }
+        async function loadUsers() {
+            const d = await fetch('/api/admin/users').then(r => r.json());
+            document.getElementById('users-tbody').innerHTML = (d.users||[]).map(u => `
+                <tr>
+                    <td><strong>👤 ${esc(u.username)}</strong></td>
+                    <td>${u.isAdmin ? '<span class="badge-off">ADMIN</span>' : 'User'}</td>
+                    <td style="font-family:'Orbitron'; color:#00f2fe;">${u.score}</td>
+                    <td style="font-family:'Fira Code'; color:#fb923c;">${u.exp}</td>
+                    <td>${u.wins} / ${u.matchesPlayed}</td>
+                    <td>
+                        <button class="btn-sm" onclick="uAct('reset_score','${esc(u.username)}')">Reset Elo</button>
+                        ${u.username !== 'admin' ? `<button class="btn-sm" onclick="uAct('toggle_admin','${esc(u.username)}')">${u.isAdmin?'Gỡ Admin':'Cấp Admin'}</button>` : ''}
+                        ${u.username !== 'admin' ? `<button class="btn-sm danger" onclick="uAct('delete','${esc(u.username)}')">Xóa</button>` : ''}
+                    </td>
+                </tr>`).join('');
+        }
+        async function uAct(action, username) {
+            if (action === 'delete' && !confirm('Xóa tài khoản ' + username + '?')) return;
+            await fetch('/api/admin/users', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action, username}) });
+            loadUsers(); loadLive();
+        }
+        async function loadQ() {
+            const d = await fetch('/api/admin/questions').then(r => r.json());
+            cacheQ = d.questions || [];
+            document.getElementById('q-tbody').innerHTML = cacheQ.map(q => `
+                <tr>
+                    <td style="font-family:'Fira Code';">#${q.id}</td>
+                    <td><span class="btn-sm">${esc(q.topic)}</span></td>
+                    <td><strong>${esc(q.question)}</strong><div style="font-size:12px; color:#4ade80; margin-top:4px;">✓ ${esc((q.options||[])[q.ans]||'')}</div></td>
+                    <td><button class="btn-sm" onclick="editQ(${q.id})">Sửa</button><button class="btn-sm danger" onclick="delQ(${q.id})">Xóa</button></td>
+                </tr>`).join('');
+        }
+        function editQ(id) {
+            const q = cacheQ.find(x => x.id === id); if (!q) return;
+            document.getElementById('q-id').value = q.id;
+            document.getElementById('q-topic').value = q.topic;
+            document.getElementById('q-ans').value = q.ans;
+            document.getElementById('q-text').value = q.question;
+            document.getElementById('q-code').value = q.code || '';
+            for (let i=0;i<4;i++) document.getElementById('q-o'+i).value = (q.options||[])[i] || '';
+            document.getElementById('q-exp').value = q.exp || '';
+            document.getElementById('q-title-lbl').innerText = '✏️ Sửa Câu Hỏi #' + q.id;
+            document.getElementById('btn-q-cancel').style.display = 'inline-block';
+        }
+        function resetQ() {
+            document.getElementById('q-form').reset(); document.getElementById('q-id').value = '0';
+            document.getElementById('q-title-lbl').innerText = '➕ Thêm Câu Hỏi Mới Vào Ngân Hàng Đấu Trường';
+            document.getElementById('btn-q-cancel').style.display = 'none';
+        }
+        async function saveQ(e) {
+            e.preventDefault();
+            await fetch('/api/admin/questions', {
+                method:'POST', headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({
+                    id: parseInt(document.getElementById('q-id').value)||0,
+                    topic: document.getElementById('q-topic').value,
+                    question: document.getElementById('q-text').value.trim(),
+                    code: document.getElementById('q-code').value,
+                    options: [0,1,2,3].map(i => document.getElementById('q-o'+i).value.trim()),
+                    ans: parseInt(document.getElementById('q-ans').value),
+                    exp: document.getElementById('q-exp').value.trim()
+                })
+            });
+            resetQ(); loadQ(); loadLive();
+        }
+        async function delQ(id) {
+            if (!confirm('Xóa câu #' + id + '?')) return;
+            await fetch('/api/admin/questions?id=' + id, { method:'DELETE' });
+            loadQ(); loadLive();
+        }
+        loadLive(); setInterval(loadLive, 2500);
+    </script>
 </body>
 </html>

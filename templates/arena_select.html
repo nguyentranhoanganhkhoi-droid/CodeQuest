@@ -3,323 +3,903 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{.Title}}</title>
+    <title>Thực Hành 3 Bản Đồ Công Nghệ 4.0 - CodeQuest</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&family=Orbitron:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/app.css">
     <style>
-        .header-row {
-            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px;
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background-color: #030611;
+            color: #f8fafc;
+            min-height: 100vh;
+            display: flex;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow-x: hidden;
         }
-        .header-title { font-size: 25px; font-weight: 800; color: #fff; }
-        .header-desc { color: #94a3b8; font-size: 14px; margin-top: 4px; }
+
+        /* ==================== SIDEBAR COMMAND DECK 4.0 (LOGO CODEQUEST) ==================== */
+        .sidebar {
+            width: 288px;
+            background: 
+                radial-gradient(circle at 0% 15%, rgba(0, 242, 254, 0.14) 0%, transparent 45%),
+                radial-gradient(circle at 100% 85%, rgba(255, 107, 0, 0.12) 0%, transparent 45%),
+                linear-gradient(180deg, #070d1f 0%, #040814 55%, #03060f 100%);
+            border-right: 1.5px solid rgba(0, 242, 254, 0.25);
+            padding: 20px 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 18px;
+            flex-shrink: 0;
+            min-height: 100vh;
+            box-shadow: 10px 0 40px rgba(0, 0, 0, 0.75);
+            position: relative;
+            z-index: 20;
+        }
+
+        .sidebar::after {
+            content: "";
+            position: absolute;
+            top: 10%;
+            bottom: 10%;
+            right: -1.5px;
+            width: 2px;
+            background: linear-gradient(180deg, transparent, #00f2fe, #ff6b00, transparent);
+            box-shadow: 0 0 12px #00f2fe;
+        }
+
+        .brand-showcase-box {
+            background: linear-gradient(145deg, rgba(11, 22, 48, 0.95) 0%, rgba(5, 10, 24, 0.98) 100%);
+            border: 1.5px solid rgba(0, 242, 254, 0.35);
+            border-radius: 16px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(0, 242, 254, 0.08);
+            text-decoration: none;
+            position: relative;
+            overflow: hidden;
+        }
+        .brand-showcase-box::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 15%; right: 15%; height: 2px;
+            background: linear-gradient(90deg, #00f2fe, #ff6b00);
+        }
+        .brand-banner-img {
+            width: 100%;
+            height: 68px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            display: block;
+        }
+        .brand-fallback-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 4px 6px;
+        }
+        .brand-text-logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 18.5px;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            color: #ffffff;
+        }
+        .brand-text-logo span {
+            background: linear-gradient(90deg, #00f2fe 0%, #38bdf8 50%, #ff8c00 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .brand-sub-tag {
+            font-family: 'Fira Code', monospace;
+            font-size: 10px;
+            font-weight: 700;
+            color: #fb923c;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .nav-section-label {
+            font-family: 'Orbitron', monospace;
+            font-size: 10.5px;
+            font-weight: 800;
+            color: #64748b;
+            letter-spacing: 1.4px;
+            padding: 0 8px;
+            margin-bottom: -4px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .menu-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .menu-item {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: rgba(11, 19, 38, 0.75);
+            border: 1.5px solid rgba(30, 48, 84, 0.8);
+            color: #cbd5e1;
+            text-decoration: none;
+            transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+            overflow: hidden;
+        }
+        .menu-item::before {
+            content: "";
+            position: absolute;
+            left: 0; top: 20%; bottom: 20%;
+            width: 3.5px;
+            background: transparent;
+            border-radius: 0 4px 4px 0;
+            transition: 0.25s;
+        }
+        .menu-icon-box {
+            width: 40px;
+            height: 40px;
+            border-radius: 11px;
+            background: rgba(15, 28, 56, 0.9);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: 0.25s;
+        }
+        .menu-icon-box svg {
+            width: 20px;
+            height: 20px;
+            fill: #38bdf8;
+            transition: 0.25s;
+        }
+        .menu-text-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            flex: 1;
+        }
+        .menu-main-txt {
+            font-size: 14px;
+            font-weight: 800;
+            color: #f8fafc;
+            letter-spacing: 0.2px;
+        }
+        .menu-sub-txt {
+            font-family: 'Fira Code', monospace;
+            font-size: 10.5px;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .menu-item:hover {
+            transform: translateX(4px);
+            background: linear-gradient(90deg, rgba(0, 242, 254, 0.14) 0%, rgba(15, 23, 42, 0.9) 100%);
+            border-color: rgba(0, 242, 254, 0.5);
+            box-shadow: 0 6px 20px rgba(0, 242, 254, 0.15);
+        }
+        .menu-item:hover::before {
+            background: #00f2fe;
+            box-shadow: 0 0 10px #00f2fe;
+        }
+        .menu-item.active {
+            background: linear-gradient(90deg, rgba(0, 242, 254, 0.2) 0%, rgba(255, 107, 0, 0.12) 100%);
+            border-color: #00f2fe;
+            box-shadow: 0 8px 25px rgba(0, 242, 254, 0.22), inset 0 0 15px rgba(0, 242, 254, 0.1);
+        }
+        .menu-item.active::before {
+            background: linear-gradient(180deg, #00f2fe, #ff6b00);
+            box-shadow: 0 0 12px #00f2fe;
+        }
+        .menu-item.active .menu-icon-box {
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            border-color: #7dd3fc;
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.5);
+        }
+        .menu-item.active .menu-icon-box svg { fill: #ffffff; }
+        .menu-item.active .menu-sub-txt { color: #7dd3fc; }
+
+        .badge-live {
+            font-family: 'Orbitron', monospace;
+            font-size: 9.5px;
+            background: linear-gradient(135deg, #ff512f 0%, #dd2476 100%);
+            color: #fff;
+            padding: 3px 8px;
+            border-radius: 9999px;
+            font-weight: 900;
+            box-shadow: 0 0 12px rgba(255, 81, 47, 0.7);
+            animation: pulseDot 1.5s infinite;
+        }
+
+        .sidebar-bottom-deck {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: auto;
+        }
+        .warrior-progress-widget {
+            background: linear-gradient(160deg, rgba(13, 24, 50, 0.92) 0%, rgba(8, 13, 28, 0.98) 100%);
+            border: 1.5px solid rgba(255, 107, 0, 0.38);
+            border-radius: 16px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6), inset 0 0 18px rgba(255, 107, 0, 0.08);
+        }
+        .wp-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .wp-rank-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            font-weight: 800;
+            color: #fb923c;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .wp-exp-pill {
+            font-family: 'Fira Code', monospace;
+            font-size: 11px;
+            font-weight: 800;
+            color: #00f2fe;
+            background: rgba(0, 242, 254, 0.12);
+            border: 1px solid rgba(0, 242, 254, 0.35);
+            padding: 2px 8px;
+            border-radius: 6px;
+        }
+        .wp-bar-bg {
+            width: 100%;
+            height: 8px;
+            background: #050914;
+            border-radius: 99px;
+            overflow: hidden;
+            border: 1px solid #1e293b;
+        }
+        .wp-bar-fill {
+            height: 100%;
+            width: 12%;
+            background: linear-gradient(90deg, #00f2fe 0%, #facc15 50%, #ff6b00 100%);
+            box-shadow: 0 0 10px rgba(0, 242, 254, 0.6);
+            transition: width 0.4s ease;
+        }
+        .wp-sub-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            padding-top: 4px;
+        }
+        .wp-mini-box {
+            background: rgba(4, 8, 18, 0.85);
+            border: 1px solid #1a2946;
+            border-radius: 8px;
+            padding: 6px 8px;
+            text-align: center;
+        }
+        .wp-mini-val {
+            font-family: 'Orbitron', monospace;
+            font-size: 12.5px;
+            font-weight: 800;
+            color: #ffffff;
+        }
+        .wp-mini-lbl {
+            font-size: 9.5px;
+            color: #94a3b8;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .cyber-telemetry-card {
+            background: rgba(8, 15, 32, 0.9);
+            border: 1px solid rgba(0, 242, 254, 0.28);
+            border-radius: 14px;
+            padding: 11px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .telemetry-left { display: flex; align-items: center; gap: 10px; }
+        .telemetry-bars { display: flex; align-items: flex-end; gap: 3px; height: 18px; }
+        .t-bar {
+            width: 3.5px; background: #00f2fe; border-radius: 2px;
+            animation: eqBounce 1s infinite ease-in-out alternate;
+        }
+        .t-bar:nth-child(1) { height: 45%; animation-delay: 0.1s; }
+        .t-bar:nth-child(2) { height: 95%; animation-delay: 0.3s; background: #ff6b00; }
+        .t-bar:nth-child(3) { height: 65%; animation-delay: 0.2s; }
+        .t-bar:nth-child(4) { height: 100%; animation-delay: 0.4s; background: #facc15; }
+        @keyframes eqBounce { 0% { transform: scaleY(0.35); } 100% { transform: scaleY(1); } }
+
+        .telemetry-txt { font-family: 'Fira Code', monospace; font-size: 11px; font-weight: 700; color: #7dd3fc; }
+        .telemetry-ping { font-family: 'Fira Code', monospace; font-size: 10.5px; font-weight: 800; color: #4ade80; }
+
+        .menu-item.logout-sidebar-btn {
+            background: rgba(244, 63, 94, 0.15);
+            border: 1.5px solid rgba(244, 63, 94, 0.45);
+            color: #fb7185;
+            font-weight: 800;
+            justify-content: center;
+            padding: 10px;
+        }
+        .menu-item.logout-sidebar-btn:hover {
+            background: #e11d48; color: #ffffff; transform: translateY(-2px);
+        }
+
+        /* ==================== MAIN CONTENT ==================== */
+        .main-content {
+            flex: 1;
+            padding: 20px 36px 40px 36px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            max-width: 1420px;
+            margin: 0 auto;
+        }
+
+        .top-hud-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            background: linear-gradient(90deg, rgba(10, 20, 42, 0.95) 0%, rgba(18, 12, 28, 0.95) 100%);
+            border: 1.5px solid rgba(0, 242, 254, 0.3);
+            padding: 12px 24px; border-radius: 16px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.65);
+            position: relative;
+        }
+        .top-hud-bar::before {
+            content: ""; position: absolute; left: 0; top: 20%; bottom: 20%; width: 4px;
+            background: linear-gradient(180deg, #00f2fe, #ff6b00);
+            border-radius: 0 4px 4px 0; box-shadow: 0 0 12px #00f2fe;
+        }
+        .hud-status-left {
+            font-family: 'Orbitron', monospace; font-size: 12px; font-weight: 800;
+            color: #00f2fe; display: flex; align-items: center; gap: 10px; letter-spacing: 1px;
+        }
+        .pulse-dot {
+            width: 9px; height: 9px; border-radius: 50%; background: #22c55e;
+            box-shadow: 0 0 12px #22c55e; animation: pulseDot 1.5s infinite;
+        }
+        @keyframes pulseDot { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+
+        .top-actions { display: flex; align-items: center; gap: 12px; }
         .btn-history {
-            background: rgba(245, 158, 11, 0.14); border: 1.5px solid #f59e0b; color: #fbbf24;
-            padding: 9px 16px; border-radius: 10px; font-size: 13.5px; font-weight: 700;
-            cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s;
+            background: linear-gradient(90deg, rgba(255, 107, 0, 0.16), rgba(250, 204, 21, 0.14));
+            border: 1.5px solid rgba(255, 107, 0, 0.55); color: #fde047;
+            padding: 8px 16px; border-radius: 10px; font-size: 13px; font-weight: 800;
+            cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.25s;
+            font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif;
         }
-        .btn-history:hover { background: #f59e0b; color: #040814; }
+        .btn-history:hover {
+            background: linear-gradient(135deg, #ff6b00 0%, #ea580c 100%);
+            color: #ffffff; box-shadow: 0 0 20px rgba(255, 107, 0, 0.5);
+        }
+        .user-tag {
+            background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.4);
+            padding: 7px 16px; border-radius: 9px; color: #7dd3fc;
+            font-family: 'Fira Code', monospace; font-size: 13.5px; font-weight: 700;
+        }
+        .btn-top-logout {
+            background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+            color: #fff; text-decoration: none; font-size: 13px; font-weight: 800;
+            padding: 7px 16px; border-radius: 9px; cursor: pointer; border: 1px solid #fda4af;
+            box-shadow: 0 4px 14px rgba(225, 29, 72, 0.45);
+        }
 
-        .section-lbl { font-size: 14px; font-weight: 800; color: #cbd5e1; margin: 22px 0 14px 0; display: flex; align-items: center; gap: 8px; }
-        .maps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+        .header-row {
+            position: relative;
+            display: flex; justify-content: space-between; align-items: center;
+            background: 
+                radial-gradient(circle at 18% 20%, rgba(0, 242, 254, 0.25) 0%, transparent 48%),
+                radial-gradient(circle at 82% 20%, rgba(255, 107, 0, 0.25) 0%, transparent 48%),
+                linear-gradient(180deg, #09132c 0%, #050a18 65%, #030610 100%);
+            border: 1.5px solid rgba(0, 242, 254, 0.4);
+            border-radius: 26px; padding: 30px 36px;
+            overflow: hidden;
+            box-shadow: 0 25px 65px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        }
+        .hero-grid-bg {
+            position: absolute; inset: 0;
+            background-image: 
+                linear-gradient(rgba(0, 242, 254, 0.07) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 107, 0, 0.06) 1px, transparent 1px);
+            background-size: 38px 38px;
+            mask-image: radial-gradient(ellipse at 50% 45%, black 35%, transparent 80%);
+            pointer-events: none;
+        }
+        .hud-corner {
+            position: absolute; width: 24px; height: 24px;
+            border-style: solid; opacity: 0.85; pointer-events: none;
+        }
+        .hud-tl { top: 14px; left: 14px; border-color: #00f2fe; border-width: 3px 0 0 3px; }
+        .hud-tr { top: 14px; right: 14px; border-color: #ff6b00; border-width: 3px 3px 0 0; }
+        .hud-bl { bottom: 14px; left: 14px; border-color: #00f2fe; border-width: 0 0 3px 3px; }
+        .hud-br { bottom: 14px; right: 14px; border-color: #ff6b00; border-width: 0 3px 3px 0; }
+
+        .header-tag-pill {
+            display: inline-flex; align-items: center; gap: 8px;
+            font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 800;
+            color: #fde047;
+            background: linear-gradient(90deg, rgba(0, 242, 254, 0.18), rgba(255, 107, 0, 0.18));
+            border: 1px solid rgba(250, 204, 21, 0.5);
+            padding: 5px 16px; border-radius: 999px; margin-bottom: 12px; letter-spacing: 1px;
+        }
+        .header-title {
+            font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif;
+            font-size: 29px; font-weight: 900;
+            background: linear-gradient(90deg, #00f2fe 0%, #ffffff 50%, #ff8c00 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .header-desc { color: #cbd5e1; font-size: 14.5px; margin-top: 8px; line-height: 1.6; max-width: 680px; }
+
+        .maps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+
         .map-card {
-            background: #0b1222; border: 1.5px solid #192642; border-radius: 18px; padding: 20px;
-            display: flex; flex-direction: column; justify-content: space-between; gap: 16px; transition: all 0.22s;
+            background: linear-gradient(165deg, rgba(12, 24, 52, 0.95) 0%, rgba(5, 10, 24, 0.98) 100%);
+            border: 1.5px solid rgba(0, 242, 254, 0.32);
+            border-radius: 22px; padding: 24px;
+            display: flex; flex-direction: column; justify-content: space-between; gap: 20px;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative; overflow: hidden;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.75);
         }
-        .map-card:hover { transform: translateY(-4px); border-color: #38bdf8; box-shadow: 0 12px 28px rgba(56, 189, 248, 0.15); }
-        .map-card.cleared { border-color: rgba(74, 222, 128, 0.45); }
-        .map-card.codelab { border-color: rgba(52, 211, 153, 0.35); background: linear-gradient(180deg, #091a1d 0%, #0b1222 100%); }
-        .map-card.codelab:hover { border-color: #34d399; }
+        .map-card::before {
+            content: ""; position: absolute; top: 0; left: 10%; right: 10%; height: 3px;
+            background: #00f2fe; box-shadow: 0 0 12px #00f2fe; transition: 0.3s;
+        }
 
-        .map-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-        .map-icon { font-size: 34px; }
-        .map-badge-level { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 6px; background: rgba(56, 189, 248, 0.14); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); }
-        .map-badge-code { background: rgba(52, 211, 153, 0.14); color: #34d399; border-color: rgba(52, 211, 153, 0.35); }
-        .map-cleared-tag { font-size: 11px; font-weight: 800; color: #4ade80; background: rgba(34, 197, 94, 0.15); padding: 2px 8px; border-radius: 99px; display: inline-block; margin-top: 8px; }
-        .map-title { font-size: 17px; font-weight: 800; color: #fff; margin: 10px 0 6px 0; }
-        .map-desc { font-size: 13px; color: #94a3b8; line-height: 1.55; margin-bottom: 10px; }
-        .map-topic { font-size: 12px; font-weight: 700; color: #c084fc; }
+        .map-card.theme-orange {
+            border-color: rgba(255, 107, 0, 0.38);
+            background: linear-gradient(165deg, rgba(38, 18, 10, 0.92) 0%, rgba(7, 10, 22, 0.98) 100%);
+        }
+        .map-card.theme-orange::before {
+            background: #ff6b00; box-shadow: 0 0 12px #ff6b00;
+        }
 
-        .map-btn-row { display: flex; gap: 8px; }
+        .map-card.theme-red {
+            border-color: rgba(244, 63, 94, 0.42);
+            background: linear-gradient(165deg, rgba(42, 11, 28, 0.92) 0%, rgba(7, 10, 22, 0.98) 100%);
+        }
+        .map-card.theme-red::before {
+            background: #fb7185; box-shadow: 0 0 12px #fb7185;
+        }
+
+        .map-card:hover {
+            transform: translateY(-8px);
+            border-color: #00f2fe;
+            box-shadow: 0 22px 50px rgba(0, 242, 254, 0.25);
+        }
+        .map-card.theme-orange:hover {
+            border-color: #ff6b00;
+            box-shadow: 0 22px 50px rgba(255, 107, 0, 0.25);
+        }
+        .map-card.theme-red:hover {
+            border-color: #fb7185;
+            box-shadow: 0 22px 50px rgba(244, 63, 94, 0.28);
+        }
+
+        .map-art-banner {
+            height: 160px; border-radius: 16px;
+            background: radial-gradient(circle at 50% 50%, rgba(0, 242, 254, 0.24) 0%, #050914 85%);
+            border: 1px solid rgba(0, 242, 254, 0.35);
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 16px; position: relative; overflow: hidden;
+        }
+        .theme-orange .map-art-banner {
+            background: radial-gradient(circle at 50% 50%, rgba(255, 107, 0, 0.26) 0%, #050914 85%);
+            border-color: rgba(255, 107, 0, 0.4);
+        }
+        .theme-red .map-art-banner {
+            background: radial-gradient(circle at 50% 50%, rgba(244, 63, 94, 0.26) 0%, #050914 85%);
+            border-color: rgba(251, 113, 133, 0.4);
+        }
+
+        .map-badge-level {
+            position: absolute; top: 12px; right: 12px; z-index: 3;
+            font-family: 'Orbitron', monospace; font-size: 10px; font-weight: 800;
+            padding: 4px 10px; border-radius: 6px;
+            background: rgba(5, 9, 20, 0.92); color: #00f2fe; border: 1px solid rgba(0, 242, 254, 0.5);
+        }
+        .theme-orange .map-badge-level { color: #fb923c; border-color: rgba(255, 107, 0, 0.5); }
+        .theme-red .map-badge-level { color: #fda4af; border-color: rgba(251, 113, 133, 0.5); }
+
+        .map-mode-chip {
+            position: absolute; top: 12px; left: 12px; z-index: 3;
+            font-family: 'Fira Code', monospace; font-size: 10.5px; font-weight: 700;
+            padding: 3px 9px; border-radius: 6px;
+            background: rgba(250, 204, 21, 0.16); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.45);
+        }
+
+        .holo-svg-icon {
+            width: 104px; height: 104px;
+            filter: drop-shadow(0 0 18px rgba(0, 242, 254, 0.6));
+            transition: transform 0.35s ease;
+        }
+        .theme-orange .holo-svg-icon { filter: drop-shadow(0 0 18px rgba(255, 107, 0, 0.6)); }
+        .theme-red .holo-svg-icon { filter: drop-shadow(0 0 18px rgba(244, 63, 94, 0.6)); }
+        .map-card:hover .holo-svg-icon { transform: scale(1.1) translateY(-3px); }
+
+        .spin-ring { transform-origin: center; animation: spin360 12s infinite linear; }
+        .spin-rev { transform-origin: center; animation: spinRev 8s infinite linear; }
+        @keyframes spin360 { 100% { transform: rotate(360deg); } }
+        @keyframes spinRev { 100% { transform: rotate(-360deg); } }
+
+        .map-title { font-size: 20px; font-weight: 800; color: #ffffff; margin-bottom: 8px; }
+        .theme-orange .map-title { color: #fdba74; }
+        .theme-red .map-title { color: #fda4af; }
+        .map-desc { font-size: 13.5px; color: #94a3b8; line-height: 1.6; margin-bottom: 14px; }
+
+        .map-features-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+        .map-feat-tag {
+            font-family: 'Fira Code', monospace; font-size: 11px; font-weight: 600;
+            background: rgba(5, 10, 24, 0.85); border: 1px solid #1e3256; color: #cbd5e1;
+            padding: 4px 9px; border-radius: 6px;
+        }
+        .map-topic { font-size: 12.5px; font-weight: 700; color: #00f2fe; }
+        .theme-orange .map-topic { color: #fb923c; }
+        .theme-red .map-topic { color: #fb7185; }
+
+        .map-btn-row { display: flex; gap: 10px; padding-top: 12px; border-top: 1px solid #16243e; }
         .btn-enter-map {
-            flex: 1; text-align: center; background: linear-gradient(135deg, #0284c7, #0369a1);
-            color: #fff; font-weight: 700; font-size: 13px; padding: 10px; border-radius: 10px; text-decoration: none;
+            flex: 1; text-align: center;
+            background: rgba(0, 242, 254, 0.14);
+            border: 1px solid rgba(0, 242, 254, 0.45); color: #00f2fe;
+            font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif;
+            font-weight: 800; font-size: 13px; padding: 13px;
+            border-radius: 12px; text-decoration: none; transition: 0.25s;
         }
-        .btn-enter-map.code-btn { background: linear-gradient(135deg, #10b981, #059669); }
+        .btn-enter-map:hover {
+            background: #0284c7; color: #ffffff; transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 242, 254, 0.45);
+        }
+        .theme-orange .btn-enter-map {
+            color: #fb923c; background: rgba(255, 107, 0, 0.15); border-color: rgba(255, 107, 0, 0.45);
+        }
+        .theme-orange .btn-enter-map:hover {
+            background: #ea580c; color: #ffffff; box-shadow: 0 6px 20px rgba(255, 107, 0, 0.45);
+        }
+        .theme-red .btn-enter-map {
+            color: #fda4af; background: rgba(225, 29, 72, 0.18); border-color: rgba(251, 113, 133, 0.45);
+        }
+        .theme-red .btn-enter-map:hover {
+            background: #e11d48; color: #ffffff; box-shadow: 0 6px 20px rgba(244, 63, 94, 0.45);
+        }
+
         .btn-view-map-history {
-            background: #111a2e; border: 1px solid #1e2c44; color: #fbbf24; padding: 0 12px;
-            border-radius: 10px; cursor: pointer; font-size: 15px;
+            background: #091326; border: 1.5px solid #223559; color: #fbbf24;
+            padding: 0 15px; border-radius: 12px; cursor: pointer; font-size: 16px; transition: 0.2s;
         }
-        .btn-view-map-history:hover { background: #f59e0b; color: #040814; }
+        .btn-view-map-history:hover { background: #ff6b00; color: #ffffff; border-color: #ff6b00; }
 
         /* MODAL LỊCH SỬ */
-        .modal-overlay { position: fixed; inset: 0; background: rgba(3, 7, 18, 0.85); display: none; align-items: center; justify-content: center; z-index: 300; backdrop-filter: blur(8px); padding: 18px; }
-        .modal-history-box { background: #090e1c; border: 2px solid #f59e0b; border-radius: 20px; padding: 22px 24px; width: 100%; max-width: 820px; max-height: 88vh; display: flex; flex-direction: column; gap: 14px; }
-        .modal-history-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 10px; }
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(3, 7, 18, 0.9); display: none;
+            align-items: center; justify-content: center; z-index: 300; backdrop-filter: blur(8px); padding: 20px;
+        }
+        .modal-history-box {
+            background: #080f1e; border: 2px solid #00f2fe; border-radius: 22px;
+            padding: 24px 28px; width: 100%; max-width: 840px; max-height: 88vh;
+            display: flex; flex-direction: column; gap: 14px;
+            box-shadow: 0 0 60px rgba(0, 242, 254, 0.25);
+        }
+        .modal-history-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 12px; }
+        .modal-history-title { font-family: 'Orbitron', sans-serif; font-size: 18px; font-weight: 800; color: #00f2fe; }
+        .btn-close-modal { background: none; border: none; color: #94a3b8; font-size: 24px; cursor: pointer; }
         .map-filter-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
-        .tab-btn { background: #0f172a; border: 1px solid #1e293b; color: #94a3b8; padding: 6px 13px; border-radius: 8px; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-        .tab-btn.active { background: rgba(56, 189, 248, 0.15); border-color: #38bdf8; color: #38bdf8; }
-        .history-list-scroll { overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
-        .history-card-item { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 13px 15px; display: flex; flex-direction: column; gap: 7px; font-size: 13px; }
-        .h-code { background: #03060d; border: 1px solid #1a253c; padding: 8px 10px; border-radius: 6px; font-family: 'Fira Code', monospace; font-size: 12px; color: #7dd3fc; white-space: pre-wrap; }
-        .btn-clear-history { background: #ef4444; color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 12.5px; cursor: pointer; }
-
-        @media (max-width: 1024px) { .maps-grid { grid-template-columns: repeat(2, 1fr); } }
-        @media (max-width: 640px) { .maps-grid { grid-template-columns: 1fr; } }
+        .tab-btn {
+            background: #0f172a; border: 1px solid #1e293b; color: #94a3b8;
+            padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer;
+        }
+        .tab-btn.active { background: rgba(0, 242, 254, 0.16); border-color: #00f2fe; color: #00f2fe; }
+        .history-list-scroll { overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+        .history-card-item {
+            background: #0f172a; border: 1.5px solid #1e293b; border-radius: 12px;
+            padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;
+        }
+        .h-tag-row { display: flex; justify-content: space-between; font-size: 12px; font-family: 'Fira Code', monospace; }
+        .h-map-badge { color: #00f2fe; background: rgba(0, 242, 254, 0.15); padding: 2px 8px; border-radius: 6px; }
+        .h-status-correct { color: #4ade80; font-weight: 700; }
+        .h-status-wrong { color: #f87171; font-weight: 700; }
+        .h-question { font-size: 14px; font-weight: 700; color: #f8fafc; }
+        .h-code { background: #03060d; border: 1px solid #1a253c; padding: 8px 12px; border-radius: 6px; font-family: 'Fira Code', monospace; font-size: 12.5px; color: #7dd3fc; white-space: pre-wrap; }
+        .h-explain { background: rgba(34, 197, 94, 0.1); border-left: 3px solid #22c55e; padding: 8px 12px; font-size: 12.5px; color: #86efac; }
+        .btn-clear-history { background: #ef4444; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; }
     </style>
 </head>
 <body>
-<div class="app-shell">
+
     {{template "sidebar" .}}
 
-    <div class="main-content-shell">
-        <header class="top-bar">
-            <div class="top-bar-left">
-                <button class="mobile-menu-btn" onclick="toggleMobileSidebar()">☰</button>
-                <span style="font-weight:800; font-size:15px;">📝 Thực Hành Bài Tập & 10 Bản Đồ Python</span>
+    <main class="main-content">
+        <div class="top-hud-bar">
+            <div class="hud-status-left">
+                <button class="cq-mobile-menu-btn" onclick="toggleCqSidebar()">☰</button>
+                <span class="pulse-dot"></span>
+                <span>CODEQUEST // HỆ THỐNG GIẢ LẬP CHIẾN ĐẤU 4.0</span>
             </div>
-            <div class="auth-actions">
+            <div class="top-actions">
                 <button class="btn-history" onclick="openHistoryModal('all')">
-                    <span>📋</span> Lịch Sử Rút Kinh Nghiệm (<span id="history-count-badge">0</span>)
+                    <span>📋</span> Lịch Sử Học Tập (<span id="history-count-badge">0</span>)
                 </button>
+                <a href="/profile" class="user-tag" style="text-decoration:none;">👤 {{if .Username}}{{.Username}}{{else}}Chiến Binh{{end}}</a>
+                {{if .Username}}
+                <a href="/logout" class="btn-top-logout" style="text-decoration:none;">🚪 Đăng xuất</a>
+                {{end}}
             </div>
-        </header>
+        </div>
 
-        <main class="page-body">
-            <div class="header-row">
+        <div class="header-row">
+            <div class="hero-grid-bg"></div>
+            <div class="hud-corner hud-tl"></div>
+            <div class="hud-corner hud-tr"></div>
+            <div class="hud-corner hud-bl"></div>
+            <div class="hud-corner hud-br"></div>
+
+            <div style="position:relative; z-index:2;">
+                <div class="header-tag-pill">⚡ 3 CHIẾN DỊCH TƯƠNG TÁC • 60 THỬ THÁCH MÃ NGUỒN ⚡</div>
+                <h1 class="header-title">Thực Hành Bài Tập: 3 Bản Đồ Thử Thách</h1>
+                <p class="header-desc">
+                    Áp dụng trực tiếp kiến thức từ <strong>Bài 1, Bài 2 và Bài 3</strong> vào 3 mô hình chiến đấu đồ họa công nghệ cao. Mọi câu hỏi làm sai đều có bảng phân tích thuật toán ngay giữa màn hình!
+                </p>
+            </div>
+
+            <svg width="118" height="118" viewBox="0 0 120 120" fill="none" style="position:relative; z-index:2; flex-shrink:0; filter:drop-shadow(0 0 25px rgba(0,242,254,0.55));">
+                <circle class="spin-ring" cx="60" cy="60" r="52" stroke="#00f2fe" stroke-width="2" stroke-dasharray="16 10"/>
+                <polygon class="spin-rev" points="60,12 102,36 102,84 60,108 18,84 18,36" stroke="#ff6b00" stroke-width="2.2" fill="rgba(0,242,254,0.1)"/>
+                <circle cx="60" cy="60" r="22" fill="rgba(255,107,0,0.22)" stroke="#facc15" stroke-width="2.5"/>
+                <path d="M50 60 L57 67 L72 52" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </div>
+
+        <div class="maps-grid">
+            <div class="map-card">
                 <div>
-                    <h1 class="header-title">Bản Đồ Thực Hành Tương Tác & Python Coding Lab 🗺️</h1>
-                    <p class="header-desc">Hoàn thành mỗi Map để nhận thưởng +25 Elo và mở rộng kho lịch sử rút kinh nghiệm cá nhân.</p>
+                    <div class="map-art-banner">
+                        <span class="map-mode-chip">4 KHUNG CẢNH • 4 NHÂN VẬT</span>
+                        <span class="map-badge-level">BÀI 1 • CÚ PHÁP</span>
+                        <svg class="holo-svg-icon" viewBox="0 0 110 110" fill="none">
+                            <circle class="spin-ring" cx="55" cy="55" r="46" stroke="#00f2fe" stroke-width="1.8" stroke-dasharray="14 8"/>
+                            <polygon points="55,14 90,34 90,76 55,96 20,76 20,34" fill="rgba(0,242,254,0.18)" stroke="#00f2fe" stroke-width="2"/>
+                            <path d="M35 72 L55 26 L75 72 Z" fill="url(#m1Grad)" stroke="#7dd3fc" stroke-width="2"/>
+                            <circle cx="55" cy="48" r="9" fill="#facc15"/>
+                            <path d="M26 55 L84 55" stroke="#ff6b00" stroke-width="2.5" stroke-dasharray="4 4"/>
+                            <defs>
+                                <linearGradient id="m1Grad" x1="35" y1="26" x2="75" y2="72" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#00f2fe"/>
+                                    <stop offset="100%" stop-color="#1e3a8a"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                    </div>
+                    <h3 class="map-title">Map 1: Diệt Quái Cú Pháp 4.0</h3>
+                    <p class="map-desc">
+                        Chọn 1 trong 4 Chiến Binh Cyber, vượt qua 4 vùng đất biến đổi liên tục và tiêu diệt 20 chủng loại Quái vật & Boss bằng kiến thức Biến, Kiểu dữ liệu & Toán tử.
+                    </p>
+                    <div class="map-features-row">
+                        <span class="map-feat-tag">🌌 4 Khung cảnh động</span>
+                        <span class="map-feat-tag">🦸 4 Nhân vật</span>
+                        <span class="map-feat-tag">👾 20 Quái & Boss SVG</span>
+                    </div>
+                    <div class="map-topic">⚡ Kiến thức: Bài 1 - Cú pháp, Biến & 7 Toán tử</div>
+                </div>
+                <div class="map-btn-row">
+                    <a href="/arena/battle?map=1" class="btn-enter-map">⚔️ VÀO ĐẤU MAP 1 →</a>
+                    <button class="btn-view-map-history" onclick="openHistoryModal('Map 1')" title="Lịch sử Map 1">📋</button>
                 </div>
             </div>
 
-            <div class="section-lbl">🎮 Phần 1: 3 Bản Đồ Game Tương Tác (20 câu hỏi không lặp)</div>
-            <div class="maps-grid">
-                <div class="map-card {{if and .User (hasMap .User.CompletedMaps 1)}}cleared{{end}}">
-                    <div>
-                        <div class="map-top"><span class="map-icon">🧙‍♂️</span><span class="map-badge-level">MAP 1 • CƠ BẢN</span></div>
-                        {{if and .User (hasMap .User.CompletedMaps 1)}}<span class="map-cleared-tag">✓ Đã vượt ải</span>{{end}}
-                        <h3 class="map-title">Map 1: Diệt Quái Cú Pháp</h3>
-                        <p class="map-desc">Phù thủy Chibi trấn giữ cầu gỗ, trả lời 20 câu hỏi Python không lặp để phóng cầu phép thuật hạ 20 quái vật.</p>
-                        <div class="map-topic">⚔️ Biến, Kiểu Dữ Liệu & Toán Tử</div>
+            <div class="map-card theme-orange">
+                <div>
+                    <div class="map-art-banner">
+                        <span class="map-mode-chip">LẬT THẺ 3D HOLOGRAM</span>
+                        <span class="map-badge-level">BÀI 2 • VÒNG LẶP</span>
+                        <svg class="holo-svg-icon" viewBox="0 0 110 110" fill="none">
+                            <circle class="spin-rev" cx="55" cy="55" r="46" stroke="#ff6b00" stroke-width="1.8" stroke-dasharray="10 8"/>
+                            <rect x="24" y="24" width="28" height="28" rx="6" fill="rgba(255,107,0,0.3)" stroke="#fb923c" stroke-width="2"/>
+                            <rect x="58" y="24" width="28" height="28" rx="6" fill="rgba(0,242,254,0.3)" stroke="#00f2fe" stroke-width="2"/>
+                            <rect x="24" y="58" width="28" height="28" rx="6" fill="rgba(250,204,21,0.25)" stroke="#facc15" stroke-width="2"/>
+                            <rect x="58" y="58" width="28" height="28" rx="6" fill="rgba(244,63,94,0.3)" stroke="#fb7185" stroke-width="2"/>
+                            <circle cx="55" cy="55" r="8" fill="#ffffff"/>
+                        </svg>
                     </div>
-                    <div class="map-btn-row">
-                        <a href="/arena/battle?map=1" class="btn-enter-map">Vào Map 1 →</a>
-                        <button class="btn-view-map-history" onclick="openHistoryModal('Map 1')" title="Lịch sử Map 1">📋</button>
+                    <h3 class="map-title">Map 2: Ma Trận Thẻ Bài 3D</h3>
+                    <p class="map-desc">
+                        Giải mã 20 vi mạch Hologram 3D với 10 biểu tượng đồ họa rực rỡ. Ghép trúng cặp thẻ đồng bộ để kích hoạt câu hỏi rẽ nhánh & vòng lặp.
+                    </p>
+                    <div class="map-features-row">
+                        <span class="map-feat-tag">🃏 Lật thẻ 3D mượt</span>
+                        <span class="map-feat-tag">🎨 10 Icon Neon riêng</span>
+                        <span class="map-feat-tag">🔄 if / for / while</span>
                     </div>
+                    <div class="map-topic">⚡ Kiến thức: Bài 2 - Rẽ nhánh & Vòng lặp</div>
                 </div>
-
-                <div class="map-card {{if and .User (hasMap .User.CompletedMaps 2)}}cleared{{end}}">
-                    <div>
-                        <div class="map-top"><span class="map-icon">🕹️</span><span class="map-badge-level">MAP 2 • ARCADE</span></div>
-                        {{if and .User (hasMap .User.CompletedMaps 2)}}<span class="map-cleared-tag">✓ Đã vượt ải</span>{{end}}
-                        <h3 class="map-title">Map 2: Memory Match Arcade</h3>
-                        <p class="map-desc">Máy game thùng lật 20 thẻ bài (10 cặp khái niệm Python Core). Ghép trúng cặp mở khóa câu hỏi ghi điểm.</p>
-                        <div class="map-topic">⚔️ Khái Niệm Python Core & Vòng Lặp</div>
-                    </div>
-                    <div class="map-btn-row">
-                        <a href="/arena/battle?map=2" class="btn-enter-map">Vào Map 2 →</a>
-                        <button class="btn-view-map-history" onclick="openHistoryModal('Map 2')" title="Lịch sử Map 2">📋</button>
-                    </div>
-                </div>
-
-                <div class="map-card {{if and .User (hasMap .User.CompletedMaps 3)}}cleared{{end}}">
-                    <div>
-                        <div class="map-top"><span class="map-icon">💣</span><span class="map-badge-level">MAP 3 • DATA CORE</span></div>
-                        {{if and .User (hasMap .User.CompletedMaps 3)}}<span class="map-cleared-tag">✓ Đã vượt ải</span>{{end}}
-                        <h3 class="map-title">Map 3: Defuse The Bomb</h3>
-                        <p class="map-desc">Quả bom hẹn giờ với 20 sợi dây kíp nổ tương ứng 20 câu hỏi Cấu trúc dữ liệu. Tối đa 10 lỗi cho phép!</p>
-                        <div class="map-topic">⚔️ List, Tuple, Dictionary & Set</div>
-                    </div>
-                    <div class="map-btn-row">
-                        <a href="/arena/battle?map=3" class="btn-enter-map">Vào Map 3 →</a>
-                        <button class="btn-view-map-history" onclick="openHistoryModal('Map 3')" title="Lịch sử Map 3">📋</button>
-                    </div>
+                <div class="map-btn-row">
+                    <a href="/arena/battle?map=2" class="btn-enter-map">🕹️ VÀO ĐẤU MAP 2 →</a>
+                    <button class="btn-view-map-history" onclick="openHistoryModal('Map 2')" title="Lịch sử Map 2">📋</button>
                 </div>
             </div>
 
-            <div class="section-lbl">🐍 Phần 2: Map 4–10 — Python Coding Lab (Viết Code & Chấm Test-Case Pyodide)</div>
-            <div class="maps-grid">
-                <div class="map-card codelab {{if and .User (hasMap .User.CompletedMaps 4)}}cleared{{end}}">
-                    <div>
-                        <div class="map-top"><span class="map-icon">⚙️</span><span class="map-badge-level map-badge-code">MAP 4 • CODE LAB</span></div>
-                        {{if and .User (hasMap .User.CompletedMaps 4)}}<span class="map-cleared-tag">✓ Đã vượt ải</span>{{end}}
-                        <h3 class="map-title">Map 4: Function Forge</h3>
-                        <p class="map-desc">Viết hàm với tham số mặc định, *args và Lambda vượt qua 3 bộ test-case tự động.</p>
+            <div class="map-card theme-red">
+                <div>
+                    <div class="map-art-banner">
+                        <span class="map-mode-chip">GỠ TUẦN TỰ DÂY 1 → 20</span>
+                        <span class="map-badge-level">BÀI 3 • DATA CORE</span>
+                        <svg class="holo-svg-icon" viewBox="0 0 110 110" fill="none">
+                            <circle class="spin-ring" cx="55" cy="55" r="46" stroke="#fb7185" stroke-width="2" stroke-dasharray="18 6"/>
+                            <circle class="spin-rev" cx="55" cy="55" r="34" stroke="#facc15" stroke-width="1.8" stroke-dasharray="8 8"/>
+                            <circle cx="55" cy="55" r="22" fill="rgba(225,29,72,0.35)" stroke="#f43f5e" stroke-width="2.5"/>
+                            <circle cx="55" cy="55" r="9" fill="#facc15"/>
+                            <path d="M12 45 C30 45, 30 55, 33 55 M12 65 C30 65, 30 55, 33 55 M98 45 C80 45, 80 55, 77 55 M98 65 C80 65, 80 55, 77 55" stroke="#00f2fe" stroke-width="2.5"/>
+                        </svg>
                     </div>
-                    <a href="/arena/battle?map=4" class="btn-enter-map code-btn">💻 Mở Coding Lab Map 4 →</a>
+                    <h3 class="map-title">Map 3: Gỡ Bom Hạt Nhân 4.0</h3>
+                    <p class="map-desc">
+                        Tháo gỡ tuần tự từng lớp khóa từ Dây 1 đến Dây 20 trên Lõi Phản Ứng Lượng Tử. Cắt đúng dây bằng kiến thức List, Tuple, Set, Dict hoặc kích nổ chấn động!
+                    </p>
+                    <div class="map-features-row">
+                        <span class="map-feat-tag">⚡ Tuần tự Dây 1 → 20</span>
+                        <span class="map-feat-tag">💥 Hiệu ứng nổ Plasma</span>
+                        <span class="map-feat-tag">✂️ Tia cắt Laser</span>
+                    </div>
+                    <div class="map-topic">⚡ Kiến thức: Bài 3 - List, Tuple, Set, Dict & Chuỗi</div>
                 </div>
-
-                <div class="map-card codelab {{if and .User (hasMap .User.CompletedMaps 5)}}cleared{{end}}">
-                    <div>
-                        <div class="map-top"><span class="map-icon">🏛️</span><span class="map-badge-level map-badge-code">MAP 5 • CODE LAB</span></div>
-                        {{if and .User (hasMap .User.CompletedMaps 5)}}<span class="map-cleared-tag">✓ Đã vượt ải</span>{{end}}
-                        <h3 class="map-title">Map 5: OOP Citadel</h3>
-                        <p class="map-desc">Thiết kế Class kế thừa & đóng gói trong Python, chạy và chấm tự động bằng Pyodide.</p>
-                    </div>
-                    <a href="/arena/battle?map=5" class="btn-enter-map code-btn">💻 Mở Coding Lab Map 5 →</a>
-                </div>
-
-                <div class="map-card codelab {{if and .User (hasMap .User.CompletedMaps 6)}}cleared{{end}}">
-                    <div>
-                        <div class="map-top"><span class="map-icon">📦</span><span class="map-badge-level map-badge-code">MAP 6 • CODE LAB</span></div>
-                        {{if and .User (hasMap .User.CompletedMaps 6)}}<span class="map-cleared-tag">✓ Đã vượt ải</span>{{end}}
-                        <h3 class="map-title">Map 6: JSON & Data Archive</h3>
-                        <p class="map-desc">Phân tích chuỗi JSON, tổng hợp dữ liệu bảng điểm và xuất kết quả chuẩn xác.</p>
-                    </div>
-                    <a href="/arena/battle?map=6" class="btn-enter-map code-btn">💻 Mở Coding Lab Map 6 →</a>
-                </div>
-
-                <div class="map-card codelab {{if and .User (hasMap .User.CompletedMaps 7)}}cleared{{end}}">
-                    <div>
-                        <div class="map-top"><span class="map-icon">✨</span><span class="map-badge-level map-badge-code">MAP 7 • CODE LAB</span></div>
-                        {{if and .User (hasMap .User.CompletedMaps 7)}}<span class="map-cleared-tag">✓ Đã vượt ải</span>{{end}}
-                        <h3 class="map-title">Map 7: Pythonic & Generator</h3>
-                        <p class="map-desc">Xây dựng Generator Fibonacci tiết kiệm bộ nhớ bằng từ khóa yield.</p>
-                    </div>
-                    <a href="/arena/battle?map=7" class="btn-enter-map code-btn">💻 Mở Coding Lab Map 7 →</a>
-                </div>
-
-                <div class="map-card codelab {{if and .User (hasMap .User.CompletedMaps 8)}}cleared{{end}}">
-                    <div>
-                        <div class="map-top"><span class="map-icon">🌌</span><span class="map-badge-level map-badge-code">MAP 8 • CODE LAB</span></div>
-                        {{if and .User (hasMap .User.CompletedMaps 8)}}<span class="map-cleared-tag">✓ Đã vượt ải</span>{{end}}
-                        <h3 class="map-title">Map 8: Asyncio Nebula</h3>
-                        <p class="map-desc">Viết hàm coroutine bất đồng bộ async/await xử lý dữ liệu chuẩn xác.</p>
-                    </div>
-                    <a href="/arena/battle?map=8" class="btn-enter-map code-btn">💻 Mở Coding Lab Map 8 →</a>
-                </div>
-
-                <div class="map-card codelab {{if and .User (hasMap .User.CompletedMaps 9)}}cleared{{end}}">
-                    <div>
-                        <div class="map-top"><span class="map-icon">🧠</span><span class="map-badge-level map-badge-code">MAP 9 • CODE LAB</span></div>
-                        {{if and .User (hasMap .User.CompletedMaps 9)}}<span class="map-cleared-tag">✓ Đã vượt ải</span>{{end}}
-                        <h3 class="map-title">Map 9: Algorithm Vault</h3>
-                        <p class="map-desc">Cài đặt Tìm kiếm nhị phân (Binary Search) đạt độ phức tạp O(log n).</p>
-                    </div>
-                    <a href="/arena/battle?map=9" class="btn-enter-map code-btn">💻 Mở Coding Lab Map 9 →</a>
-                </div>
-
-                <div class="map-card codelab {{if and .User (hasMap .User.CompletedMaps 10)}}cleared{{end}}">
-                    <div>
-                        <div class="map-top"><span class="map-icon">👑</span><span class="map-badge-level map-badge-code">MAP 10 • MASTER</span></div>
-                        {{if and .User (hasMap .User.CompletedMaps 10)}}<span class="map-cleared-tag">✓ Đã vượt ải</span>{{end}}
-                        <h3 class="map-title">Map 10: Master Arena</h3>
-                        <p class="map-desc">Thử thách kiểm tra chuỗi ngoặc hợp lệ (Valid Parentheses) dùng Stack & Type Hints.</p>
-                    </div>
-                    <a href="/arena/battle?map=10" class="btn-enter-map code-btn">🏆 Mở Coding Lab Map 10 →</a>
+                <div class="map-btn-row">
+                    <a href="/arena/battle?map=3" class="btn-enter-map">💣 VÀO ĐẤU MAP 3 →</a>
+                    <button class="btn-view-map-history" onclick="openHistoryModal('Map 3')" title="Lịch sử Map 3">📋</button>
                 </div>
             </div>
-        </main>
-    </div>
-</div>
-
-<!-- MODAL LỊCH SỬ -->
-<div class="modal-overlay" id="history-modal">
-    <div class="modal-history-box">
-        <div class="modal-history-top">
-            <div style="font-size:18px; font-weight:800; color:#fbbf24;">📋 LỊCH SỬ HỌC TẬP & RÚT KINH NGHIỆM</div>
-            <button style="background:none; border:none; color:#94a3b8; font-size:22px; cursor:pointer;" onclick="closeHistoryModal()">✕</button>
         </div>
+    </main>
 
-        <div class="map-filter-tabs">
-            <button class="tab-btn active" id="tab-all" onclick="filterHistory('all')">Tất Cả</button>
-            <button class="tab-btn" id="tab-map1" onclick="filterHistory('Map 1')">Map 1</button>
-            <button class="tab-btn" id="tab-map2" onclick="filterHistory('Map 2')">Map 2</button>
-            <button class="tab-btn" id="tab-map3" onclick="filterHistory('Map 3')">Map 3</button>
-            <button class="tab-btn" id="tab-duel" onclick="filterHistory('Đấu Trường')">Đấu Trường</button>
-        </div>
-
-        <div class="history-list-scroll" id="history-list-container"></div>
-
-        <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #1e293b; padding-top:10px;">
-            <button class="btn-clear-history" onclick="clearAllHistory()">Xóa Toàn Bộ Lịch Sử</button>
-            <span style="font-size:12px; color:#94a3b8;">Đồng bộ tự động lên tài khoản khi đăng nhập</span>
+    <!-- MODAL LỊCH SỬ -->
+    <div class="modal-overlay" id="history-modal">
+        <div class="modal-history-box">
+            <div class="modal-history-top">
+                <div class="modal-history-title">📋 LỊCH SỬ HỌC TẬP & RÚT KINH NGHIỆM</div>
+                <button class="btn-close-modal" onclick="closeHistoryModal()">✕</button>
+            </div>
+            <div class="map-filter-tabs">
+                <button class="tab-btn active" id="tab-all" onclick="filterHistory('all')">Tất Cả</button>
+                <button class="tab-btn" id="tab-map1" onclick="filterHistory('Map 1')">Map 1 (Bài 1)</button>
+                <button class="tab-btn" id="tab-map2" onclick="filterHistory('Map 2')">Map 2 (Bài 2)</button>
+                <button class="tab-btn" id="tab-map3" onclick="filterHistory('Map 3')">Map 3 (Bài 3)</button>
+                <button class="tab-btn" id="tab-duel" onclick="filterHistory('Đấu Trường')">Đấu Trường</button>
+            </div>
+            <div class="history-list-scroll" id="history-list-container"></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; border-top: 1px solid #1e293b; padding-top: 12px;">
+                <button class="btn-clear-history" onclick="clearAllHistory()">Xóa Toàn Bộ Lịch Sử</button>
+                <span style="font-size:12px; color:#94a3b8;">Mỗi câu hỏi chỉ lưu 1 bản ghi duy nhất</span>
+            </div>
         </div>
     </div>
-</div>
 
-<script>
-    let currentFilter = 'all';
-    let mergedHistory = [];
+    <script>
+        let currentFilter = 'all';
 
-    function esc(s) {
-        return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-    }
+        function loadHistoryAndSidebarStats() {
+            const doneMap = JSON.parse(localStorage.getItem("colosseum_milestones_done") || "{}");
+            const historyMap = JSON.parse(localStorage.getItem("colosseum_unique_history") || "{}");
 
-    async function loadMergedHistory() {
-        const localMap = JSON.parse(localStorage.getItem('colosseum_unique_history') || '{}');
-        try {
-            const res = await fetch('/api/history');
-            const data = await res.json();
-            if (data.loggedIn && Array.isArray(data.items)) {
-                data.items.forEach(item => {
+            const msCount = Object.keys(doneMap).length;
+            const hCount = Object.keys(historyMap).length;
+            const exp = msCount * 100;
+            const pct = Math.max(12, Math.round((msCount / 9) * 100));
+
+            document.getElementById("history-count-badge").innerText = hCount;
+            document.getElementById("sb-exp-pill").innerText = `${exp} EXP`;
+            document.getElementById("sb-exp-bar").style.width = `${pct}%`;
+            document.getElementById("sb-ms-done").innerText = `${msCount} / 9`;
+            document.getElementById("sb-history-done").innerText = `${hCount} Câu`;
+
+            if (msCount >= 9) {
+                document.getElementById("sb-rank-title").innerText = "🏆 BẬC THẦY PYTHON";
+            } else if (msCount >= 3) {
+                document.getElementById("sb-rank-title").innerText = "🐂 CHIẾN BINH CYBER";
+            }
+        }
+
+        function filterHistory(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            if (filter === 'all') document.getElementById('tab-all').classList.add('active');
+            else if (filter === 'Map 1') document.getElementById('tab-map1').classList.add('active');
+            else if (filter === 'Map 2') document.getElementById('tab-map2').classList.add('active');
+            else if (filter === 'Map 3') document.getElementById('tab-map3').classList.add('active');
+            else if (filter === 'Đấu Trường') document.getElementById('tab-duel').classList.add('active');
+            renderHistoryList();
+        }
+
+        function renderHistoryList() {
+            const historyMap = JSON.parse(localStorage.getItem("colosseum_unique_history") || "{}");
+            const container = document.getElementById("history-list-container");
+            container.innerHTML = "";
+
+            let items = Object.values(historyMap);
+            if (currentFilter !== 'all') {
+                items = items.filter(it => it.mapName.includes(currentFilter));
+            }
+
+            if (items.length === 0) {
+                container.innerHTML = `<div style="text-align:center; padding: 36px 0; color:#94a3b8;">Chưa có dữ liệu câu hỏi trong mục này!</div>`;
+                return;
+            }
+
+            items.sort((a, b) => (b.timestampRaw || 0) - (a.timestampRaw || 0));
+
+            items.forEach((item) => {
+                const el = document.createElement("div");
+                el.className = "history-card-item";
+                el.innerHTML = `
+                    <div class="h-tag-row">
+                        <span class="h-map-badge">${item.mapName}</span>
+                        <div>
+                            ${item.isCorrect ? '<span class="h-status-correct">✓ ĐÃ LÀM ĐÚNG</span>' : '<span class="h-status-wrong">✗ LÀM SAI</span>'}
+                            <span style="color:#64748b; margin-left:8px;">${item.timestamp}</span>
+                        </div>
+                    </div>
+                    <div class="h-question">❓ ${item.question}</div>
+                    ${item.code ? `<div class="h-code">${item.code}</div>` : ''}
+                    <div style="font-size:12.5px; color:#cbd5e1;">
+                        ${!item.isCorrect ? `<span style="color:#f87171;">❌ Bạn chọn: ${item.userChoice}</span> | ` : ''}
+                        <span style="color:#4ade80; font-weight:700;">✅ Đáp án đúng: ${item.correctChoice}</span>
+                    </div>
+                    ${item.explanation ? `<div class="h-explain">💡 <strong>Rút kinh nghiệm:</strong> ${item.explanation}</div>` : ''}
+                `;
+                container.appendChild(el);
+            });
+        }
+
+        function openHistoryModal(filter = 'all') {
+            filterHistory(filter);
+            document.getElementById("history-modal").style.display = "flex";
+        }
+
+        function closeHistoryModal() {
+            document.getElementById("history-modal").style.display = "none";
+        }
+
+        function clearAllHistory() {
+            if (confirm("Xóa toàn bộ lịch sử học tập?")) {
+                localStorage.removeItem("colosseum_unique_history");
+                fetch('/api/history', { method: 'DELETE' }).catch(() => {});
+                loadHistoryAndSidebarStats();
+                renderHistoryList();
+            }
+        }
+
+        function logoutAccount(e) {
+            if (e) e.preventDefault();
+            window.location.href = "/logout";
+        }
+
+        // Đồng bộ lịch sử từ server nếu đã đăng nhập
+        fetch('/api/history').then(r => r.json()).then(d => {
+            if (d.loggedIn && Array.isArray(d.items) && d.items.length > 0) {
+                const localMap = JSON.parse(localStorage.getItem("colosseum_unique_history") || "{}");
+                d.items.forEach(item => {
                     const key = (item.key || item.question || '').trim().toLowerCase();
-                    if (!localMap[key] || (item.timestampRaw || 0) >= (localMap[key].timestampRaw || 0)) {
+                    if (key && (!localMap[key] || (item.timestampRaw || 0) >= (localMap[key].timestampRaw || 0))) {
                         localMap[key] = item;
                     }
                 });
+                localStorage.setItem("colosseum_unique_history", JSON.stringify(localMap));
+                loadHistoryAndSidebarStats();
             }
-        } catch (e) {}
-        mergedHistory = Object.values(localMap).sort((a, b) => (b.timestampRaw || 0) - (a.timestampRaw || 0));
-        document.getElementById('history-count-badge').innerText = mergedHistory.length;
-    }
+        }).catch(() => {});
 
-    function filterHistory(filter) {
-        currentFilter = filter;
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        const mapId = { 'all': 'tab-all', 'Map 1': 'tab-map1', 'Map 2': 'tab-map2', 'Map 3': 'tab-map3', 'Đấu Trường': 'tab-duel' }[filter];
-        if (mapId) document.getElementById(mapId).classList.add('active');
-        renderHistoryList();
-    }
-
-    function renderHistoryList() {
-        const container = document.getElementById('history-list-container');
-        let items = mergedHistory;
-        if (currentFilter !== 'all') items = items.filter(it => (it.mapName || '').includes(currentFilter));
-
-        if (items.length === 0) {
-            container.innerHTML = `<div style="text-align:center; padding:32px; color:#94a3b8;">Chưa có dữ liệu câu hỏi trong mục này.</div>`;
-            return;
-        }
-        container.innerHTML = items.map(item => `
-            <div class="history-card-item">
-                <div style="display:flex; justify-content:space-between; font-size:12px; font-family:'Fira Code';">
-                    <span style="color:#38bdf8; background:rgba(56,189,248,0.14); padding:2px 8px; border-radius:6px;">${esc(item.mapName)}</span>
-                    <span style="color:${item.isCorrect ? '#4ade80' : '#f87171'}; font-weight:700;">
-                        ${item.isCorrect ? '✓ ĐÚNG' : '✗ SAI'} • <span style="color:#64748b;">${esc(item.timestamp)}</span>
-                    </span>
-                </div>
-                <div style="font-weight:700; color:#fff;">❓ ${esc(item.question)}</div>
-                ${item.code ? `<div class="h-code">${esc(item.code)}</div>` : ''}
-                <div style="font-size:12.5px;">
-                    ${!item.isCorrect ? `<div style="color:#f87171;">❌ Bạn chọn: ${esc(item.userChoice)}</div>` : ''}
-                    <div style="color:#4ade80; font-weight:700;">✅ Đáp án đúng: ${esc(item.correctChoice)}</div>
-                </div>
-                ${item.explanation ? `<div style="background:rgba(34,197,94,0.1); border-left:3px solid #22c55e; padding:7px 10px; font-size:12.5px; color:#86efac;">💡 ${esc(item.explanation)}</div>` : ''}
-            </div>
-        `).join('');
-    }
-
-    async function openHistoryModal(filter = 'all') {
-        await loadMergedHistory();
-        filterHistory(filter);
-        document.getElementById('history-modal').style.display = 'flex';
-    }
-    function closeHistoryModal() { document.getElementById('history-modal').style.display = 'none'; }
-
-    async function clearAllHistory() {
-        if (!confirm('Xóa sạch toàn bộ lịch sử rút kinh nghiệm?')) return;
-        localStorage.removeItem('colosseum_unique_history');
-        await fetch('/api/history', { method: 'DELETE' }).catch(() => {});
-        mergedHistory = [];
-        document.getElementById('history-count-badge').innerText = '0';
-        renderHistoryList();
-    }
-
-    window.onclick = (e) => { if (e.target === document.getElementById('history-modal')) closeHistoryModal(); };
-    loadMergedHistory();
-</script>
+        loadHistoryAndSidebarStats();
+    </script>
 </body>
 </html>

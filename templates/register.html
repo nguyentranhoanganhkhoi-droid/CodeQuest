@@ -6,124 +6,106 @@
     <title>{{.Title}}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;700&family=Orbitron:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
         body {
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: radial-gradient(circle at 50% 0%, #152447 0%, #060a14 60%, #040711 100%);
-            padding: 20px;
-            color: #f8fafc;
+            min-height: 100vh; display: flex; align-items: center; justify-content: center;
+            background:
+                radial-gradient(circle at 20% 15%, rgba(0, 242, 254, 0.16) 0%, transparent 45%),
+                radial-gradient(circle at 80% 85%, rgba(255, 107, 0, 0.16) 0%, transparent 45%),
+                #030611;
+            padding: 20px; color: #f8fafc;
         }
         .auth-card {
-            background: #0b1222;
-            border: 1.5px solid #1e2d4a;
-            width: 100%;
-            max-width: 440px;
-            padding: 36px 32px;
-            border-radius: 22px;
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+            position: relative;
+            background: linear-gradient(155deg, rgba(10, 22, 48, 0.96) 0%, rgba(5, 10, 24, 0.98) 100%);
+            border: 1.5px solid rgba(255, 107, 0, 0.42);
+            width: 100%; max-width: 450px; padding: 34px 32px; border-radius: 22px;
+            box-shadow: 0 24px 65px rgba(0, 0, 0, 0.8), 0 0 35px rgba(255, 107, 0, 0.12);
+            overflow: hidden;
+        }
+        .auth-card::before {
+            content: ""; position: absolute; top: 0; left: 15%; right: 15%; height: 2.5px;
+            background: linear-gradient(90deg, #ff6b00, #00f2fe);
         }
         .brand-top { text-align: center; margin-bottom: 22px; }
-        .brand-top a { display: inline-flex; align-items: center; gap: 8px; color: #38bdf8; text-decoration: none; font-weight: 800; font-size: 16px; margin-bottom: 10px; }
-        .brand-top h2 { font-size: 25px; font-weight: 800; color: #fff; margin-bottom: 6px; }
-        .brand-top p { font-size: 13.5px; color: #94a3b8; }
+        .brand-link { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; margin-bottom: 10px; }
+        .brand-logo-txt { font-family: 'Orbitron', sans-serif; font-size: 20px; font-weight: 900; color: #fff; }
+        .brand-logo-txt span { background: linear-gradient(90deg, #00f2fe, #ff8c00); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .brand-top h2 { font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif; font-size: 21px; font-weight: 800; color: #fff; margin-bottom: 6px; }
+        .brand-top p { font-size: 13px; color: #94a3b8; }
         .alert-error {
             display: flex; align-items: center; gap: 10px;
-            background: rgba(239, 68, 68, 0.14);
-            border: 1px solid rgba(239, 68, 68, 0.45);
-            color: #fca5a5;
-            padding: 12px 14px;
-            border-radius: 12px;
-            font-size: 13px;
-            font-weight: 600;
-            margin-bottom: 16px;
+            background: rgba(244, 63, 94, 0.15); border: 1.5px solid rgba(244, 63, 94, 0.5);
+            color: #fda4af; padding: 11px 14px; border-radius: 12px; font-size: 13px; font-weight: 700; margin-bottom: 16px;
         }
         .form-group { margin-bottom: 15px; }
-        .form-group label { display: block; font-size: 13px; font-weight: 700; color: #cbd5e1; margin-bottom: 7px; }
-        .input-wrap { position: relative; }
-        .input-wrap input {
-            width: 100%; padding: 12px 14px; font-size: 14px;
-            border: 1.5px solid #1e2d4a; border-radius: 10px; outline: none;
-            background: #050914; color: #f8fafc; transition: 0.2s;
+        .form-group label { display: block; font-size: 12px; font-weight: 700; color: #cbd5e1; margin-bottom: 6px; }
+        .form-group input {
+            width: 100%; padding: 11px 14px; font-size: 14px;
+            border: 1.5px solid rgba(0, 242, 254, 0.25); border-radius: 11px; outline: none;
+            background: #040814; color: #f8fafc; transition: 0.2s;
         }
-        .input-wrap input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18); }
-        .password-hint { font-size: 11.5px; color: #94a3b8; margin-top: 6px; line-height: 1.45; }
+        .form-group input:focus { border-color: #00f2fe; box-shadow: 0 0 0 3px rgba(0, 242, 254, 0.16); }
+        .hint { font-size: 11.5px; color: #94a3b8; margin-top: 5px; }
         .btn-submit {
             width: 100%; padding: 13px;
-            background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
-            color: #fff; border: none; border-radius: 11px;
-            font-size: 15px; font-weight: 800; cursor: pointer;
-            transition: 0.2s; box-shadow: 0 6px 20px rgba(2, 132, 199, 0.4);
-            margin-top: 8px;
+            background: linear-gradient(135deg, #ff6b00 0%, #f43f5e 100%);
+            color: #fff; border: none; border-radius: 12px; font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif;
+            font-size: 14px; font-weight: 800; letter-spacing: 0.5px; cursor: pointer; transition: 0.22s;
+            box-shadow: 0 8px 24px rgba(255, 107, 0, 0.35); margin-top: 6px;
         }
-        .btn-submit:hover { transform: translateY(-1px); box-shadow: 0 8px 26px rgba(14, 165, 233, 0.55); }
-        .footer { margin-top: 20px; text-align: center; font-size: 13.5px; color: #94a3b8; }
-        .footer a { color: #38bdf8; text-decoration: none; font-weight: 700; }
-        .footer a:hover { text-decoration: underline; }
+        .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(244, 63, 94, 0.45); }
+        .footer { margin-top: 18px; text-align: center; font-size: 13px; color: #94a3b8; }
+        .footer a { color: #00f2fe; text-decoration: none; font-weight: 700; }
     </style>
 </head>
 <body>
     <div class="auth-card">
         <div class="brand-top">
-            <a href="/">⚔️ PyArena CodeColosseum</a>
-            <h2>Tạo Tài Khoản Chiến Binh</h2>
-            <p>Lưu tiến độ 10 bài học, chấm code Python và thi đấu xếp hạng Elo.</p>
+            <a href="/" class="brand-link">
+                <svg width="28" height="28" viewBox="0 0 36 36" fill="none">
+                    <polygon points="18,2 33,10 30,27 18,34 6,27 3,10" fill="rgba(0,242,254,0.18)" stroke="#00f2fe" stroke-width="2.2"/>
+                    <path d="M11 18 L16 13 M11 18 L16 23 M25 18 L20 13 M25 18 L20 23" stroke="#ff6b00" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
+                <span class="brand-logo-txt">Code<span>Quest</span> 4.0</span>
+            </a>
+            <h2>KHỞI TẠO CHIẾN BINH</h2>
+            <p>Đăng ký để lưu tiến độ 9 cột mốc EXP, lịch sử 3 Map 4.0 & leo hạng Elo.</p>
         </div>
 
         {{if .Error}}
-        <div class="alert-error">
-            <span>⚠️</span>
-            <span>{{.Error}}</span>
-        </div>
+        <div class="alert-error"><span>⚠️</span><span>{{.Error}}</span></div>
         {{end}}
 
         <form action="/register" method="POST" onsubmit="return checkMatch()">
             <div class="form-group">
-                <label for="username">Tên tài khoản (3–24 ký tự, chữ/số/_)</label>
-                <div class="input-wrap">
-                    <input type="text" id="username" name="username" value="{{.FormUsername}}" placeholder="vd: python_master" pattern="^[a-zA-Z0-9_]{3,24}$" required autocomplete="username" autofocus>
-                </div>
+                <label for="username">TÊN TÀI KHOẢN (3–24 ký tự, chữ/số/_)</label>
+                <input type="text" id="username" name="username" value="{{.FormUsername}}" placeholder="vd: cyber_python" pattern="^[a-zA-Z0-9_]{3,24}$" required autofocus>
             </div>
-
             <div class="form-group">
-                <label for="password">Mật khẩu</label>
-                <div class="input-wrap">
-                    <input type="password" id="password" name="password" placeholder="••••••••" pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$" title="Tối thiểu 8 ký tự gồm chữ hoa, chữ thường, số và ký tự đặc biệt." required autocomplete="new-password">
-                </div>
-                <div class="password-hint">* Tối thiểu 8 ký tự: gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt (!@#$...).</div>
+                <label for="password">MẬT KHẨU</label>
+                <input type="password" id="password" name="password" placeholder="••••••••" pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$" title="Tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt." required>
+                <div class="hint">* Tối thiểu 8 ký tự gồm chữ hoa, chữ thường, số và ký tự đặc biệt (!@#$...).</div>
             </div>
-
             <div class="form-group">
-                <label for="confirm_password">Xác nhận mật khẩu</label>
-                <div class="input-wrap">
-                    <input type="password" id="confirm_password" name="confirm_password" placeholder="Nhập lại mật khẩu" required autocomplete="new-password">
-                </div>
-                <div id="match-err" style="display:none; color:#fca5a5; font-size:12px; margin-top:6px; font-weight:600;">Mật khẩu xác nhận chưa khớp!</div>
+                <label for="confirm_password">XÁC NHẬN MẬT KHẨU</label>
+                <input type="password" id="confirm_password" name="confirm_password" placeholder="Nhập lại mật khẩu" required>
+                <div id="match-err" style="display:none; color:#fda4af; font-size:12px; margin-top:5px; font-weight:700;">Mật khẩu xác nhận không khớp!</div>
             </div>
-
-            <button type="submit" class="btn-submit">Đăng Ký & Vào Đấu Trường</button>
+            <button type="submit" class="btn-submit">🚀 ĐĂNG KÝ & VÀO ĐẤU TRƯỜNG</button>
         </form>
 
         <div class="footer">
             Đã có tài khoản? <a href="/login">Đăng nhập</a> • <a href="/">Trang chủ</a>
         </div>
     </div>
-
     <script>
         function checkMatch() {
-            const p1 = document.getElementById('password').value;
-            const p2 = document.getElementById('confirm_password').value;
-            const err = document.getElementById('match-err');
-            if (p1 !== p2) {
-                err.style.display = 'block';
-                return false;
-            }
-            err.style.display = 'none';
-            return true;
+            const ok = document.getElementById('password').value === document.getElementById('confirm_password').value;
+            document.getElementById('match-err').style.display = ok ? 'none' : 'block';
+            return ok;
         }
     </script>
 </body>

@@ -3,738 +3,1354 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{.Title}}</title>
+    <title>Đấu Trường Kiến Thức Python - CodeQuest</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Teko:wght@700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&family=Orbitron:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Teko:wght@700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/app.css">
     <style>
-        /* ==================== LOBBY VIEW ==================== */
-        .lobby-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 22px; }
-        .quick-actions-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 22px; }
-        .mode-btn-card {
-            background: linear-gradient(180deg, #101930 0%, #091020 100%);
-            border: 1.5px solid #1e2d4a; border-radius: 16px; padding: 18px;
-            text-align: left; cursor: pointer; color: #f8fafc; transition: 0.2s;
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background-color: #030611;
+            color: #f8fafc;
+            min-height: 100vh;
+            display: flex;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow-x: hidden;
         }
-        .mode-btn-card:hover { transform: translateY(-3px); border-color: #38bdf8; box-shadow: 0 12px 26px rgba(56, 189, 248, 0.16); }
-        .mode-btn-card.hot { border-color: rgba(244, 63, 94, 0.45); background: linear-gradient(180deg, #1b0f21 0%, #0b0d17 100%); }
-        .mode-btn-card.hot:hover { border-color: #fb7185; box-shadow: 0 12px 26px rgba(244, 63, 94, 0.22); }
-        .mode-btn-card h3 { font-size: 16px; font-weight: 800; margin: 8px 0 4px 0; }
-        .mode-btn-card p { font-size: 12.5px; color: #94a3b8; line-height: 1.45; }
 
-        .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        .field-box { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
-        .field-box label { font-size: 12px; font-weight: 700; color: #cbd5e1; }
-        .field-box input, .field-box select {
-            background: #050914; border: 1.5px solid #1e2d4a; color: #f8fafc;
-            padding: 10px 12px; border-radius: 9px; font-size: 13.5px; outline: none;
+        /* ==================== SIDEBAR COMMAND DECK 4.0 (ĐỒNG BỘ TRANG CHỦ - LOGO CODEQUEST) ==================== */
+        .sidebar {
+            width: 288px;
+            background: 
+                radial-gradient(circle at 0% 15%, rgba(0, 242, 254, 0.14) 0%, transparent 45%),
+                radial-gradient(circle at 100% 85%, rgba(255, 107, 0, 0.12) 0%, transparent 45%),
+                linear-gradient(180deg, #070d1f 0%, #040814 55%, #03060f 100%);
+            border-right: 1.5px solid rgba(0, 242, 254, 0.25);
+            padding: 20px 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 18px;
+            flex-shrink: 0;
+            min-height: 100vh;
+            box-shadow: 10px 0 40px rgba(0, 0, 0, 0.75);
+            position: relative;
+            z-index: 20;
         }
-        .field-box input:focus, .field-box select:focus { border-color: #38bdf8; }
-        .btn-create-room {
-            width: 100%; background: linear-gradient(135deg, #e11d48, #be123c); color: #fff;
-            border: none; padding: 12px; border-radius: 10px; font-weight: 800; font-size: 14px; cursor: pointer;
-        }
-        .btn-create-room:hover { opacity: 0.94; }
 
-        .room-list-item {
-            background: #070d1a; border: 1.5px solid #17233b; border-radius: 12px; padding: 13px 15px;
-            display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px;
+        .sidebar::after {
+            content: "";
+            position: absolute;
+            top: 10%;
+            bottom: 10%;
+            right: -1.5px;
+            width: 2px;
+            background: linear-gradient(180deg, transparent, #00f2fe, #ff6b00, transparent);
+            box-shadow: 0 0 12px #00f2fe;
         }
-        .room-code-pill { font-family: 'Fira Code', monospace; font-size: 12px; font-weight: 800; color: #38bdf8; background: rgba(56, 189, 248, 0.14); padding: 3px 8px; border-radius: 6px; }
-        .btn-join-sm { background: #0284c7; color: #fff; border: none; padding: 7px 14px; border-radius: 8px; font-weight: 700; font-size: 12.5px; cursor: pointer; }
-        .btn-join-sm:disabled { opacity: 0.45; cursor: not-allowed; }
 
-        /* ==================== BATTLE VIEW ==================== */
-        #battle-view { display: none; }
-        .room-banner {
-            background: #0b1222; border: 1.5px solid #1e2d4a; border-radius: 14px; padding: 12px 18px;
-            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px;
+        .brand-showcase-box {
+            background: linear-gradient(145deg, rgba(11, 22, 48, 0.95) 0%, rgba(5, 10, 24, 0.98) 100%);
+            border: 1.5px solid rgba(0, 242, 254, 0.35);
+            border-radius: 16px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(0, 242, 254, 0.08);
+            text-decoration: none;
+            position: relative;
+            overflow: hidden;
         }
-        .code-copy-btn {
-            background: rgba(56, 189, 248, 0.14); border: 1px solid #38bdf8; color: #38bdf8;
-            font-family: 'Fira Code', monospace; font-size: 13px; font-weight: 800; padding: 6px 12px; border-radius: 8px; cursor: pointer;
+        .brand-showcase-box::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 15%; right: 15%; height: 2px;
+            background: linear-gradient(90deg, #00f2fe, #ff6b00);
         }
-        .btn-leave { background: #1e293b; border: 1px solid #334155; color: #fca5a5; padding: 7px 14px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; }
+        .brand-banner-img {
+            width: 100%;
+            height: 68px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            display: block;
+        }
+        .brand-fallback-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 4px 6px;
+        }
+        .brand-text-logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 18.5px;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            color: #ffffff;
+        }
+        .brand-text-logo span {
+            background: linear-gradient(90deg, #00f2fe 0%, #38bdf8 50%, #ff8c00 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .brand-sub-tag {
+            font-family: 'Fira Code', monospace;
+            font-size: 10px;
+            font-weight: 700;
+            color: #fb923c;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
 
-        .battle-grid { display: grid; grid-template-columns: 1fr 340px; gap: 20px; align-items: start; }
-        .question-card {
-            background: #090f1e; border: 2px solid #1e2d4a; border-radius: 20px; padding: 24px;
-            position: relative; min-height: 490px; display: flex; flex-direction: column; justify-content: space-between;
+        .nav-section-label {
+            font-family: 'Orbitron', monospace;
+            font-size: 10.5px;
+            font-weight: 800;
+            color: #64748b;
+            letter-spacing: 1.4px;
+            padding: 0 8px;
+            margin-bottom: -4px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
         }
-        .timer-wrap { width: 100%; height: 10px; background: #17233b; border-radius: 99px; overflow: hidden; margin-bottom: 14px; }
-        .timer-bar { height: 100%; width: 100%; background: linear-gradient(90deg, #22c55e, #eab308, #ef4444); transition: width 0.08s linear; }
-        .round-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; }
-        .round-pill { background: rgba(56, 189, 248, 0.14); border: 1px solid #38bdf8; color: #38bdf8; font-family: 'Fira Code'; font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 8px; }
-        .score-pill { background: rgba(250, 204, 21, 0.14); border: 1px solid #facc15; color: #facc15; font-family: 'Fira Code'; font-size: 13px; font-weight: 800; padding: 5px 12px; border-radius: 8px; }
-        .streak-pill { background: rgba(249, 115, 22, 0.16); border: 1px solid #f97316; color: #fb923c; font-family: 'Fira Code'; font-size: 12.5px; font-weight: 800; padding: 5px 10px; border-radius: 8px; display: none; }
 
-        .q-prompt { font-size: 18px; font-weight: 800; color: #fff; margin-bottom: 12px; line-height: 1.5; }
-        .q-code { background: #040711; border: 1px solid #1a2842; border-radius: 12px; padding: 14px 16px; font-family: 'Fira Code', monospace; font-size: 14px; color: #7dd3fc; margin-bottom: 14px; white-space: pre-wrap; overflow-x: auto; }
-        .round-explain-box {
-            display: none; background: rgba(34, 197, 94, 0.12); border-left: 4px solid #22c55e;
-            padding: 10px 14px; border-radius: 0 10px 10px 0; font-size: 13px; color: #bbf7d0; margin-bottom: 14px;
+        .menu-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
         }
-        .wait-banner {
-            display: none; text-align: center; font-size: 13px; font-weight: 700; color: #38bdf8;
-            background: rgba(56, 189, 248, 0.1); border: 1px dashed rgba(56, 189, 248, 0.4);
-            padding: 8px 12px; border-radius: 9px; margin-bottom: 12px;
+        .menu-item {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: rgba(11, 19, 38, 0.75);
+            border: 1.5px solid rgba(30, 48, 84, 0.8);
+            color: #cbd5e1;
+            text-decoration: none;
+            transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+            overflow: hidden;
         }
-        .opts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        .opt-btn {
-            background: #0f182c; border: 2px solid #1e2d4a; color: #f8fafc; padding: 14px 16px;
-            border-radius: 12px; font-family: 'Fira Code', monospace; font-size: 14px; font-weight: 700;
-            cursor: pointer; text-align: left; transition: 0.15s;
+        .menu-item::before {
+            content: "";
+            position: absolute;
+            left: 0; top: 20%; bottom: 20%;
+            width: 3.5px;
+            background: transparent;
+            border-radius: 0 4px 4px 0;
+            transition: 0.25s;
         }
-        .opt-btn:hover:not(:disabled) { border-color: #38bdf8; background: #14223e; transform: translateY(-1px); }
-        .opt-btn.selected { border-color: #facc15 !important; background: rgba(250, 204, 21, 0.15) !important; }
-        .opt-btn.correct { border-color: #22c55e !important; background: rgba(34, 197, 94, 0.22) !important; color: #bbf7d0; }
-        .opt-btn.wrong { border-color: #ef4444 !important; background: rgba(239, 68, 68, 0.2) !important; color: #fecaca; }
-        .opt-btn:disabled { cursor: not-allowed; opacity: 0.85; }
+        .menu-icon-box {
+            width: 40px;
+            height: 40px;
+            border-radius: 11px;
+            background: rgba(15, 28, 56, 0.9);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: 0.25s;
+        }
+        .menu-icon-box svg {
+            width: 20px;
+            height: 20px;
+            fill: #38bdf8;
+            transition: 0.25s;
+        }
+        .menu-text-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            flex: 1;
+        }
+        .menu-main-txt {
+            font-size: 14px;
+            font-weight: 800;
+            color: #f8fafc;
+            letter-spacing: 0.2px;
+        }
+        .menu-sub-txt {
+            font-family: 'Fira Code', monospace;
+            font-size: 10.5px;
+            color: #64748b;
+            font-weight: 600;
+        }
 
-        .wait-overlay {
-            position: absolute; inset: 0; background: rgba(5, 8, 17, 0.96); z-index: 40;
-            border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-            gap: 14px; padding: 28px; text-align: center;
+        .menu-item:hover {
+            transform: translateX(4px);
+            background: linear-gradient(90deg, rgba(0, 242, 254, 0.14) 0%, rgba(15, 23, 42, 0.9) 100%);
+            border-color: rgba(0, 242, 254, 0.5);
+            box-shadow: 0 6px 20px rgba(0, 242, 254, 0.15);
         }
+        .menu-item:hover::before {
+            background: #00f2fe;
+            box-shadow: 0 0 10px #00f2fe;
+        }
+        .menu-item.active {
+            background: linear-gradient(90deg, rgba(0, 242, 254, 0.2) 0%, rgba(255, 107, 0, 0.12) 100%);
+            border-color: #00f2fe;
+            box-shadow: 0 8px 25px rgba(0, 242, 254, 0.22), inset 0 0 15px rgba(0, 242, 254, 0.1);
+        }
+        .menu-item.active::before {
+            background: linear-gradient(180deg, #00f2fe, #ff6b00);
+            box-shadow: 0 0 12px #00f2fe;
+        }
+        .menu-item.active .menu-icon-box {
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            border-color: #7dd3fc;
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.5);
+        }
+        .menu-item.active .menu-icon-box svg { fill: #ffffff; }
+        .menu-item.active .menu-sub-txt { color: #7dd3fc; }
+
+        .badge-live {
+            font-family: 'Orbitron', monospace;
+            font-size: 9.5px;
+            background: linear-gradient(135deg, #ff512f 0%, #dd2476 100%);
+            color: #fff;
+            padding: 3px 8px;
+            border-radius: 9999px;
+            font-weight: 900;
+            box-shadow: 0 0 12px rgba(255, 81, 47, 0.7);
+            animation: pulseDot 1.5s infinite;
+        }
+
+        /* WIDGET PHẦN DƯỚI SIDEBAR */
+        .sidebar-bottom-deck {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: auto;
+        }
+        .warrior-progress-widget {
+            background: linear-gradient(160deg, rgba(13, 24, 50, 0.92) 0%, rgba(8, 13, 28, 0.98) 100%);
+            border: 1.5px solid rgba(255, 107, 0, 0.38);
+            border-radius: 16px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6), inset 0 0 18px rgba(255, 107, 0, 0.08);
+        }
+        .wp-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .wp-rank-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            font-weight: 800;
+            color: #fb923c;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .wp-exp-pill {
+            font-family: 'Fira Code', monospace;
+            font-size: 11px;
+            font-weight: 800;
+            color: #00f2fe;
+            background: rgba(0, 242, 254, 0.12);
+            border: 1px solid rgba(0, 242, 254, 0.35);
+            padding: 2px 8px;
+            border-radius: 6px;
+        }
+        .wp-bar-bg {
+            width: 100%;
+            height: 8px;
+            background: #050914;
+            border-radius: 99px;
+            overflow: hidden;
+            border: 1px solid #1e293b;
+        }
+        .wp-bar-fill {
+            height: 100%;
+            width: 12%;
+            background: linear-gradient(90deg, #00f2fe 0%, #facc15 50%, #ff6b00 100%);
+            box-shadow: 0 0 10px rgba(0, 242, 254, 0.6);
+            transition: width 0.4s ease;
+        }
+        .wp-sub-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            padding-top: 4px;
+        }
+        .wp-mini-box {
+            background: rgba(4, 8, 18, 0.85);
+            border: 1px solid #1a2946;
+            border-radius: 8px;
+            padding: 6px 8px;
+            text-align: center;
+        }
+        .wp-mini-val {
+            font-family: 'Orbitron', monospace;
+            font-size: 12.5px;
+            font-weight: 800;
+            color: #ffffff;
+        }
+        .wp-mini-lbl {
+            font-size: 9.5px;
+            color: #94a3b8;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .cyber-telemetry-card {
+            background: rgba(8, 15, 32, 0.9);
+            border: 1px solid rgba(0, 242, 254, 0.28);
+            border-radius: 14px;
+            padding: 11px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .telemetry-left { display: flex; align-items: center; gap: 10px; }
+        .telemetry-bars { display: flex; align-items: flex-end; gap: 3px; height: 18px; }
+        .t-bar {
+            width: 3.5px; background: #00f2fe; border-radius: 2px;
+            animation: eqBounce 1s infinite ease-in-out alternate;
+        }
+        .t-bar:nth-child(1) { height: 45%; animation-delay: 0.1s; }
+        .t-bar:nth-child(2) { height: 95%; animation-delay: 0.3s; background: #ff6b00; }
+        .t-bar:nth-child(3) { height: 65%; animation-delay: 0.2s; }
+        .t-bar:nth-child(4) { height: 100%; animation-delay: 0.4s; background: #facc15; }
+        @keyframes eqBounce { 0% { transform: scaleY(0.35); } 100% { transform: scaleY(1); } }
+
+        .telemetry-txt { font-family: 'Fira Code', monospace; font-size: 11px; font-weight: 700; color: #7dd3fc; }
+        .telemetry-ping { font-family: 'Fira Code', monospace; font-size: 10.5px; font-weight: 800; color: #4ade80; }
+
+        .menu-item.logout-sidebar-btn {
+            background: rgba(244, 63, 94, 0.15);
+            border: 1.5px solid rgba(244, 63, 94, 0.45);
+            color: #fb7185;
+            font-weight: 800;
+            justify-content: center;
+            padding: 10px;
+        }
+        .menu-item.logout-sidebar-btn:hover {
+            background: #e11d48; color: #ffffff; transform: translateY(-2px);
+        }
+
+        /* ==================== MAIN CONTENT ==================== */
+        .arena-main {
+            flex: 1; padding: 20px 36px; display: flex; flex-direction: column; gap: 20px; max-height: 100vh; overflow-y: auto;
+        }
+
+        .top-strip {
+            display: flex; justify-content: space-between; align-items: center;
+            background: linear-gradient(90deg, rgba(10, 20, 42, 0.95) 0%, rgba(18, 12, 28, 0.95) 100%);
+            border: 1.5px solid rgba(0, 242, 254, 0.3);
+            padding: 12px 24px; border-radius: 16px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.65);
+            position: relative;
+        }
+        .top-strip::before {
+            content: ""; position: absolute; left: 0; top: 20%; bottom: 20%; width: 4px;
+            background: linear-gradient(180deg, #00f2fe, #ff6b00);
+            border-radius: 0 4px 4px 0; box-shadow: 0 0 12px #00f2fe;
+        }
+        .arena-title-text {
+            font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif;
+            font-size: 14px; font-weight: 800; color: #00f2fe;
+            display: flex; align-items: center; gap: 10px; letter-spacing: 1px;
+        }
+        .pulse-dot {
+            width: 9px; height: 9px; border-radius: 50%; background: #22c55e;
+            box-shadow: 0 0 12px #22c55e; animation: pulseDot 1.5s infinite;
+        }
+        @keyframes pulseDot { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+
+        .user-tag {
+            font-family: 'Fira Code', monospace; font-size: 13.5px; color: #7dd3fc; font-weight: 700;
+            background: rgba(0, 242, 254, 0.12); border: 1px solid rgba(0, 242, 254, 0.4);
+            padding: 7px 16px; border-radius: 9px;
+        }
+
+        .battle-grid-layout { display: grid; grid-template-columns: 1fr; gap: 22px; flex: 1; }
+        .battle-grid-layout.in-match-mode { grid-template-columns: 1fr 340px; }
+
+        .question-arena-card {
+            background: #060b18;
+            border: 1.5px solid rgba(0, 242, 254, 0.32);
+            border-radius: 24px;
+            padding: 28px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 25px 65px rgba(0, 0, 0, 0.85);
+            position: relative;
+            overflow: hidden;
+            min-height: 585px;
+        }
+
+        /* ==================== SẢNH CHỜ ĐỒNG BỘ MÀU CYAN - TIGER ORANGE ==================== */
+        .lobby-eq-layer {
+            position: absolute; inset: 0;
+            background: 
+                radial-gradient(circle at 20% 15%, rgba(0, 242, 254, 0.22) 0%, transparent 45%),
+                radial-gradient(circle at 80% 15%, rgba(255, 107, 0, 0.2) 0%, transparent 45%),
+                linear-gradient(180deg, #081229 0%, #050a18 65%, #030610 100%);
+            display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+            padding: 28px 40px 32px 40px; z-index: 100; border-radius: 22px; text-align: center;
+            overflow: hidden;
+        }
+        .cyber-grid-floor {
+            position: absolute; inset: 0;
+            background-image: 
+                linear-gradient(rgba(0, 242, 254, 0.07) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 107, 0, 0.06) 1px, transparent 1px);
+            background-size: 40px 40px;
+            mask-image: radial-gradient(ellipse at 50% 45%, black 30%, transparent 80%);
+            pointer-events: none;
+        }
+        .cyber-scanline {
+            position: absolute; left: 0; right: 0; height: 2px;
+            background: linear-gradient(90deg, transparent 0%, #00f2fe 50%, #ff6b00 75%, transparent 100%);
+            box-shadow: 0 0 15px #00f2fe;
+            animation: scanMove 6s infinite linear;
+            pointer-events: none; opacity: 0.55;
+        }
+        @keyframes scanMove { 0% { top: -5%; } 100% { top: 105%; } }
+
+        .hud-corner {
+            position: absolute; width: 24px; height: 24px;
+            border-style: solid; opacity: 0.85; pointer-events: none;
+        }
+        .hud-tl { top: 16px; left: 16px; border-color: #00f2fe; border-width: 3px 0 0 3px; }
+        .hud-tr { top: 16px; right: 16px; border-color: #ff6b00; border-width: 3px 3px 0 0; }
+        .hud-bl { bottom: 16px; left: 16px; border-color: #00f2fe; border-width: 0 0 3px 3px; }
+        .hud-br { bottom: 16px; right: 16px; border-color: #ff6b00; border-width: 0 3px 3px 0; }
+
+        .cyber-header-block {
+            position: relative; z-index: 2;
+            display: flex; flex-direction: column; align-items: center; gap: 8px;
+        }
+        .cyber-core-svg { width: 72px; height: 72px; filter: drop-shadow(0 0 20px rgba(0, 242, 254, 0.7)); }
+        .core-ring-outer { transform-origin: center; animation: spinRight 10s infinite linear; }
+        .core-ring-inner { transform-origin: center; animation: spinLeft 6s infinite linear; }
+        @keyframes spinRight { 100% { transform: rotate(360deg); } }
+        @keyframes spinLeft { 100% { transform: rotate(-360deg); } }
+
+        .lobby-eq-title {
+            font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif;
+            font-size: 30px; font-weight: 900; letter-spacing: 1.5px;
+            background: linear-gradient(90deg, #00f2fe 0%, #ffffff 50%, #ff8c00 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+        }
+        .cyber-divider-line {
+            width: 260px; height: 2.5px;
+            background: linear-gradient(90deg, transparent, #00f2fe, #ff6b00, transparent);
+            margin-top: 2px;
+        }
+
+        /* 4 THẺ CHẾ ĐỘ ĐỒNG BỘ MÀU TRANG CHỦ */
+        .modes-grid {
+            position: relative; z-index: 2;
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px;
+            width: 100%; max-width: 980px; margin: 8px 0;
+        }
+        .mode-card {
+            background: linear-gradient(165deg, rgba(12, 24, 52, 0.92) 0%, rgba(6, 11, 26, 0.98) 100%);
+            border: 1.5px solid rgba(0, 242, 254, 0.28);
+            border-radius: 18px; padding: 22px 16px 18px 16px;
+            cursor: pointer; transition: all 0.28s cubic-bezier(0.25, 0.8, 0.25, 1);
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+            position: relative; overflow: hidden;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+        }
+        .mode-card::before {
+            content: ""; position: absolute; top: 0; left: 18%; right: 18%; height: 3px;
+            background: #00f2fe; border-radius: 0 0 4px 4px; opacity: 0.5; transition: 0.3s;
+        }
+        .mode-card:hover {
+            transform: translateY(-6px);
+            border-color: #00f2fe;
+            box-shadow: 0 16px 35px rgba(0, 242, 254, 0.22);
+        }
+        .mode-card:hover::before { left: 8%; right: 8%; opacity: 1; box-shadow: 0 0 12px #00f2fe; }
+
+        .mode-card.active {
+            background: linear-gradient(165deg, rgba(42, 16, 12, 0.94) 0%, rgba(12, 16, 36, 0.98) 100%);
+            border-color: #ff6b00; transform: translateY(-6px);
+            box-shadow: 0 18px 40px rgba(255, 107, 0, 0.32), inset 0 0 25px rgba(255, 107, 0, 0.14);
+        }
+        .mode-card.active::before {
+            left: 6%; right: 6%; background: linear-gradient(90deg, #00f2fe, #ff6b00);
+            opacity: 1; box-shadow: 0 0 15px #ff6b00;
+        }
+
+        .holo-emblem-wrap {
+            position: relative; width: 78px; height: 78px;
+            display: flex; align-items: center; justify-content: center; margin-bottom: 2px;
+        }
+        .holo-emblem-bg {
+            position: absolute; inset: 0; border-radius: 50%;
+            background: radial-gradient(circle, rgba(0, 242, 254, 0.2) 0%, transparent 70%);
+            border: 1.5px dashed rgba(0, 242, 254, 0.45);
+            animation: spinRight 14s infinite linear;
+        }
+        .mode-card.active .holo-emblem-bg {
+            background: radial-gradient(circle, rgba(255, 107, 0, 0.3) 0%, transparent 70%);
+            border-color: #ff8c00;
+        }
+        .mode-svg-art { width: 46px; height: 46px; position: relative; z-index: 2; }
+        .mode-vs-pill {
+            position: absolute; bottom: -4px; z-index: 3;
+            font-family: 'Orbitron', monospace; font-size: 11px; font-weight: 900;
+            background: #0f172a; color: #00f2fe; border: 1px solid #00f2fe;
+            padding: 1px 8px; border-radius: 6px;
+        }
+        .mode-card.active .mode-vs-pill {
+            background: linear-gradient(135deg, #ff6b00 0%, #e11d48 100%);
+            color: #ffffff; border-color: #fdba74;
+        }
+
+        .mode-name { font-size: 16.5px; font-weight: 800; color: #ffffff; margin-top: 4px; }
+        .mode-sub { font-size: 12px; color: #94a3b8; font-weight: 600; }
+        .mode-queue-tag {
+            font-family: 'Fira Code', monospace; font-size: 11.5px; font-weight: 700;
+            color: #7dd3fc; background: rgba(0, 242, 254, 0.12);
+            border: 1px solid rgba(0, 242, 254, 0.35);
+            padding: 5px 12px; border-radius: 9999px; margin-top: 4px;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .mode-card.active .mode-queue-tag {
+            color: #fed7aa; background: rgba(255, 107, 0, 0.2); border-color: rgba(255, 140, 0, 0.5);
+        }
+        .q-dot { width: 7px; height: 7px; border-radius: 50%; background: #00f2fe; box-shadow: 0 0 8px #00f2fe; }
+        .mode-card.active .q-dot { background: #ff8c00; box-shadow: 0 0 8px #ff8c00; }
+
+        .matchmaking-btn-box {
+            position: relative; z-index: 2;
+            display: flex; flex-direction: column; align-items: center; gap: 14px;
+            width: 100%; max-width: 520px;
+            background: rgba(7, 13, 29, 0.9);
+            border: 1.5px solid rgba(0, 242, 254, 0.3);
+            padding: 18px 22px; border-radius: 18px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.7);
+        }
+        .cyber-input-group {
+            width: 100%; display: flex; align-items: center;
+            background: #03060e; border: 1.5px solid #1e3256; border-radius: 12px; padding: 4px 14px;
+        }
+        .cyber-input-prefix {
+            font-family: 'Fira Code', monospace; font-size: 11.5px; font-weight: 700;
+            color: #fb923c; padding-right: 10px; border-right: 1px solid #1e293b;
+        }
+        .name-edit-input {
+            flex: 1; background: transparent; border: none; color: #00f2fe;
+            font-family: 'Fira Code', monospace; font-size: 14.5px; font-weight: 700;
+            padding: 9px 12px; outline: none; text-align: center;
+        }
+        .btn-start-queue {
+            width: 100%;
+            background: linear-gradient(135deg, #ff6b00 0%, #e11d48 100%);
+            color: #ffffff; border: 1px solid #fdba74;
+            padding: 16px 28px; border-radius: 12px;
+            font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif;
+            font-size: 16px; font-weight: 900; cursor: pointer; letter-spacing: 1.2px;
+            box-shadow: 0 0 28px rgba(255, 107, 0, 0.5); transition: 0.25s;
+        }
+        .btn-start-queue:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 38px rgba(255, 107, 0, 0.8);
+            filter: brightness(1.1);
+        }
+
+        .searching-match-overlay {
+            position: absolute; inset: 0;
+            background: radial-gradient(circle at 50% 50%, #0c1938 0%, #040711 85%);
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 120; border-radius: 20px; gap: 18px; text-align: center; padding: 24px;
+        }
+        .cyber-radar-box {
+            position: relative; width: 130px; height: 130px;
+            border-radius: 50%; border: 2px solid rgba(0, 242, 254, 0.5);
+            background: radial-gradient(circle, rgba(0, 242, 254, 0.15) 0%, transparent 70%);
+            display: flex; align-items: center; justify-content: center; overflow: hidden;
+        }
+        .radar-sweep-beam {
+            position: absolute; width: 50%; height: 50%; top: 0; left: 50%;
+            background: linear-gradient(45deg, rgba(0, 242, 254, 0.65) 0%, transparent 70%);
+            transform-origin: bottom left; animation: spinRight 1.6s infinite linear;
+        }
+        .queue-timer-text { font-family: 'Orbitron', monospace; font-size: 26px; font-weight: 900; color: #facc15; }
+        .btn-cancel-queue {
+            background: rgba(30, 41, 59, 0.8); border: 1.5px solid #475569; color: #f8fafc;
+            padding: 11px 28px; border-radius: 10px; font-weight: 700; cursor: pointer;
+        }
+
+        .timer-progress-wrap { width: 100%; height: 10px; background: #1e293b; border-radius: 5px; overflow: hidden; margin-bottom: 14px; }
+        .timer-progress-bar { height: 100%; width: 100%; background: linear-gradient(90deg, #00f2fe, #facc15, #ff6b00); transition: width 0.08s linear; }
+        .round-info-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .round-badge { background: rgba(0, 242, 254, 0.15); border: 1px solid #00f2fe; color: #00f2fe; font-family: 'Fira Code', monospace; padding: 5px 14px; border-radius: 8px; font-weight: 700; }
+        .your-score-pill { background: rgba(250, 204, 21, 0.15); border: 1px solid #facc15; color: #facc15; font-family: 'Fira Code', monospace; font-size: 14px; font-weight: 800; padding: 5px 14px; border-radius: 8px; }
+        .question-prompt-text { font-size: 18.5px; font-weight: 800; color: #ffffff; margin-bottom: 12px; line-height: 1.5; }
+        .code-display-block { background: #03060d; border: 1px solid #1a253c; border-radius: 12px; padding: 15px 18px; font-family: 'Fira Code', monospace; font-size: 14.5px; color: #00f2fe; margin-bottom: 14px; white-space: pre-wrap; }
+        .wait-others-banner { font-size: 13px; font-weight: 700; color: #00f2fe; background: rgba(0, 242, 254, 0.1); border: 1px dashed rgba(0, 242, 254, 0.4); padding: 8px 14px; border-radius: 8px; text-align: center; margin-bottom: 12px; display: none; }
+        .options-fast-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .btn-fast-option {
+            background: #0f172a; border: 2px solid #1e293b; color: #f8fafc; padding: 15px 18px; border-radius: 12px;
+            font-family: 'Fira Code', monospace; font-size: 14.5px; font-weight: 700; cursor: pointer; text-align: left;
+        }
+        .btn-fast-option.selected-choice { border-color: #facc15 !important; background: rgba(250, 204, 21, 0.15) !important; }
         .feedback-pop {
-            position: absolute; top: 44%; left: 50%; transform: translate(-50%, -50%);
-            font-size: 28px; font-family: 'Teko', sans-serif; font-weight: 700;
-            background: rgba(5, 8, 17, 0.95); border: 2px solid #38bdf8; padding: 10px 24px;
-            border-radius: 14px; display: none; z-index: 50; pointer-events: none;
+            position: absolute; top: 48%; left: 50%; transform: translate(-50%, -50%);
+            font-size: 30px; font-weight: 900; font-family: 'Teko', sans-serif;
+            background: rgba(5, 8, 17, 0.95); border: 2px solid #00f2fe; padding: 12px 28px; border-radius: 14px; display: none; z-index: 50;
         }
 
-        /* RIGHT SIDEBAR: LEADERBOARD + CHAT */
-        .right-panel { display: flex; flex-direction: column; gap: 16px; }
-        .player-row {
-            background: #0d1629; border: 1px solid #1a2742; border-radius: 10px; padding: 10px 12px;
-            display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px;
+        .leaderboard-column {
+            background: #090e1c; border: 2px solid #1e293b; border-radius: 22px;
+            padding: 20px; display: none; flex-direction: column; gap: 14px;
         }
-        .chat-box { height: 190px; overflow-y: auto; background: #050914; border: 1px solid #17233b; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; margin-bottom: 8px; }
-        .chat-quick-bar { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
-        .quick-react-btn { background: #111c33; border: 1px solid #24375a; color: #fff; padding: 4px 9px; border-radius: 7px; font-size: 12px; cursor: pointer; }
-        .quick-react-btn:hover { border-color: #38bdf8; }
-        .chat-form { display: flex; gap: 6px; }
-        .chat-form input { flex: 1; background: #050914; border: 1px solid #24375a; color: #fff; padding: 8px 10px; border-radius: 8px; font-size: 13px; outline: none; }
-        .chat-form button { background: #0284c7; color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+        .lb-header { font-size: 14.5px; font-weight: 800; color: #fb923c; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 10px; }
+        .players-count-badge { font-size: 11px; background: rgba(0, 242, 254, 0.15); color: #00f2fe; border: 1px solid #00f2fe; padding: 2px 8px; border-radius: 6px; }
+        .teams-versus-bar {
+            display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+            background: #050914; border: 1px solid #1e2d4a; border-radius: 12px; padding: 10px 12px; font-family: 'Fira Code', monospace;
+        }
+        .team-score-box { text-align: center; }
+        .team-blue-lbl { font-size: 11px; color: #00f2fe; font-weight: 800; }
+        .team-red-lbl { font-size: 11px; color: #fb7185; font-weight: 800; }
+        .team-pts-num { font-size: 16px; font-weight: 900; color: #fff; }
+        .players-scroll-list { display: flex; flex-direction: column; gap: 9px; overflow-y: auto; flex: 1; }
+        .player-row-item { background: #0f172a; border: 1.5px solid #1e293b; border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+        .player-row-item.team-blue { border-left: 4px solid #00f2fe; }
+        .player-row-item.team-red { border-left: 4px solid #fb7185; }
+        .player-name-text { font-weight: 700; color: #f8fafc; display: flex; flex-direction: column; gap: 2px; }
+        .player-status-sub { font-size: 11px; font-weight: 600; }
+        .status-done { color: #4ade80; }
+        .status-waiting { color: #94a3b8; }
+        .player-score-text { font-family: 'Fira Code', monospace; color: #facc15; font-weight: 800; font-size: 13.5px; }
 
-        /* END MODAL */
-        .modal-end-wrap { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.88); display: none; align-items: center; justify-content: center; z-index: 300; padding: 18px; }
-        .modal-end-card { background: #0b1222; border: 2px solid #fb7185; border-radius: 20px; padding: 24px; width: 100%; max-width: 720px; max-height: 90vh; display: flex; flex-direction: column; gap: 14px; }
-        .history-scroll { overflow-y: auto; max-height: 44vh; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
-        .hist-item { background: #060b16; border: 1px solid #1a2742; border-radius: 10px; padding: 12px; font-size: 13px; }
-
-        @media (max-width: 1024px) {
-            .lobby-grid, .battle-grid { grid-template-columns: 1fr; }
-            .quick-actions-row { grid-template-columns: 1fr; }
-        }
-        @media (max-width: 600px) {
-            .opts-grid, .form-grid-2 { grid-template-columns: 1fr; }
-        }
+        .modal-end-wrap { position: fixed; inset: 0; background: rgba(0,0,0,0.88); display: none; align-items: center; justify-content: center; z-index: 200; padding: 20px; }
+        .modal-end-card { background: #090e1c; border: 2px solid #ff6b00; border-radius: 20px; padding: 28px; width: 100%; max-width: 680px; max-height: 90vh; display: flex; flex-direction: column; gap: 16px; }
+        .history-list-box { overflow-y: auto; display: flex; flex-direction: column; gap: 12px; max-height: 48vh; padding-right: 6px; }
+        .history-item { background: #0f172a; border: 1.5px solid #1e293b; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+        .btn-action-row { display: flex; justify-content: center; gap: 12px; margin-top: 8px; }
+        .btn-replay-duel { background: linear-gradient(135deg, #ff6b00, #e11d48); color: #fff; border: none; padding: 11px 24px; border-radius: 10px; font-weight: 800; cursor: pointer; }
+        .btn-back-arena { background: #1e293b; color: #00f2fe; border: 1px solid #00f2fe; padding: 11px 20px; border-radius: 10px; font-weight: 700; text-decoration: none; }
     </style>
 </head>
 <body>
-<div class="app-shell">
+
+    <!-- ==================== SIDEBAR COMMAND DECK 4.0 (ĐỒNG BỘ TRANG CHỦ - LOGO CODEQUEST) ==================== -->
     {{template "sidebar" .}}
 
-    <div class="main-content-shell">
-        <header class="top-bar">
-            <div class="top-bar-left">
-                <button class="mobile-menu-btn" onclick="toggleMobileSidebar()">☰</button>
-                <span style="font-weight:800; font-size:15px; color:#fb7185;">⚔️ ĐẤU TRƯỜNG PYTHON MULTIPLAYER (ANTI-CHEAT)</span>
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="arena-main">
+        <div class="top-strip">
+            <div class="arena-title-text">
+                <button class="cq-mobile-menu-btn" onclick="toggleCqSidebar()">☰</button>
+                <span class="pulse-dot"></span>
+                <span>CODEQUEST // ĐẤU TRƯỜNG KIẾN THỨC PYTHON 4.0</span>
             </div>
-            <div class="auth-actions">
-                {{if .IsLoggedIn}}
-                    <a href="/profile" class="user-pill">👤 {{.Username}}{{if .User}} • {{.User.Score}} Elo{{end}}</a>
-                {{else}}
-                    <a href="/login" class="btn-login">Đăng nhập để tính Elo</a>
-                {{end}}
-            </div>
-        </header>
-
-        <main class="page-body">
-            <!-- ==================== VIEW 1: SẢNH CHỌN / TẠO PHÒNG ==================== -->
-            <div id="lobby-view">
-                <div class="quick-actions-row">
-                    <button class="mode-btn-card hot" onclick="quickJoin('1v1')">
-                        <div style="font-size:26px;">⚔️</div>
-                        <h3>Ghép Nhanh 1v1 (Rank Elo)</h3>
-                        <p>Ghép tự động 2 đấu thủ, 10 câu xáo trộn ngẫu nhiên, cộng trừ Elo thật sau trận.</p>
-                    </button>
-                    <button class="mode-btn-card" onclick="quickJoin('battle_royale')">
-                        <div style="font-size:26px;">🔥</div>
-                        <h3>Battle Royale (Tối đa 8 người)</h3>
-                        <p>Phòng đông người tranh hạng tốc độ, tính chuỗi Streak thưởng điểm cực đã.</p>
-                    </button>
-                    <button class="mode-btn-card" onclick="quickJoin('solo')">
-                        <div style="font-size:26px;">🎯</div>
-                        <h3>Luyện Phản Xạ Solo</h3>
-                        <p>Vào thi tốc độ 1 mình ngay lập tức để rèn phản xạ trước khi đấu Rank.</p>
-                    </button>
-                </div>
-
-                <div class="lobby-grid">
-                    <!-- CREATE ROOM FORM -->
-                    <div class="card-box">
-                        <h3 style="font-size:16px; margin-bottom:14px; color:#38bdf8;">🛠️ Tạo Phòng Đấu Tùy Chỉnh (Có Mã Mời)</h3>
-                        <form onsubmit="createCustomRoom(event)">
-                            <div class="field-box">
-                                <label>Tên phòng</label>
-                                <input type="text" id="cr-name" placeholder="VD: Kèo Python 1v1 không khoan nhượng">
-                            </div>
-                            <div class="form-grid-2">
-                                <div class="field-box">
-                                    <label>Chế độ</label>
-                                    <select id="cr-mode">
-                                        <option value="1v1">⚔️ 1v1 (2 người)</option>
-                                        <option value="battle_royale">🔥 Battle Royale (8 người)</option>
-                                        <option value="solo">🎯 Solo luyện tập</option>
-                                    </select>
-                                </div>
-                                <div class="field-box">
-                                    <label>Chủ đề câu hỏi</label>
-                                    <select id="cr-topic">
-                                        <option value="all">🌐 Tổng hợp (Tất cả)</option>
-                                        <option value="basic">🌱 Cơ bản & Kiểu dữ liệu</option>
-                                        <option value="control">🔀 Luồng điều khiển</option>
-                                        <option value="data">📦 List, Tuple, Dict, Set</option>
-                                        <option value="functions">⚙️ Hàm & Lambda</option>
-                                        <option value="oop">🏛️ Hướng đối tượng OOP</option>
-                                        <option value="advanced">🚀 Pythonic, Asyncio, Big-O</option>
-                                    </select>
-                                </div>
-                                <div class="field-box">
-                                    <label>Số câu hỏi</label>
-                                    <select id="cr-rounds">
-                                        <option value="5">5 câu (Nhanh)</option>
-                                        <option value="10" selected>10 câu (Chuẩn)</option>
-                                        <option value="15">15 câu (Marathon)</option>
-                                    </select>
-                                </div>
-                                <div class="field-box">
-                                    <label>Thời gian / câu</label>
-                                    <select id="cr-time">
-                                        <option value="15">15 giây (Siêu tốc)</option>
-                                        <option value="20" selected>20 giây (Tiêu chuẩn)</option>
-                                        <option value="30">30 giây (Thoải mái)</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:#cbd5e1; margin: 4px 0 14px 0; cursor:pointer;">
-                                <input type="checkbox" id="cr-private"> 🔒 Phòng riêng tư (chỉ người có mã phòng mới vào được)
-                            </label>
-                            <button type="submit" class="btn-create-room">🚀 Tạo Phòng & Lấy Mã Mời</button>
-                        </form>
-                    </div>
-
-                    <!-- JOIN BY CODE + OPEN ROOMS LIST -->
-                    <div style="display:flex; flex-direction:column; gap:18px;">
-                        <div class="card-box">
-                            <h3 style="font-size:15.5px; margin-bottom:10px; color:#fbbf24;">🔑 Vào Phòng Bằng Mã Mời</h3>
-                            <div style="display:flex; gap:8px;">
-                                <input type="text" id="join-code-input" placeholder="Nhập mã 6 ký tự (VD: PY7K2M)" maxlength="8" style="flex:1; background:#050914; border:1.5px solid #24375a; color:#fff; padding:10px 12px; border-radius:9px; font-family:'Fira Code'; text-transform:uppercase;">
-                                <button class="btn-join-sm" onclick="joinByCode()">Vào Phòng</button>
-                            </div>
-                        </div>
-
-                        <div class="card-box" style="flex:1;">
-                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                                <h3 style="font-size:15.5px; color:#4ade80;">🌐 Phòng Công Khai Đang Mở</h3>
-                                <button class="quick-react-btn" onclick="refreshOpenRooms()">🔄 Làm mới</button>
-                            </div>
-                            <div id="open-rooms-container" style="max-height:280px; overflow-y:auto;">
-                                <div style="color:#94a3b8; font-size:13px; text-align:center; padding:24px 0;">Đang quét danh sách phòng...</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ==================== VIEW 2: TRONG PHÒNG ĐẤU ==================== -->
-            <div id="battle-view">
-                <div class="room-banner">
-                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                        <span style="font-weight:800; font-size:16px;" id="rb-name">Phòng Đấu</span>
-                        <button class="code-copy-btn" id="rb-code-btn" onclick="copyRoomLink()" title="Nhấn để sao chép link mời bạn">MÃ: ------ 📋</button>
-                        <span style="font-size:12.5px; color:#94a3b8;" id="rb-meta">1v1 • 10 câu</span>
-                    </div>
-                    <button class="btn-leave" onclick="leaveRoom()">← Rời phòng</button>
-                </div>
-
-                <div class="battle-grid">
-                    <div class="question-card">
-                        <div class="wait-overlay" id="wait-layer">
-                            <div style="font-size:44px;">⚔️</div>
-                            <h2 style="font-size:22px; color:#fff;" id="wait-title">Đang chờ đấu thủ tham gia...</h2>
-                            <p style="color:#94a3b8; font-size:13.5px; max-width:460px;">
-                                Chia sẻ mã phòng ở thanh trên cho bạn bè, hoặc nhấn <strong>Bắt Đầu Ngay</strong> nếu bạn là chủ phòng. Hệ thống chống gian lận tính tốc độ bằng đồng hồ Server và xáo trộn đáp án từng câu!
-                            </p>
-                            <div style="font-family:'Fira Code'; font-size:15px; color:#38bdf8; font-weight:700;" id="wait-count">1 / 2 Đấu Thủ</div>
-                            <button id="btn-host-start" class="btn-create-room" style="max-width:260px; display:none;" onclick="sendStartNow()">🚀 Bắt Đầu Trận Đấu Ngay</button>
-                        </div>
-
-                        <div class="feedback-pop" id="feedback-txt">CHÍNH XÁC!</div>
-
-                        <div>
-                            <div class="timer-wrap"><div class="timer-bar" id="time-bar"></div></div>
-                            <div class="round-bar">
-                                <span class="round-pill" id="round-badge">CÂU 1 / 10</span>
-                                <div style="display:flex; gap:8px; align-items:center;">
-                                    <span class="streak-pill" id="streak-badge">🔥 Streak x2</span>
-                                    <span class="score-pill" id="score-badge">⚡ 0 PTS</span>
-                                </div>
-                            </div>
-
-                            <div class="q-prompt" id="q-title">Đang chuẩn bị đề bài...</div>
-                            <div class="q-code" id="q-code"># Code Python sẽ xuất hiện tại đây</div>
-                            <div class="round-explain-box" id="round-explain"></div>
-                            <div class="wait-banner" id="wait-others-msg">⏳ Đã khóa đáp án! Đang chờ đối thủ hoàn thành lượt này...</div>
-                        </div>
-
-                        <div class="opts-grid" id="opts-container"></div>
-                    </div>
-
-                    <div class="right-panel">
-                        <div class="card-box" style="padding:16px;">
-                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid #17233b; padding-bottom:10px;">
-                                <span style="font-weight:800; font-size:14px; color:#fb7185;">🏆 BẢNG ĐIỂM TRỰC TIẾP</span>
-                                <span style="font-size:11.5px; color:#38bdf8; font-family:'Fira Code';" id="players-count-tag">0 đấu thủ</span>
-                            </div>
-                            <div id="players-list"></div>
-                        </div>
-
-                        <div class="card-box" style="padding:16px;">
-                            <div style="font-weight:800; font-size:13.5px; color:#38bdf8; margin-bottom:10px;">💬 Chat & Tương Tác Phòng</div>
-                            <div class="chat-box" id="chat-messages"></div>
-                            <div class="chat-quick-bar">
-                                <button class="quick-react-btn" onclick="sendQuickChat('🔥 Cháy quá!')">🔥</button>
-                                <button class="quick-react-btn" onclick="sendQuickChat('⚡ Tốc độ ánh sáng!')">⚡</button>
-                                <button class="quick-react-btn" onclick="sendQuickChat('😂 Suýt thì toang!')">😂</button>
-                                <button class="quick-react-btn" onclick="sendQuickChat('👏 GG! Chơi hay quá!')">GG!</button>
-                            </div>
-                            <form class="chat-form" onsubmit="sendChatForm(event)">
-                                <input type="text" id="chat-input" placeholder="Nhắn tin trong phòng..." maxlength="160">
-                                <button type="submit">Gửi</button>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </main>
-    </div>
-</div>
-
-<!-- END MATCH MODAL -->
-<div class="modal-end-wrap" id="end-modal">
-    <div class="modal-end-card">
-        <h2 style="text-align:center; font-size:23px; color:#fb7185;">🏁 KẾT THÚC TRẬN ĐẤU!</h2>
-        <div id="modal-msg" style="text-align:center; color:#facc15; font-size:16px; font-weight:800;"></div>
-        <div id="modal-elo-summary" style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px;"></div>
-        <div style="font-weight:800; font-size:13.5px; color:#38bdf8; border-bottom:1px solid #1e2d4a; padding-bottom:6px;">
-            📋 TỔNG KẾT CÂU HỎI & RÚT KINH NGHIỆM:
+            <div class="user-tag" id="current-user-tag">👤 {{if .Username}}{{.Username}}{{else}}Chiến Binh{{end}}</div>
         </div>
-        <div class="history-scroll" id="duel-history-list"></div>
-        <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
-            <button id="btn-rematch" class="btn-create-room" style="width:auto; padding:10px 22px;" onclick="sendRematch()">🔄 Đấu Lại (Rematch)</button>
-            <button class="btn-leave" onclick="leaveRoom()">Về Sảnh Phòng</button>
+
+        <div class="battle-grid-layout" id="battle-layout">
+            <div class="question-arena-card">
+                <div class="lobby-eq-layer" id="wait-layer">
+                    <div class="cyber-grid-floor"></div>
+                    <div class="cyber-scanline"></div>
+                    <div class="hud-corner hud-tl"></div>
+                    <div class="hud-corner hud-tr"></div>
+                    <div class="hud-corner hud-bl"></div>
+                    <div class="hud-corner hud-br"></div>
+
+                    <div class="cyber-header-block">
+                        <svg class="cyber-core-svg" viewBox="0 0 100 100" fill="none">
+                            <circle class="core-ring-outer" cx="50" cy="50" r="44" stroke="#00f2fe" stroke-width="2.2" stroke-dasharray="18 10" opacity="0.85"/>
+                            <polygon class="core-ring-inner" points="50,14 82,32 82,68 50,86 18,68 18,32" stroke="#ff6b00" stroke-width="2.2" fill="rgba(0, 242, 254, 0.1)"/>
+                            <circle cx="50" cy="50" r="18" fill="url(#coreGrad)" stroke="#ffffff" stroke-width="2"/>
+                            <path d="M44,46 L50,40 L56,46 M44,54 L50,60 L56,54" stroke="#facc15" stroke-width="2.5" stroke-linecap="round"/>
+                            <defs>
+                                <radialGradient id="coreGrad" cx="50%" cy="50%" r="50%">
+                                    <stop offset="0%" stop-color="#00f2fe"/>
+                                    <stop offset="100%" stop-color="#1e3a8a"/>
+                                </radialGradient>
+                            </defs>
+                        </svg>
+                        <h1 class="lobby-eq-title">ĐẤU TRƯỜNG KIẾN THỨC PYTHON</h1>
+                        <div class="cyber-divider-line"></div>
+                    </div>
+
+                    <!-- 4 THẺ CHẾ ĐỘ (ĐÃ XÓA CHỮ LIÊN QUÂN Ở 5V5) -->
+                    <div class="modes-grid">
+                        <div class="mode-card active" id="mode-1v1" onclick="selectGameMode('1v1', 2)">
+                            <div class="holo-emblem-wrap">
+                                <div class="holo-emblem-bg"></div>
+                                <svg class="mode-svg-art" viewBox="0 0 64 64" fill="none">
+                                    <path d="M14 50 L48 16 M42 14 L50 14 L50 22" stroke="#facc15" stroke-width="3.5" stroke-linecap="round"/>
+                                    <path d="M50 50 L16 16 M22 14 L14 14 L14 22" stroke="#00f2fe" stroke-width="3.5" stroke-linecap="round"/>
+                                    <circle cx="32" cy="32" r="6" fill="#ff6b00" stroke="#fff" stroke-width="1.5"/>
+                                </svg>
+                                <span class="mode-vs-pill">1V1</span>
+                            </div>
+                            <div class="mode-name">Solo Đỉnh Cao</div>
+                            <div class="mode-sub">2 Người (1 vs 1)</div>
+                            <div class="mode-queue-tag">
+                                <span class="q-dot"></span>
+                                <span id="q-count-1v1">Đang chờ: 0/2</span>
+                            </div>
+                        </div>
+
+                        <div class="mode-card" id="mode-2v2" onclick="selectGameMode('2v2', 4)">
+                            <div class="holo-emblem-wrap">
+                                <div class="holo-emblem-bg"></div>
+                                <svg class="mode-svg-art" viewBox="0 0 64 64" fill="none">
+                                    <polygon points="32,8 54,18 48,44 32,56 16,44 10,18" fill="rgba(0,242,254,0.18)" stroke="#00f2fe" stroke-width="3"/>
+                                    <path d="M32 14 L32 50" stroke="#facc15" stroke-width="2.5"/>
+                                    <circle cx="23" cy="30" r="4" fill="#00f2fe"/>
+                                    <circle cx="41" cy="30" r="4" fill="#ff6b00"/>
+                                </svg>
+                                <span class="mode-vs-pill">2V2</span>
+                            </div>
+                            <div class="mode-name">Song Đấu</div>
+                            <div class="mode-sub">4 Người (Xanh vs Đỏ)</div>
+                            <div class="mode-queue-tag">
+                                <span class="q-dot"></span>
+                                <span id="q-count-2v2">Đang chờ: 0/4</span>
+                            </div>
+                        </div>
+
+                        <div class="mode-card" id="mode-3v3" onclick="selectGameMode('3v3', 6)">
+                            <div class="holo-emblem-wrap">
+                                <div class="holo-emblem-bg"></div>
+                                <svg class="mode-svg-art" viewBox="0 0 64 64" fill="none">
+                                    <polygon points="32,10 54,48 10,48" fill="rgba(255,107,0,0.18)" stroke="#fb923c" stroke-width="3"/>
+                                    <circle cx="32" cy="14" r="4.5" fill="#facc15"/>
+                                    <circle cx="14" cy="46" r="4.5" fill="#00f2fe"/>
+                                    <circle cx="50" cy="46" r="4.5" fill="#fb7185"/>
+                                    <circle cx="32" cy="35" r="5" fill="#fff"/>
+                                </svg>
+                                <span class="mode-vs-pill">3V3</span>
+                            </div>
+                            <div class="mode-name">Tam Hùng</div>
+                            <div class="mode-sub">6 Người (Xanh vs Đỏ)</div>
+                            <div class="mode-queue-tag">
+                                <span class="q-dot"></span>
+                                <span id="q-count-3v3">Đang chờ: 0/6</span>
+                            </div>
+                        </div>
+
+                        <div class="mode-card" id="mode-5v5" onclick="selectGameMode('5v5', 10)">
+                            <div class="holo-emblem-wrap">
+                                <div class="holo-emblem-bg"></div>
+                                <svg class="mode-svg-art" viewBox="0 0 64 64" fill="none">
+                                    <polygon points="32,8 39,24 56,26 43,38 47,54 32,46 17,54 21,38 8,26 25,24" fill="rgba(250,204,21,0.2)" stroke="#facc15" stroke-width="2.8"/>
+                                    <circle cx="32" cy="33" r="6" fill="#ff6b00" stroke="#fff" stroke-width="1.5"/>
+                                </svg>
+                                <span class="mode-vs-pill">5V5</span>
+                            </div>
+                            <div class="mode-name">Đại Chiến</div>
+                            <div class="mode-sub">10 Người (Xanh vs Đỏ)</div>
+                            <div class="mode-queue-tag">
+                                <span class="q-dot"></span>
+                                <span id="q-count-5v5">Đang chờ: 0/10</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="matchmaking-btn-box">
+                        <div class="cyber-input-group">
+                            <span class="cyber-input-prefix">PILOT ID //</span>
+                            <input type="text" id="fighter-name-input" class="name-edit-input" value="{{if .Username}}{{.Username}}{{end}}" placeholder="Nhập tên chiến binh...">
+                        </div>
+                        <button class="btn-start-queue" id="btn-main-queue" onclick="startMatchmaking()">
+                            ⚔️ BẮT ĐẦU GHÉP TRẬN (1V1)
+                        </button>
+                        <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center; width:100%; margin-top:4px;">
+                            <button type="button" onclick="startSoloDrill()" style="background:rgba(0,242,254,0.12); border:1.5px solid rgba(0,242,254,0.45); color:#00f2fe; padding:8px 14px; border-radius:10px; font-size:12.5px; font-weight:800; cursor:pointer;">⚡ Luyện Solo Ngay</button>
+                            <button type="button" onclick="createPrivateRoom()" style="background:rgba(255,107,0,0.14); border:1.5px solid rgba(255,107,0,0.45); color:#fb923c; padding:8px 14px; border-radius:10px; font-size:12.5px; font-weight:800; cursor:pointer;">🔒 Tạo Phòng Riêng</button>
+                            <div style="display:flex; gap:6px;">
+                                <input type="text" id="private-code-inp" placeholder="Mã phòng..." maxlength="8" style="width:115px; background:#040814; border:1.5px solid rgba(0,242,254,0.3); color:#fff; padding:7px 10px; border-radius:9px; font-family:'Fira Code'; font-size:12px; text-transform:uppercase;">
+                                <button type="button" onclick="joinPrivateRoom()" style="background:#0284c7; color:#fff; border:none; padding:7px 12px; border-radius:9px; font-size:12px; font-weight:800; cursor:pointer;">Vào</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="searching-match-overlay" id="private-room-overlay" style="gap:14px;">
+                        <div style="font-size:38px;">🔒</div>
+                        <h2 style="font-family:'Orbitron',sans-serif; font-size:20px; color:#00f2fe;">PHÒNG RIÊNG: <span id="priv-room-code" style="color:#fb923c;">------</span></h2>
+                        <div id="priv-players-summary" style="font-size:13.5px; color:#cbd5e1; max-width:460px;">Đang chờ bạn bè nhập mã phòng...</div>
+                        <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+                            <button type="button" onclick="copyPrivateCode()" style="background:rgba(0,242,254,0.15); border:1.5px solid #00f2fe; color:#00f2fe; padding:9px 16px; border-radius:10px; font-weight:800; cursor:pointer;">📋 Sao chép Mã</button>
+                            <button type="button" id="btn-start-private" onclick="startPrivateMatch()" style="display:none; background:linear-gradient(135deg,#ff6b00,#e11d48); color:#fff; border:none; padding:9px 20px; border-radius:10px; font-weight:800; cursor:pointer;">🚀 BẮT ĐẦU TRẬN ĐẤU</button>
+                            <button type="button" onclick="leavePrivateRoom()" class="btn-cancel-queue" style="margin-top:0;">✕ Rời phòng</button>
+                        </div>
+                    </div>
+
+                    <div class="searching-match-overlay" id="searching-overlay">
+                        <div class="cyber-radar-box">
+                            <div class="radar-sweep-beam"></div>
+                            <span style="font-size:28px; position:relative; z-index:5;">📡</span>
+                        </div>
+                        <div class="queue-timer-text" id="queue-timer">00:00</div>
+                        <h2 style="font-size: 21px; color: #fff; font-weight: 800;" id="searching-status-text">Đang quét tìm đối thủ chế độ 1V1 (1/2)...</h2>
+                        <button class="btn-cancel-queue" onclick="cancelMatchmaking()">✕ HỦY GHÉP TRẬN</button>
+                    </div>
+                </div>
+
+                <div class="feedback-pop" id="feedback-txt">CHÍNH XÁC!</div>
+
+                <div>
+                    <div class="timer-progress-wrap">
+                        <div class="timer-progress-bar" id="time-bar"></div>
+                    </div>
+
+                    <div class="round-info-bar">
+                        <span class="round-badge" id="round-num-badge">CÂU 1 / 10</span>
+                        <div class="your-score-pill" id="your-score-box">⚡ Điểm cá nhân: 0 PTS</div>
+                    </div>
+
+                    <div class="question-prompt-text" id="q-title-text">Đang chuẩn bị đề bài...</div>
+                    <div class="code-display-block" id="q-code-text"># Code Python sẽ xuất hiện tại đây</div>
+                    <div id="round-explain-banner" style="display:none; background:rgba(34,197,94,0.14); border-left:4px solid #4ade80; padding:10px 14px; border-radius:0 10px 10px 0; font-size:13px; color:#bbf7d0; margin-bottom:12px;"></div>
+                    <div class="wait-others-banner" id="wait-others-msg">⏳ Đã khóa đáp án! Đang chờ các chiến binh khác chọn xong...</div>
+                </div>
+
+                <div class="options-fast-grid" id="options-container">
+                    <button class="btn-fast-option" disabled>A. ...</button>
+                    <button class="btn-fast-option" disabled>B. ...</button>
+                    <button class="btn-fast-option" disabled>C. ...</button>
+                    <button class="btn-fast-option" disabled>D. ...</button>
+                </div>
+            </div>
+
+            <div class="leaderboard-column" id="match-scoreboard-col">
+                <div class="lb-header">
+                    <span id="right-panel-title">⚔️ BẢNG ĐIỂM TRẬN ĐẤU</span>
+                    <span class="players-count-badge" id="players-badge-txt">Trong trận: 2</span>
+                </div>
+
+                <div class="teams-versus-bar">
+                    <div class="team-score-box">
+                        <div class="team-blue-lbl">🔵 ĐỘI XANH</div>
+                        <div class="team-pts-num" id="blue-total-pts">0</div>
+                    </div>
+                    <div style="color:#64748b; font-weight:900;">VS</div>
+                    <div class="team-score-box">
+                        <div class="team-red-lbl">🔴 ĐỘI ĐỎ</div>
+                        <div class="team-pts-num" id="red-total-pts">0</div>
+                    </div>
+                </div>
+
+                <div class="players-scroll-list" id="players-list-box"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL KẾT THÚC 10 CÂU -->
+    <div class="modal-end-wrap" id="end-modal">
+        <div class="modal-end-card">
+            <h2 id="modal-title" style="font-size: 24px; color: #fb923c; text-align: center;">KẾT QUẢ TRẬN ĐẤU (10 CÂU)</h2>
+            <p id="modal-msg" style="color: #facc15; font-size: 16px; font-weight: 800; text-align: center;"></p>
+
+            <div style="font-weight: 800; font-size: 14px; color: #00f2fe; border-bottom: 1px solid #1e293b; padding-bottom: 6px;">
+                📋 LỊCH SỬ 10 CÂU HỎI & RÚT KINH NGHIỆM:
+            </div>
+
+            <div class="history-list-box" id="duel-history-list"></div>
+
+            <div class="btn-action-row">
+                <button class="btn-replay-duel" onclick="backToLobbyRoom()">Về Sảnh Ghép Trận Mới</button>
+                <a href="/arena" class="btn-back-arena">Về Danh Sách Map</a>
+            </div>
         </div>
     </div>
-</div>
 
-<script>
-    const MY_USERNAME = "{{.Username}}";
-    let ws = null;
-    let currentRoomCode = "";
-    let currentHost = "";
-    let currentQuestion = null;
-    let currentChosenIdx = -1;
-    let answeredThisRound = false;
-    let timerInterval = null;
-    let myRunningScore = 0;
-    let duelRecords = [];
-    let roomsPollTimer = null;
+    <script>
+        let selectedMode = '1v1';
+        let requiredForMode = 2;
+        let isSearching = false;
+        let queueSeconds = 0;
+        let queueClockInterval = null;
 
-    function esc(s) {
-        return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-    }
+        let currentQuestion = null;
+        let questionStartTime = 0;
+        let timerInterval = null;
+        let answeredThisRound = false;
+        let currentChosenIdx = -1;
+        let currentPrivateCode = "";
+        let myRunningScore = 0;
+        let duelRoundRecords = [];
 
-    async function refreshOpenRooms() {
-        try {
-            const res = await fetch('/api/rooms');
-            const data = await res.json();
-            const rooms = data.rooms || [];
-            const box = document.getElementById('open-rooms-container');
-            if (rooms.length === 0) {
-                box.innerHTML = `<div style="color:#94a3b8; font-size:13px; text-align:center; padding:26px 0;">Hiện chưa có phòng công khai nào. Hãy bấm <strong>Ghép Nhanh</strong> hoặc <strong>Tạo Phòng Mới</strong> nhé!</div>`;
-                return;
+        const battleLayout = document.getElementById("battle-layout");
+        const matchScoreboardCol = document.getElementById("match-scoreboard-col");
+        const timeBar = document.getElementById("time-bar");
+        const roundNumBadge = document.getElementById("round-num-badge");
+        const yourScoreBox = document.getElementById("your-score-box");
+        const qTitleText = document.getElementById("q-title-text");
+        const qCodeText = document.getElementById("q-code-text");
+        const waitOthersMsg = document.getElementById("wait-others-msg");
+        const optionsContainer = document.getElementById("options-container");
+        const playersListBox = document.getElementById("players-list-box");
+        const waitLayer = document.getElementById("wait-layer");
+        const searchingOverlay = document.getElementById("searching-overlay");
+        const nameInput = document.getElementById("fighter-name-input");
+        const feedbackTxt = document.getElementById("feedback-txt");
+
+        function loadSidebarStats() {
+            const doneMap = JSON.parse(localStorage.getItem("colosseum_milestones_done") || "{}");
+            const historyMap = JSON.parse(localStorage.getItem("colosseum_unique_history") || "{}");
+
+            const msCount = Object.keys(doneMap).length;
+            const hCount = Object.keys(historyMap).length;
+            const exp = msCount * 100;
+            const pct = Math.max(12, Math.round((msCount / 9) * 100));
+
+            document.getElementById("sb-exp-pill").innerText = `${exp} EXP`;
+            document.getElementById("sb-exp-bar").style.width = `${pct}%`;
+            document.getElementById("sb-ms-done").innerText = `${msCount} / 9`;
+            document.getElementById("sb-history-done").innerText = `${hCount} Câu`;
+
+            if (msCount >= 9) {
+                document.getElementById("sb-rank-title").innerText = "🏆 BẬC THẦY PYTHON";
+            } else if (msCount >= 3) {
+                document.getElementById("sb-rank-title").innerText = "🐂 CHIẾN BINH CYBER";
             }
-            box.innerHTML = rooms.map(r => `
-                <div class="room-list-item">
-                    <div>
-                        <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-                            <span class="room-code-pill">${esc(r.code)}</span>
-                            <strong style="font-size:13.5px;">${esc(r.name)}</strong>
-                        </div>
-                        <div style="font-size:12px; color:#94a3b8;">
-                            ${esc(r.mode)} • Chủ đề: ${esc(r.topic)} • ${r.totalRounds} câu • 👤 ${r.playerCount}/${r.maxPlayers}
-                        </div>
-                    </div>
-                    <button class="btn-join-sm" ${(r.gameRunning || r.playerCount >= r.maxPlayers) ? 'disabled' : ''} onclick="connectRoom({room:'${esc(r.code)}'})">
-                        ${r.gameRunning ? 'Đang đấu' : (r.playerCount >= r.maxPlayers ? 'Đầy' : 'Vào')}
-                    </button>
-                </div>
-            `).join('');
-        } catch (e) {}
-    }
+        }
+        loadSidebarStats();
 
-    function quickJoin(mode) {
-        connectRoom({ mode });
-    }
+        let tabClientID = sessionStorage.getItem("colosseum_tab_cid");
+        if (!tabClientID) {
+            tabClientID = "cid_" + Math.random().toString(36).substring(2, 10) + "_" + Date.now();
+            sessionStorage.setItem("colosseum_tab_cid", tabClientID);
+        }
 
-    async function createCustomRoom(e) {
-        e.preventDefault();
-        const res = await fetch('/api/rooms', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                name: document.getElementById('cr-name').value.trim(),
-                mode: document.getElementById('cr-mode').value,
-                topic: document.getElementById('cr-topic').value,
-                totalRounds: parseInt(document.getElementById('cr-rounds').value),
-                timeLimit: parseInt(document.getElementById('cr-time').value),
-                isPrivate: document.getElementById('cr-private').checked
-            })
-        });
-        if (!res.ok) { alert('Không thể tạo phòng!'); return; }
-        const room = await res.json();
-        connectRoom({ room: room.code });
-    }
-
-    function joinByCode() {
-        const code = document.getElementById('join-code-input').value.trim().toUpperCase();
-        if (!code) return alert('Vui lòng nhập mã phòng!');
-        connectRoom({ room: code });
-    }
-
-    function connectRoom(params) {
-        if (ws) { ws.close(); ws = null; }
-        clearInterval(roomsPollTimer);
-
-        const qs = new URLSearchParams();
-        if (params.room) qs.set('room', params.room);
-        if (params.mode) qs.set('mode', params.mode);
-        if (params.topic) qs.set('topic', params.topic);
+        let savedGuestName = sessionStorage.getItem("colosseum_guest_name");
+        if (!savedGuestName) {
+            savedGuestName = "Chiến Binh #" + Math.floor(100 + Math.random() * 899);
+            sessionStorage.setItem("colosseum_guest_name", savedGuestName);
+        }
+        if (!nameInput.value.trim()) {
+            nameInput.value = savedGuestName;
+            document.getElementById("current-user-tag").innerText = "👤 " + savedGuestName;
+        }
 
         const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        ws = new WebSocket(`${protocol}//${window.location.host}/ws/arena?${qs.toString()}`);
+        const ws = new WebSocket(`${protocol}//${window.location.host}/ws/arena?cid=${encodeURIComponent(tabClientID)}&gname=${encodeURIComponent(savedGuestName)}`);
 
-        document.getElementById('lobby-view').style.display = 'none';
-        document.getElementById('battle-view').style.display = 'block';
-        document.getElementById('end-modal').style.display = 'none';
-        document.getElementById('wait-layer').style.display = 'flex';
-        document.getElementById('chat-messages').innerHTML = '';
+        window.addEventListener("pagehide", () => {
+            if (ws && ws.readyState === WebSocket.OPEN) ws.close();
+        });
+        window.addEventListener("beforeunload", () => {
+            if (ws && ws.readyState === WebSocket.OPEN) ws.close();
+        });
 
-        ws.onmessage = (event) => {
-            const msg = JSON.parse(event.data);
-            handleWsMessage(msg.action, msg.data);
+        function selectGameMode(mode, reqCount) {
+            if (isSearching) return;
+            selectedMode = mode;
+            requiredForMode = reqCount;
+
+            document.querySelectorAll('.mode-card').forEach(el => el.classList.remove('active'));
+            document.getElementById('mode-' + mode).classList.add('active');
+            document.getElementById('btn-main-queue').innerText = `⚔️ BẮT ĐẦU GHÉP TRẬN (${mode.toUpperCase()})`;
+        }
+
+        function startMatchmaking() {
+            isSearching = true;
+            const customName = nameInput.value.trim();
+            if (customName) {
+                sessionStorage.setItem("colosseum_guest_name", customName);
+                document.getElementById("current-user-tag").innerText = "👤 " + customName;
+            }
+
+            queueSeconds = 0;
+            document.getElementById("queue-timer").innerText = "00:00";
+            clearInterval(queueClockInterval);
+            queueClockInterval = setInterval(() => {
+                queueSeconds++;
+                const m = String(Math.floor(queueSeconds / 60)).padStart(2, '0');
+                const s = String(queueSeconds % 60).padStart(2, '0');
+                document.getElementById("queue-timer").innerText = `${m}:${s}`;
+            }, 1000);
+
+            searchingOverlay.style.display = "flex";
+
+            ws.send(JSON.stringify({
+                action: "join_queue",
+                mode: selectedMode,
+                ready: true,
+                customName: customName
+            }));
+        }
+
+        function cancelMatchmaking() {
+            isSearching = false;
+            clearInterval(queueClockInterval);
+            searchingOverlay.style.display = "none";
+
+            ws.send(JSON.stringify({
+                action: "join_queue",
+                mode: selectedMode,
+                ready: false,
+                customName: nameInput.value.trim()
+            }));
+        }
+
+        function startSoloDrill() {
+            const customName = nameInput.value.trim();
+            if (customName) {
+                sessionStorage.setItem("colosseum_guest_name", customName);
+                document.getElementById("current-user-tag").innerText = "👤 " + customName;
+            }
+            ws.send(JSON.stringify({ action: "join_queue", mode: "solo", ready: true, customName }));
+        }
+
+        function createPrivateRoom() {
+            const customName = nameInput.value.trim();
+            if (customName) {
+                sessionStorage.setItem("colosseum_guest_name", customName);
+                document.getElementById("current-user-tag").innerText = "👤 " + customName;
+            }
+            ws.send(JSON.stringify({ action: "create_private", mode: selectedMode, customName }));
+        }
+
+        function joinPrivateRoom() {
+            const code = document.getElementById("private-code-inp").value.trim().toUpperCase();
+            if (!code) return alert("Vui lòng nhập mã phòng 6 ký tự!");
+            const customName = nameInput.value.trim();
+            ws.send(JSON.stringify({ action: "join_private", roomCode: code, customName }));
+        }
+
+        function startPrivateMatch() {
+            ws.send(JSON.stringify({ action: "start_private" }));
+        }
+
+        function leavePrivateRoom() {
+            ws.send(JSON.stringify({ action: "leave_private" }));
+            document.getElementById("private-room-overlay").style.display = "none";
+            matchScoreboardCol.style.display = "none";
+            battleLayout.classList.remove("in-match-mode");
+        }
+
+        function copyPrivateCode() {
+            if (!currentPrivateCode) return;
+            navigator.clipboard.writeText(currentPrivateCode).then(() => alert("Đã sao chép mã phòng: " + currentPrivateCode)).catch(() => prompt("Mã phòng:", currentPrivateCode));
+        }
+
+        function backToLobbyRoom() {
+            document.getElementById("end-modal").style.display = "none";
+            document.getElementById("private-room-overlay").style.display = "none";
+            isSearching = false;
+            clearInterval(queueClockInterval);
+            searchingOverlay.style.display = "none";
+            matchScoreboardCol.style.display = "none";
+            battleLayout.classList.remove("in-match-mode");
+            waitLayer.style.display = "flex";
+            loadSidebarStats();
+        }
+
+        ws.onmessage = function(event) {
+            const res = JSON.parse(event.data);
+            const action = res.action;
+            const data = res.data;
+
+            if (action === "lobby_queues") {
+                const q = data.queues || {};
+                document.getElementById("q-count-1v1").innerText = `Đang chờ: ${q['1v1'] || 0}/2`;
+                document.getElementById("q-count-2v2").innerText = `Đang chờ: ${q['2v2'] || 0}/4`;
+                document.getElementById("q-count-3v3").innerText = `Đang chờ: ${q['3v3'] || 0}/6`;
+                document.getElementById("q-count-5v5").innerText = `Đang chờ: ${q['5v5'] || 0}/10`;
+
+                if (isSearching) {
+                    const cur = q[selectedMode] || 1;
+                    document.getElementById("searching-status-text").innerText =
+                        `Đang quét tìm đối thủ chế độ ${selectedMode.toUpperCase()} (${cur}/${requiredForMode} Chiến Binh)...`;
+                }
+            }
+            else if (action === "match_found_countdown") {
+                clearInterval(queueClockInterval);
+                searchingOverlay.style.display = "flex";
+                document.getElementById("searching-status-text").innerText =
+                    `🔥 ĐÃ KHÓA MỤC TIÊU (${data.mode})! Khởi động sau ${data.seconds}s...`;
+                myRunningScore = 0;
+                duelRoundRecords = [];
+                yourScoreBox.innerText = `⚡ Điểm cá nhân: 0 PTS`;
+            }
+            else if (action === "room_error" || action === "room_closed") {
+                alert(data.msg || "Phòng đấu đã đóng.");
+                backToLobbyRoom();
+            }
+            else if (action === "room_state") {
+                battleLayout.classList.add("in-match-mode");
+                matchScoreboardCol.style.display = "flex";
+                document.getElementById("right-panel-title").innerText = `⚔️ ĐẤU TRƯỜNG (${data.mode.toUpperCase()})`;
+                document.getElementById("blue-total-pts").innerText = data.blueScore || 0;
+                document.getElementById("red-total-pts").innerText = data.redScore || 0;
+                renderRoomPlayers(data.players || []);
+
+                const privOverlay = document.getElementById("private-room-overlay");
+                if (data.isPrivate && !data.running) {
+                    currentPrivateCode = data.roomId;
+                    document.getElementById("priv-room-code").innerText = data.roomId;
+                    const names = (data.players || []).map(p => `${p.team === 'BLUE' ? '🔵' : '🔴'} ${p.username}`).join(' • ');
+                    document.getElementById("priv-players-summary").innerText = `Đấu thủ trong phòng (${(data.players||[]).length}): ${names}`;
+                    const myName = nameInput.value.trim() || "{{.Username}}";
+                    document.getElementById("btn-start-private").style.display = (data.host === myName) ? "inline-block" : "none";
+                    privOverlay.style.display = "flex";
+                } else {
+                    privOverlay.style.display = "none";
+                }
+            }
+            else if (action === "new_round_question") {
+                isSearching = false;
+                clearInterval(queueClockInterval);
+                searchingOverlay.style.display = "none";
+                document.getElementById("private-room-overlay").style.display = "none";
+                waitLayer.style.display = "none";
+                battleLayout.classList.add("in-match-mode");
+                matchScoreboardCol.style.display = "flex";
+                startRoundQuestion(data);
+            }
+            else if (action === "round_finished") {
+                clearInterval(timerInterval);
+                waitOthersMsg.style.display = "none";
+                const btns = document.querySelectorAll("#options-container .btn-fast-option");
+                btns.forEach((b, idx) => {
+                    b.disabled = true;
+                    if (idx === data.correctIdx) {
+                        b.style.borderColor = "#22c55e";
+                        b.style.background = "rgba(34,197,94,0.22)";
+                    } else if (idx === currentChosenIdx && idx !== data.correctIdx) {
+                        b.style.borderColor = "#f43f5e";
+                        b.style.background = "rgba(244,63,94,0.2)";
+                    }
+                });
+                const expEl = document.getElementById("round-explain-banner");
+                if (expEl && data.correctText) {
+                    expEl.innerHTML = `✅ <strong>Đáp án đúng:</strong> ${data.correctText}<br>💡 <strong>Giải thích:</strong> ${data.exp || ''}`;
+                    expEl.style.display = "block";
+                }
+                const last = duelRoundRecords[duelRoundRecords.length - 1];
+                if (last) {
+                    last.correctAns = data.correctText || last.correctAns;
+                    last.exp = data.exp || last.exp;
+                }
+            }
+            else if (action === "answer_feedback") {
+                const last = duelRoundRecords[duelRoundRecords.length - 1];
+                const gained = data.scoreGained || 0;
+                myRunningScore = (data.totalScore !== undefined) ? data.totalScore : (myRunningScore + gained);
+                yourScoreBox.innerText = `⚡ Điểm cá nhân: ${myRunningScore} PTS`;
+
+                if (data.correct) {
+                    feedbackTxt.innerText = `✓ CHÍNH XÁC! +${gained} PTS (${((data.speedMs || 0) / 1000).toFixed(2)}s)`;
+                    feedbackTxt.style.color = "#4ade80";
+                    feedbackTxt.style.borderColor = "#22c55e";
+                    if (last) {
+                        last.isCorrect = true;
+                        last.speedMs = data.speedMs || 0;
+                        last.scoreGained = gained;
+                    }
+                } else {
+                    feedbackTxt.innerText = data.timeout ? "⏰ HẾT GIỜ! (+0 PTS)" : "✗ SAI RỒI! (+0 PTS)";
+                    feedbackTxt.style.color = "#f43f5e";
+                    feedbackTxt.style.borderColor = "#ef4444";
+                    if (last) {
+                        last.isCorrect = false;
+                        last.scoreGained = 0;
+                    }
+                }
+                feedbackTxt.style.display = "block";
+                setTimeout(() => { feedbackTxt.style.display = "none"; }, 1000);
+            }
+            else if (action === "battle_royale_game_over") {
+                clearInterval(timerInterval);
+                waitOthersMsg.style.display = "none";
+                showDuelEndModal(data.msg);
+            }
         };
-        ws.onerror = () => {
-            alert('Không thể kết nối vào phòng đấu (có thể mã phòng không tồn tại).');
-            leaveRoom();
-        };
-    }
 
-    function handleWsMessage(action, data) {
-        if (action === 'room_error' || action === 'room_closed') {
-            alert(data.msg || 'Phòng đã đóng.');
-            leaveRoom();
-            return;
-        }
-        if (action === 'lobby_state') {
-            currentRoomCode = data.roomCode;
-            currentHost = data.host;
-            document.getElementById('rb-name').innerText = data.roomName;
-            document.getElementById('rb-code-btn').innerText = `MÃ: ${data.roomCode} 📋`;
-            document.getElementById('rb-meta').innerText = `${data.mode} • Chủ đề: ${data.topic} • ${data.totalRounds} câu (${data.timeLimit}s/câu)`;
-            document.getElementById('wait-count').innerText = `${data.totalPlayers} / ${data.maxPlayers} Đấu Thủ Trong Phòng`;
+        function startRoundQuestion(data) {
+            answeredThisRound = false;
+            currentChosenIdx = -1;
+            waitOthersMsg.style.display = "none";
+            const expEl = document.getElementById("round-explain-banner");
+            if (expEl) expEl.style.display = "none";
+            currentQuestion = data.question;
 
-            // Show Host Start button when not running
-            const isHost = (MY_USERNAME && MY_USERNAME === data.host) || (data.players && data.players.length === 1 && data.players[0].isHost);
-            document.getElementById('btn-host-start').style.display = (!data.gameRunning && isHost) ? 'inline-block' : 'none';
-            document.getElementById('btn-rematch').style.display = isHost ? 'inline-block' : 'none';
+            const totalR = data.totalRounds || 10;
+            roundNumBadge.innerText = `CHẾ ĐỘ ${data.mode} • CÂU ${data.round} / ${totalR}`;
+            qTitleText.innerText = `Câu ${data.round}: ${currentQuestion.question}`;
+            qCodeText.innerText = currentQuestion.code || "# Không có đoạn mã kèm theo";
 
-            if (!data.gameRunning && document.getElementById('end-modal').style.display !== 'flex') {
-                document.getElementById('wait-layer').style.display = 'flex';
-            }
+            const correctText = (currentQuestion.options && currentQuestion.ans !== undefined)
+                ? currentQuestion.options[currentQuestion.ans]
+                : "Xem lại lý thuyết câu hỏi";
 
-            renderPlayers(data.players || []);
-            history.replaceState(null, '', `/arena/speed-duel?room=${encodeURIComponent(data.roomCode)}`);
-        }
-        else if (action === 'countdown_start') {
-            myRunningScore = 0;
-            duelRecords = [];
-            document.getElementById('end-modal').style.display = 'none';
-            document.getElementById('wait-layer').style.display = 'flex';
-            document.getElementById('score-badge').innerText = '⚡ 0 PTS';
-            document.getElementById('streak-badge').style.display = 'none';
-            document.getElementById('wait-title').innerText = `TRẬN ĐẤU ${data.totalRounds} CÂU BẮT ĐẦU TRONG: ${data.seconds}s!`;
-        }
-        else if (action === 'new_round_question') {
-            document.getElementById('wait-layer').style.display = 'none';
-            startRoundQuestion(data);
-        }
-        else if (action === 'answer_feedback') {
-            const last = duelRecords[duelRecords.length - 1];
-            const gained = data.scoreGained || 0;
-            myRunningScore = data.totalScore !== undefined ? data.totalScore : myRunningScore;
-            document.getElementById('score-badge').innerText = `⚡ ${myRunningScore} PTS`;
-
-            const streakEl = document.getElementById('streak-badge');
-            if (data.streak >= 2) {
-                streakEl.innerText = `🔥 Streak x${data.streak}`;
-                streakEl.style.display = 'inline-block';
-            } else {
-                streakEl.style.display = 'none';
-            }
-
-            const pop = document.getElementById('feedback-txt');
-            if (data.correct) {
-                pop.innerText = `✓ CHÍNH XÁC! +${gained} PTS (${((data.speedMs || 0)/1000).toFixed(2)}s)`;
-                pop.style.color = '#4ade80';
-                pop.style.borderColor = '#22c55e';
-                if (last) { last.isCorrect = true; last.speedMs = data.speedMs || 0; last.scoreGained = gained; }
-            } else {
-                pop.innerText = data.timeout ? '⏰ HẾT GIỜ! (+0 PTS)' : '✗ CHƯA CHÍNH XÁC (+0 PTS)';
-                pop.style.color = '#fb7185';
-                pop.style.borderColor = '#ef4444';
-                if (last) { last.isCorrect = false; last.scoreGained = 0; }
-            }
-            pop.style.display = 'block';
-            setTimeout(() => { pop.style.display = 'none'; }, 1100);
-        }
-        else if (action === 'round_finished') {
-            clearInterval(timerInterval);
-            document.getElementById('wait-others-msg').style.display = 'none';
-
-            // Reveal correct answer & explanation ONLY after round completes (anti-cheat)
-            const btns = document.querySelectorAll('#opts-container .opt-btn');
-            btns.forEach((btn, idx) => {
-                btn.disabled = true;
-                if (idx === data.correctIdx) btn.classList.add('correct');
-                else if (idx === currentChosenIdx && idx !== data.correctIdx) btn.classList.add('wrong');
+            duelRoundRecords.push({
+                round: data.round,
+                question: currentQuestion.question,
+                code: currentQuestion.code,
+                options: currentQuestion.options,
+                chosen: "Không kịp trả lời (Quá giờ)",
+                correctAns: correctText,
+                exp: currentQuestion.exp || "Hãy ôn lại kiến thức câu này nhé.",
+                isCorrect: false,
+                speedMs: 0,
+                scoreGained: 0
             });
 
-            const expEl = document.getElementById('round-explain');
-            expEl.innerHTML = `✅ <strong>Đáp án đúng:</strong> ${esc(data.correctText)}<br>💡 <strong>Giải thích:</strong> ${esc(data.exp)}`;
-            expEl.style.display = 'block';
+            optionsContainer.innerHTML = "";
+            currentQuestion.options.forEach((opt, idx) => {
+                const btn = document.createElement("button");
+                btn.className = "btn-fast-option";
+                btn.innerText = `${String.fromCharCode(65 + idx)}. ${opt}`;
+                btn.onclick = () => chooseAnswer(idx, btn);
+                optionsContainer.appendChild(btn);
+            });
 
-            const last = duelRecords[duelRecords.length - 1];
-            if (last) {
-                last.correctAns = data.correctText;
-                last.exp = data.exp;
-            }
-        }
-        else if (action === 'battle_royale_game_over') {
             clearInterval(timerInterval);
-            document.getElementById('wait-others-msg').style.display = 'none';
-            showEndModal(data);
+            const totalMs = (data.timeLimit || 20) * 1000;
+            questionStartTime = Date.now();
+            timeBar.style.width = "100%";
+
+            timerInterval = setInterval(() => {
+                const elapsed = Date.now() - questionStartTime;
+                const remainingPct = Math.max(0, 100 - (elapsed / totalMs) * 100);
+                timeBar.style.width = remainingPct + "%";
+
+                if (elapsed >= totalMs) {
+                    clearInterval(timerInterval);
+                    document.querySelectorAll(".btn-fast-option").forEach(b => b.disabled = true);
+                }
+            }, 50);
         }
-        else if (action === 'chat_message') {
-            const box = document.getElementById('chat-messages');
-            const div = document.createElement('div');
-            if (data.system) {
-                div.style.color = '#64748b';
-                div.style.fontStyle = 'italic';
-                div.innerText = `[${data.time}] ${data.text}`;
-            } else {
-                div.innerHTML = `<span style="color:#64748b; font-size:11px;">[${esc(data.time)}]</span> <strong style="color:#38bdf8;">${esc(data.sender)}:</strong> ${esc(data.text)}`;
+
+        function chooseAnswer(idx, clickedBtn) {
+            if (answeredThisRound) return;
+            answeredThisRound = true;
+            currentChosenIdx = idx;
+
+            const submitMs = Date.now() - questionStartTime;
+            if (clickedBtn) clickedBtn.classList.add("selected-choice");
+            document.querySelectorAll(".btn-fast-option").forEach(b => b.disabled = true);
+            waitOthersMsg.style.display = "block";
+
+            const last = duelRoundRecords[duelRoundRecords.length - 1];
+            if (last) {
+                last.chosen = currentQuestion.options[idx];
             }
-            box.appendChild(div);
-            box.scrollTop = box.scrollHeight;
-        }
-    }
 
-    function startRoundQuestion(data) {
-        answeredThisRound = false;
-        currentChosenIdx = -1;
-        currentQuestion = data.question;
-
-        document.getElementById('wait-others-msg').style.display = 'none';
-        document.getElementById('round-explain').style.display = 'none';
-        document.getElementById('round-badge').innerText = `CÂU ${data.round} / ${data.totalRounds}`;
-        document.getElementById('q-title').innerText = `Câu ${data.round}: ${currentQuestion.question}`;
-        const codeEl = document.getElementById('q-code');
-        if (currentQuestion.code) {
-            codeEl.innerText = currentQuestion.code;
-            codeEl.style.display = 'block';
-        } else {
-            codeEl.style.display = 'none';
+            ws.send(JSON.stringify({
+                action: "submit_answer",
+                chosenIdx: idx,
+                submitMs: submitMs
+            }));
         }
 
-        duelRecords.push({
-            round: data.round,
-            question: currentQuestion.question,
-            code: currentQuestion.code || '',
-            chosen: 'Không kịp trả lời (Hết giờ)',
-            correctAns: '',
-            exp: '',
-            isCorrect: false,
-            speedMs: 0,
-            scoreGained: 0
-        });
+        function renderRoomPlayers(players) {
+            players.sort((a, b) => b.score - a.score);
+            playersListBox.innerHTML = "";
 
-        const container = document.getElementById('opts-container');
-        container.innerHTML = '';
-        (currentQuestion.options || []).forEach((opt, idx) => {
-            const btn = document.createElement('button');
-            btn.className = 'opt-btn';
-            btn.innerText = `${String.fromCharCode(65 + idx)}. ${opt}`;
-            btn.onclick = () => submitAnswer(idx, btn);
-            container.appendChild(btn);
-        });
+            players.forEach((p) => {
+                const row = document.createElement("div");
+                const isBlue = (p.team === "BLUE");
+                row.className = `player-row-item ${isBlue ? 'team-blue' : 'team-red'}`;
+                const teamBadge = isBlue ? "🔵" : "🔴";
+                const statusHtml = p.answered
+                    ? `<span class="player-status-sub status-done">✅ Đã chọn đáp án</span>`
+                    : `<span class="player-status-sub status-waiting">⏳ Đang suy nghĩ...</span>`;
 
-        clearInterval(timerInterval);
-        const totalMs = (data.timeLimit || 20) * 1000;
-        const start = Date.now();
-        const bar = document.getElementById('time-bar');
-        bar.style.width = '100%';
-        timerInterval = setInterval(() => {
-            const pct = Math.max(0, 100 - ((Date.now() - start) / totalMs) * 100);
-            bar.style.width = pct + '%';
-            if (pct <= 0) {
-                clearInterval(timerInterval);
-                document.querySelectorAll('#opts-container .opt-btn').forEach(b => b.disabled = true);
-            }
-        }, 50);
-    }
-
-    function submitAnswer(idx, btn) {
-        if (answeredThisRound || !ws) return;
-        answeredThisRound = true;
-        currentChosenIdx = idx;
-        btn.classList.add('selected');
-        document.querySelectorAll('#opts-container .opt-btn').forEach(b => b.disabled = true);
-        document.getElementById('wait-others-msg').style.display = 'block';
-
-        const last = duelRecords[duelRecords.length - 1];
-        if (last && currentQuestion) last.chosen = currentQuestion.options[idx];
-
-        ws.send(JSON.stringify({ action: 'submit_answer', chosenIdx: idx }));
-    }
-
-    function renderPlayers(players) {
-        document.getElementById('players-count-tag').innerText = `${players.length} đấu thủ`;
-        const box = document.getElementById('players-list');
-        box.innerHTML = players.map((p, i) => {
-            const medal = i === 0 ? '🥇' : (i === 1 ? '🥈' : (i === 2 ? '🥉' : `#${i+1}`));
-            return `
-                <div class="player-row">
-                    <div>
-                        <div style="font-weight:700; color:#fff;">${medal} ${esc(p.username)} ${p.isHost ? '👑' : ''}</div>
-                        <div style="font-size:11.5px; color:${p.answered ? '#4ade80' : '#94a3b8'};">
-                            ${p.answered ? '✅ Đã khóa đáp án' : '⏳ Đang suy nghĩ...'} ${p.streak >= 2 ? `• 🔥x${p.streak}` : ''}
-                        </div>
+                row.innerHTML = `
+                    <div class="player-name-text">
+                        <div><span>${teamBadge}</span> <span>${p.username}</span></div>
+                        ${statusHtml}
                     </div>
-                    <div style="font-family:'Fira Code'; font-weight:800; color:#facc15;">${p.score} pts</div>
-                </div>
-            `;
-        }).join('');
-    }
+                    <div class="player-score-text">${p.score} pts</div>
+                `;
+                playersListBox.appendChild(row);
+            });
 
-    function showEndModal(data) {
-        document.getElementById('modal-msg').innerText = data.msg || 'Hoàn thành trận đấu!';
-        const eloBox = document.getElementById('modal-elo-summary');
-        eloBox.innerHTML = (data.results || []).map(r => {
-            const deltaText = data.isRanked && r.eloDelta !== 0
-                ? `<span style="color:${r.eloDelta > 0 ? '#4ade80' : '#f87171'}; font-weight:800;">(${r.eloDelta > 0 ? '+' : ''}${r.eloDelta} Elo)</span>`
-                : '';
-            return `<span style="background:#0f192d; border:1px solid #24375a; padding:5px 11px; border-radius:8px; font-size:12.5px;">👤 <strong>${esc(r.username)}</strong>: ${r.score} pts ${deltaText}</span>`;
-        }).join('');
-
-        const listEl = document.getElementById('duel-history-list');
-        listEl.innerHTML = duelRecords.map(item => `
-            <div class="hist-item">
-                <div style="display:flex; justify-content:space-between; font-family:'Fira Code'; font-size:12px; margin-bottom:4px;">
-                    <span style="color:#38bdf8; font-weight:700;">Câu ${item.round}</span>
-                    <span style="color:${item.isCorrect ? '#4ade80' : '#f87171'}; font-weight:700;">
-                        ${item.isCorrect ? `✓ +${item.scoreGained} PTS (${(item.speedMs/1000).toFixed(2)}s)` : '✗ +0 PTS'}
-                    </span>
-                </div>
-                <div style="font-weight:700; color:#fff; margin-bottom:4px;">❓ ${esc(item.question)}</div>
-                <div style="font-size:12px; color:#94a3b8; margin-bottom:4px;">
-                    Bạn chọn: <strong style="color:${item.isCorrect ? '#4ade80' : '#f87171'};">${esc(item.chosen)}</strong>
-                    ${!item.isCorrect ? ` | Đúng: <strong style="color:#4ade80;">${esc(item.correctAns)}</strong>` : ''}
-                </div>
-                ${item.exp ? `<div style="font-size:12px; color:#86efac; background:rgba(34,197,94,0.1); padding:5px 8px; border-radius:6px;">💡 ${esc(item.exp)}</div>` : ''}
-            </div>
-        `).join('');
-
-        // Persist learning records to server + localStorage
-        duelRecords.forEach(item => saveQuestionRecord('Đấu Trường Multiplayer', item.question, item.code, item.chosen, item.correctAns, item.isCorrect, item.exp));
-
-        document.getElementById('end-modal').style.display = 'flex';
-    }
-
-    function saveQuestionRecord(mapName, question, code, userChoice, correctChoice, isCorrect, explanation) {
-        const now = new Date();
-        const rec = {
-            mapName, question, code: code || '', userChoice, correctChoice, isCorrect, explanation,
-            timestamp: now.toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'}) + ' ' + now.toLocaleDateString('vi-VN'),
-            timestampRaw: Date.now()
-        };
-        const map = JSON.parse(localStorage.getItem('colosseum_unique_history') || '{}');
-        map[question.trim().toLowerCase()] = rec;
-        localStorage.setItem('colosseum_unique_history', JSON.stringify(map));
-
-        fetch('/api/history', {
-            method: 'POST', headers: {'Content-Type':'application/json'},
-            body: JSON.stringify(rec)
-        }).catch(() => {});
-    }
-
-    function sendStartNow() { if (ws) ws.send(JSON.stringify({ action: 'start_now' })); }
-    function sendRematch() { if (ws) ws.send(JSON.stringify({ action: 'rematch' })); }
-    function sendQuickChat(text) { if (ws) ws.send(JSON.stringify({ action: 'chat_message', text })); }
-    function sendChatForm(e) {
-        e.preventDefault();
-        const inp = document.getElementById('chat-input');
-        const txt = inp.value.trim();
-        if (txt && ws) {
-            ws.send(JSON.stringify({ action: 'chat_message', text: txt }));
-            inp.value = '';
+            document.getElementById("players-badge-txt").innerText = `Trong trận: ${players.length}`;
         }
-    }
 
-    function copyRoomLink() {
-        if (!currentRoomCode) return;
-        const url = `${window.location.origin}/arena/speed-duel?room=${currentRoomCode}`;
-        navigator.clipboard.writeText(url).then(() => {
-            const btn = document.getElementById('rb-code-btn');
-            const old = btn.innerText;
-            btn.innerText = `✓ ĐÃ COPY LINK (${currentRoomCode})`;
-            setTimeout(() => { btn.innerText = old; }, 1800);
-        }).catch(() => prompt('Sao chép link mời phòng:', url));
-    }
+        function showDuelEndModal(msg) {
+            document.getElementById("modal-msg").innerText = msg;
+            const listEl = document.getElementById("duel-history-list");
+            listEl.innerHTML = "";
 
-    function leaveRoom() {
-        if (ws) { ws.close(); ws = null; }
-        clearInterval(timerInterval);
-        document.getElementById('end-modal').style.display = 'none';
-        document.getElementById('battle-view').style.display = 'none';
-        document.getElementById('lobby-view').style.display = 'block';
-        history.replaceState(null, '', '/arena/speed-duel');
-        refreshOpenRooms();
-        roomsPollTimer = setInterval(refreshOpenRooms, 3000);
-    }
+            duelRoundRecords.forEach((item) => {
+                const box = document.createElement("div");
+                box.className = "history-item";
+                box.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; font-size:12px; font-family:'Fira Code';">
+                        <span style="color:#00f2fe; font-weight:700;">Câu ${item.round} / 10</span>
+                        <span style="color:${item.isCorrect ? '#4ade80' : '#f43f5e'}; font-weight:700;">
+                            ${item.isCorrect ? `✓ +${item.scoreGained} PTS (${(item.speedMs / 1000).toFixed(2)}s)` : '✗ +0 PTS'}
+                        </span>
+                    </div>
+                    <div style="font-size:13.5px; font-weight:700; color:#fff;">❓ ${item.question}</div>
+                    ${item.code ? `<div style="font-family:'Fira Code'; font-size:12px; color:#00f2fe; background:#050811; padding:6px 10px; border-radius:6px;">${item.code}</div>` : ''}
+                    <div style="font-size:12px; color:#94a3b8;">
+                        Bạn chọn: <strong style="color:${item.isCorrect ? '#4ade80' : '#f87171'};">${item.chosen}</strong>
+                        ${!item.isCorrect ? ` | Đáp án đúng: <strong style="color:#4ade80;">${item.correctAns}</strong>` : ''}
+                    </div>
+                    <div style="font-size:11.5px; color:#86efac; background:rgba(34,197,94,0.1); padding:4px 8px; border-radius:4px;">💡 <strong>Giải thích:</strong> ${item.exp}</div>
+                `;
+                listEl.appendChild(box);
 
-    // Auto-join if ?room=CODE is present in URL
-    const initRoom = new URLSearchParams(window.location.search).get('room');
-    if (initRoom) {
-        connectRoom({ room: initRoom });
-    } else {
-        refreshOpenRooms();
-        roomsPollTimer = setInterval(refreshOpenRooms, 3000);
-    }
-</script>
+                saveUniqueQuestionRecord(
+                    "Đấu Trường Kiến Thức Python",
+                    item.question,
+                    item.code,
+                    item.chosen,
+                    item.correctAns,
+                    item.isCorrect,
+                    item.exp
+                );
+            });
+
+            document.getElementById("end-modal").style.display = "flex";
+        }
+
+        function saveUniqueQuestionRecord(mapName, question, code, userChoice, correctChoice, isCorrect, explanation) {
+            const historyMap = JSON.parse(localStorage.getItem("colosseum_unique_history") || "{}");
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + now.toLocaleDateString('vi-VN');
+            const key = question.trim().toLowerCase();
+
+            const rec = {
+                mapName: mapName,
+                question: question,
+                code: code || "",
+                userChoice: userChoice,
+                correctChoice: correctChoice,
+                isCorrect: isCorrect,
+                explanation: explanation,
+                timestamp: timeStr,
+                timestampRaw: Date.now()
+            };
+            historyMap[key] = rec;
+            localStorage.setItem("colosseum_unique_history", JSON.stringify(historyMap));
+            fetch('/api/history', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(rec)
+            }).catch(() => {});
+        }
+
+        function logoutAccount(e) {
+            if (e) e.preventDefault();
+            document.cookie = "session_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+            sessionStorage.clear();
+            window.location.href = "/login";
+        }
+    </script>
 </body>
 </html>
