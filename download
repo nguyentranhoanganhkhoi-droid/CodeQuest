@@ -1,0 +1,21 @@
+# Runtime database & temporary files
+data/
+*.db
+*.tmp
+
+# Binaries & build artifacts
+*.exe
+*.out
+pyarena
+go-login-demo
+
+# Environment & secrets
+.env
+.env.local
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

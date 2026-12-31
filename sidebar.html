@@ -1,0 +1,66 @@
+{{define "sidebar"}}
+<div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleMobileSidebar(false)"></div>
+<aside class="sidebar" id="app-sidebar">
+    <div class="sidebar-head">
+        <a href="/" class="brand-logo">
+            <span>⚔️</span>
+            <span>PyArena</span>
+            <span class="brand-sub">v2.0</span>
+        </a>
+        <button class="sidebar-close-btn" onclick="toggleMobileSidebar(false)" aria-label="Đóng menu">✕</button>
+    </div>
+
+    <nav class="menu-list">
+        <a href="/" class="menu-item {{if eq .ActiveNav "home"}}active{{end}}">
+            <span>🏠</span> Trang chủ
+        </a>
+        <a href="/courses" class="menu-item {{if eq .ActiveNav "courses"}}active{{end}}">
+            <span>📚</span> Bài học & Code Lab
+        </a>
+        <a href="/arena" class="menu-item {{if eq .ActiveNav "arena"}}active{{end}}">
+            <span>📝</span> Thực hành bài tập
+        </a>
+        <a href="/arena/speed-duel" class="menu-item {{if eq .ActiveNav "speed_duel"}}active-duel{{end}}">
+            <span>⚔️</span> Đấu trường <span class="badge-live">LIVE</span>
+        </a>
+        <a href="/leaderboard" class="menu-item {{if eq .ActiveNav "leaderboard"}}active{{end}}">
+            <span>🏆</span> Bảng xếp hạng
+        </a>
+        <a href="/profile" class="menu-item {{if eq .ActiveNav "profile"}}active{{end}}">
+            <span>👤</span> Hồ sơ cá nhân
+        </a>
+        {{if .IsAdmin}}
+        <a href="/admin" class="menu-item admin-link {{if eq .ActiveNav "admin"}}active{{end}}">
+            <span>🛡️</span> Quản trị Admin
+        </a>
+        {{end}}
+    </nav>
+
+    <div class="sidebar-footer">
+        {{if .IsLoggedIn}}
+            <div class="sidebar-user-box">
+                <div style="min-width:0;">
+                    <div class="sidebar-user-name">👤 {{.Username}}</div>
+                    {{if .User}}
+                    <div class="sidebar-user-elo">{{tierIcon .User.Score}} {{.User.Score}} Elo • {{countLessons .User.CompletedLessons}}/10 bài</div>
+                    {{end}}
+                </div>
+            </div>
+            <a href="/logout" class="btn-sidebar-logout">Đăng xuất</a>
+        {{else}}
+            <a href="/login" class="btn-login" style="text-align:center;">Đăng nhập</a>
+            <a href="/register" class="btn-register" style="text-align:center;">Đăng ký miễn phí</a>
+        {{end}}
+    </div>
+</aside>
+<script>
+    function toggleMobileSidebar(open) {
+        const sb = document.getElementById('app-sidebar');
+        const bd = document.getElementById('sidebar-backdrop');
+        if (!sb || !bd) return;
+        if (open === undefined) open = !sb.classList.contains('open');
+        sb.classList.toggle('open', open);
+        bd.classList.toggle('open', open);
+    }
+</script>
+{{end}}

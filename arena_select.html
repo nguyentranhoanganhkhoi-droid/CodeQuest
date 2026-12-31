@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Title}}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/app.css">
+    <style>
+        .header-row {
+            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px;
+        }
+        .header-title { font-size: 25px; font-weight: 800; color: #fff; }
+        .header-desc { color: #94a3b8; font-size: 14px; margin-top: 4px; }
+        .btn-history {
+            background: rgba(245, 158, 11, 0.14); border: 1.5px solid #f59e0b; color: #fbbf24;
+            padding: 9px 16px; border-radius: 10px; font-size: 13.5px; font-weight: 700;
+            cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s;
+        }
+        .btn-history:hover { background: #f59e0b; color: #040814; }
+
+        .section-lbl { font-size: 14px; font-weight: 800; color: #cbd5e1; margin: 22px 0 14px 0; display: flex; align-items: center; gap: 8px; }
+        .maps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+        .map-card {
+            background: #0b1222; border: 1.5px solid #192642; border-radius: 18px; padding: 20px;
+            display: flex; flex-direction: column; justify-content: space-between; gap: 16px; transition: all 0.22s;
+        }
+        .map-card:hover { transform: translateY(-4px); border-color: #38bdf8; box-shadow: 0 12px 28px rgba(56, 189, 248, 0.15); }
+        .map-card.cleared { border-color: rgba(74, 222, 128, 0.45); }
+        .map-card.codelab { border-color: rgba(52, 211, 153, 0.35); background: linear-gradient(180deg, #091a1d 0%, #0b1222 100%); }
+        .map-card.codelab:hover { border-color: #34d399; }
+
+        .map-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .map-icon { font-size: 34px; }
+        .map-badge-level { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 6px; background: rgba(56, 189, 248, 0.14); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); }
+        .map-badge-code { background: rgba(52, 211, 153, 0.14); color: #34d399; border-color: rgba(52, 211, 153, 0.35); }
+        .map-cleared-tag { font-size: 11px; font-weight: 800; color: #4ade80; background: rgba(34, 197, 94, 0.15); padding: 2px 8px; border-radius: 99px; display: inline-block; margin-top: 8px; }
+        .map-title { font-size: 17px; font-weight: 800; color: #fff; margin: 10px 0 6px 0; }
+        .map-desc { font-size: 13px; color: #94a3b8; line-height: 1.55; margin-bottom: 10px; }
+        .map-topic { font-size: 12px; font-weight: 700; color: #c084fc; }
+
+        .map-btn-row { display: flex; gap: 8px; }
+        .btn-enter-map {
+            flex: 1; text-align: center; background: linear-gradient(135deg, #0284c7, #0369a1);
+            color: #fff; font-weight: 700; font-size: 13px; padding: 10px; border-radius: 10px; text-decoration: none;
+        }
+        .btn-enter-map.code-btn { background: linear-gradient(135deg, #10b981, #059669); }
+        .btn-view-map-history {
+            background: #111a2e; border: 1px solid #1e2c44; color: #fbbf24; padding: 0 12px;
+            border-radius: 10px; cursor: pointer; font-size: 15px;
+        }
+        .btn-view-map-history:hover { background: #f59e0b; color: #040814; }
+
+        /* MODAL LỊCH SỬ */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(3, 7, 18, 0.85); display: none; align-items: center; justify-content: center; z-index: 300; backdrop-filter: blur(8px); padding: 18px; }
+        .modal-history-box { background: #090e1c; border: 2px solid #f59e0b; border-radius: 20px; padding: 22px 24px; width: 100%; max-width: 820px; max-height: 88vh; display: flex; flex-direction: column; gap: 14px; }
+        .modal-history-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 10px; }
+        .map-filter-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+        .tab-btn { background: #0f172a; border: 1px solid #1e293b; color: #94a3b8; padding: 6px 13px; border-radius: 8px; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+        .tab-btn.active { background: rgba(56, 189, 248, 0.15); border-color: #38bdf8; color: #38bdf8; }
+        .history-list-scroll { overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+        .history-card-item { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 13px 15px; display: flex; flex-direction: column; gap: 7px; font-size: 13px; }
+        .h-code { background: #03060d; border: 1px solid #1a253c; padding: 8px 10px; border-radius: 6px; font-family: 'Fira Code', monospace; font-size: 12px; color: #7dd3fc; white-space: pre-wrap; }
+        .btn-clear-history { background: #ef4444; color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 12.5px; cursor: pointer; }
+
+        @media (max-width: 1024px) { .maps-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 640px) { .maps-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+    {{template "sidebar" .}}
+
+    <div class="main-content-shell">
+        <header class="top-bar">
+            <div class="top-bar-left">
+                <button class="mobile-menu-btn" onclick="toggleMobileSidebar()">☰</button>
+                <span style="font-weight:800; font-size:15px;">📝 Thực Hành Bài Tập & 10 Bản Đồ Python</span>
+            </div>
+            <div class="auth-actions">
+                <button class="btn-history" onclick="openHistoryModal('all')">
+                    <span>📋</span> Lịch Sử Rút Kinh Nghiệm (<span id="history-count-badge">0</span>)
+                </button>
+            </div>
+        </header>
+
+        <main class="page-body">
+            <div class="header-row">
+                <div>
+                    <h1 class="header-title">Bản Đồ Thực Hành Tương Tác & Python Coding Lab 🗺️</h1>
+                    <p class="header-desc">Hoàn thành mỗi Map để nhận thưởng +25 Elo và mở rộng kho lịch sử rút kinh nghiệm cá nhân.</p>
+                </div>
+            </div>
+
+            <div class="section-lbl">🎮 Phần 1: 3 Bản Đồ Game Tương Tác (20 câu hỏi không lặp)</div>
+            <div class="maps-grid">
+                <div class="map-card {{if and .User (hasMap .User.CompletedMaps 1)}}cleared{{end}}">
+                    <div>
+                        <div class="map-top"><span class="map-icon">🧙‍♂️</span><span class="map-badge-level">MAP 1 • CƠ BẢN</span></div>
+                        {{if and .User (hasMap .User.CompletedMaps 1)}}<span class="map-cleared-tag">✓ Đã vượt ải</span>{{end}}
+                        <h3 class="map-title">Map 1: Diệt Quái Cú Pháp</h3>
+                        <p class="map-desc">Phù thủy Chibi trấn giữ cầu gỗ, trả lời 20 câu hỏi Python không lặp để phóng cầu phép thuật hạ 20 quái vật.</p>
+                        <div class="map-topic">⚔️ Biến, Kiểu Dữ Liệu & Toán Tử</div>
+                    </div>
+                    <div class="map-btn-row">
+                        <a href="/arena/battle?map=1" class="btn-enter-map">Vào Map 1 →</a>
+                        <button class="btn-view-map-history" onclick="openHistoryModal('Map 1')" title="Lịch sử Map 1">📋</button>
+                    </div>
+                </div>
+
+                <div class="map-card {{if and .User (hasMap .User.CompletedMaps 2)}}cleared{{end}}">
+                    <div>
+                        <div class="map-top"><span class="map-icon">🕹️</span><span class="map-badge-level">MAP 2 • ARCADE</span></div>
+                        {{if and .User (hasMap .User.CompletedMaps 2)}}<span class="map-cleared-tag">✓ Đã vượt ải</span>{{end}}
+                        <h3 class="map-title">Map 2: Memory Match Arcade</h3>
+                        <p class="map-desc">Máy game thùng lật 20 thẻ bài (10 cặp khái niệm Python Core). Ghép trúng cặp mở khóa câu hỏi ghi điểm.</p>
+                        <div class="map-topic">⚔️ Khái Niệm Python Core & Vòng Lặp</div>
+                    </div>
+                    <div class="map-btn-row">
+                        <a href="/arena/battle?map=2" class="btn-enter-map">Vào Map 2 →</a>
+                        <button class="btn-view-map-history" onclick="openHistoryModal('Map 2')" title="Lịch sử Map 2">📋</button>
+                    </div>
+                </div>
+
+                <div class="map-card {{if and .User (hasMap .User.CompletedMaps 3)}}cleared{{end}}">
+                    <div>
+                        <div class="map-top"><span class="map-icon">💣</span><span class="map-badge-level">MAP 3 • DATA CORE</span></div>
+                        {{if and .User (hasMap .User.CompletedMaps 3)}}<span class="map-cleared-tag">✓ Đã vượt ải</span>{{end}}
+                        <h3 class="map-title">Map 3: Defuse The Bomb</h3>
+                        <p class="map-desc">Quả bom hẹn giờ với 20 sợi dây kíp nổ tương ứng 20 câu hỏi Cấu trúc dữ liệu. Tối đa 10 lỗi cho phép!</p>
+                        <div class="map-topic">⚔️ List, Tuple, Dictionary & Set</div>
+                    </div>
+                    <div class="map-btn-row">
+                        <a href="/arena/battle?map=3" class="btn-enter-map">Vào Map 3 →</a>
+                        <button class="btn-view-map-history" onclick="openHistoryModal('Map 3')" title="Lịch sử Map 3">📋</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-lbl">🐍 Phần 2: Map 4–10 — Python Coding Lab (Viết Code & Chấm Test-Case Pyodide)</div>
+            <div class="maps-grid">
+                <div class="map-card codelab {{if and .User (hasMap .User.CompletedMaps 4)}}cleared{{end}}">
+                    <div>
+                        <div class="map-top"><span class="map-icon">⚙️</span><span class="map-badge-level map-badge-code">MAP 4 • CODE LAB</span></div>
+                        {{if and .User (hasMap .User.CompletedMaps 4)}}<span class="map-cleared-tag">✓ Đã vượt ải</span>{{end}}
+                        <h3 class="map-title">Map 4: Function Forge</h3>
+                        <p class="map-desc">Viết hàm với tham số mặc định, *args và Lambda vượt qua 3 bộ test-case tự động.</p>
+                    </div>
+                    <a href="/arena/battle?map=4" class="btn-enter-map code-btn">💻 Mở Coding Lab Map 4 →</a>
+                </div>
+
+                <div class="map-card codelab {{if and .User (hasMap .User.CompletedMaps 5)}}cleared{{end}}">
+                    <div>
+                        <div class="map-top"><span class="map-icon">🏛️</span><span class="map-badge-level map-badge-code">MAP 5 • CODE LAB</span></div>
+                        {{if and .User (hasMap .User.CompletedMaps 5)}}<span class="map-cleared-tag">✓ Đã vượt ải</span>{{end}}
+                        <h3 class="map-title">Map 5: OOP Citadel</h3>
+                        <p class="map-desc">Thiết kế Class kế thừa & đóng gói trong Python, chạy và chấm tự động bằng Pyodide.</p>
+                    </div>
+                    <a href="/arena/battle?map=5" class="btn-enter-map code-btn">💻 Mở Coding Lab Map 5 →</a>
+                </div>
+
+                <div class="map-card codelab {{if and .User (hasMap .User.CompletedMaps 6)}}cleared{{end}}">
+                    <div>
+                        <div class="map-top"><span class="map-icon">📦</span><span class="map-badge-level map-badge-code">MAP 6 • CODE LAB</span></div>
+                        {{if and .User (hasMap .User.CompletedMaps 6)}}<span class="map-cleared-tag">✓ Đã vượt ải</span>{{end}}
+                        <h3 class="map-title">Map 6: JSON & Data Archive</h3>
+                        <p class="map-desc">Phân tích chuỗi JSON, tổng hợp dữ liệu bảng điểm và xuất kết quả chuẩn xác.</p>
+                    </div>
+                    <a href="/arena/battle?map=6" class="btn-enter-map code-btn">💻 Mở Coding Lab Map 6 →</a>
+                </div>
+
+                <div class="map-card codelab {{if and .User (hasMap .User.CompletedMaps 7)}}cleared{{end}}">
+                    <div>
+                        <div class="map-top"><span class="map-icon">✨</span><span class="map-badge-level map-badge-code">MAP 7 • CODE LAB</span></div>
+                        {{if and .User (hasMap .User.CompletedMaps 7)}}<span class="map-cleared-tag">✓ Đã vượt ải</span>{{end}}
+                        <h3 class="map-title">Map 7: Pythonic & Generator</h3>
+                        <p class="map-desc">Xây dựng Generator Fibonacci tiết kiệm bộ nhớ bằng từ khóa yield.</p>
+                    </div>
+                    <a href="/arena/battle?map=7" class="btn-enter-map code-btn">💻 Mở Coding Lab Map 7 →</a>
+                </div>
+
+                <div class="map-card codelab {{if and .User (hasMap .User.CompletedMaps 8)}}cleared{{end}}">
+                    <div>
+                        <div class="map-top"><span class="map-icon">🌌</span><span class="map-badge-level map-badge-code">MAP 8 • CODE LAB</span></div>
+                        {{if and .User (hasMap .User.CompletedMaps 8)}}<span class="map-cleared-tag">✓ Đã vượt ải</span>{{end}}
+                        <h3 class="map-title">Map 8: Asyncio Nebula</h3>
+                        <p class="map-desc">Viết hàm coroutine bất đồng bộ async/await xử lý dữ liệu chuẩn xác.</p>
+                    </div>
+                    <a href="/arena/battle?map=8" class="btn-enter-map code-btn">💻 Mở Coding Lab Map 8 →</a>
+                </div>
+
+                <div class="map-card codelab {{if and .User (hasMap .User.CompletedMaps 9)}}cleared{{end}}">
+                    <div>
+                        <div class="map-top"><span class="map-icon">🧠</span><span class="map-badge-level map-badge-code">MAP 9 • CODE LAB</span></div>
+                        {{if and .User (hasMap .User.CompletedMaps 9)}}<span class="map-cleared-tag">✓ Đã vượt ải</span>{{end}}
+                        <h3 class="map-title">Map 9: Algorithm Vault</h3>
+                        <p class="map-desc">Cài đặt Tìm kiếm nhị phân (Binary Search) đạt độ phức tạp O(log n).</p>
+                    </div>
+                    <a href="/arena/battle?map=9" class="btn-enter-map code-btn">💻 Mở Coding Lab Map 9 →</a>
+                </div>
+
+                <div class="map-card codelab {{if and .User (hasMap .User.CompletedMaps 10)}}cleared{{end}}">
+                    <div>
+                        <div class="map-top"><span class="map-icon">👑</span><span class="map-badge-level map-badge-code">MAP 10 • MASTER</span></div>
+                        {{if and .User (hasMap .User.CompletedMaps 10)}}<span class="map-cleared-tag">✓ Đã vượt ải</span>{{end}}
+                        <h3 class="map-title">Map 10: Master Arena</h3>
+                        <p class="map-desc">Thử thách kiểm tra chuỗi ngoặc hợp lệ (Valid Parentheses) dùng Stack & Type Hints.</p>
+                    </div>
+                    <a href="/arena/battle?map=10" class="btn-enter-map code-btn">🏆 Mở Coding Lab Map 10 →</a>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- MODAL LỊCH SỬ -->
+<div class="modal-overlay" id="history-modal">
+    <div class="modal-history-box">
+        <div class="modal-history-top">
+            <div style="font-size:18px; font-weight:800; color:#fbbf24;">📋 LỊCH SỬ HỌC TẬP & RÚT KINH NGHIỆM</div>
+            <button style="background:none; border:none; color:#94a3b8; font-size:22px; cursor:pointer;" onclick="closeHistoryModal()">✕</button>
+        </div>
+
+        <div class="map-filter-tabs">
+            <button class="tab-btn active" id="tab-all" onclick="filterHistory('all')">Tất Cả</button>
+            <button class="tab-btn" id="tab-map1" onclick="filterHistory('Map 1')">Map 1</button>
+            <button class="tab-btn" id="tab-map2" onclick="filterHistory('Map 2')">Map 2</button>
+            <button class="tab-btn" id="tab-map3" onclick="filterHistory('Map 3')">Map 3</button>
+            <button class="tab-btn" id="tab-duel" onclick="filterHistory('Đấu Trường')">Đấu Trường</button>
+        </div>
+
+        <div class="history-list-scroll" id="history-list-container"></div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #1e293b; padding-top:10px;">
+            <button class="btn-clear-history" onclick="clearAllHistory()">Xóa Toàn Bộ Lịch Sử</button>
+            <span style="font-size:12px; color:#94a3b8;">Đồng bộ tự động lên tài khoản khi đăng nhập</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentFilter = 'all';
+    let mergedHistory = [];
+
+    function esc(s) {
+        return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    async function loadMergedHistory() {
+        const localMap = JSON.parse(localStorage.getItem('colosseum_unique_history') || '{}');
+        try {
+            const res = await fetch('/api/history');
+            const data = await res.json();
+            if (data.loggedIn && Array.isArray(data.items)) {
+                data.items.forEach(item => {
+                    const key = (item.key || item.question || '').trim().toLowerCase();
+                    if (!localMap[key] || (item.timestampRaw || 0) >= (localMap[key].timestampRaw || 0)) {
+                        localMap[key] = item;
+                    }
+                });
+            }
+        } catch (e) {}
+        mergedHistory = Object.values(localMap).sort((a, b) => (b.timestampRaw || 0) - (a.timestampRaw || 0));
+        document.getElementById('history-count-badge').innerText = mergedHistory.length;
+    }
+
+    function filterHistory(filter) {
+        currentFilter = filter;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        const mapId = { 'all': 'tab-all', 'Map 1': 'tab-map1', 'Map 2': 'tab-map2', 'Map 3': 'tab-map3', 'Đấu Trường': 'tab-duel' }[filter];
+        if (mapId) document.getElementById(mapId).classList.add('active');
+        renderHistoryList();
+    }
+
+    function renderHistoryList() {
+        const container = document.getElementById('history-list-container');
+        let items = mergedHistory;
+        if (currentFilter !== 'all') items = items.filter(it => (it.mapName || '').includes(currentFilter));
+
+        if (items.length === 0) {
+            container.innerHTML = `<div style="text-align:center; padding:32px; color:#94a3b8;">Chưa có dữ liệu câu hỏi trong mục này.</div>`;
+            return;
+        }
+        container.innerHTML = items.map(item => `
+            <div class="history-card-item">
+                <div style="display:flex; justify-content:space-between; font-size:12px; font-family:'Fira Code';">
+                    <span style="color:#38bdf8; background:rgba(56,189,248,0.14); padding:2px 8px; border-radius:6px;">${esc(item.mapName)}</span>
+                    <span style="color:${item.isCorrect ? '#4ade80' : '#f87171'}; font-weight:700;">
+                        ${item.isCorrect ? '✓ ĐÚNG' : '✗ SAI'} • <span style="color:#64748b;">${esc(item.timestamp)}</span>
+                    </span>
+                </div>
+                <div style="font-weight:700; color:#fff;">❓ ${esc(item.question)}</div>
+                ${item.code ? `<div class="h-code">${esc(item.code)}</div>` : ''}
+                <div style="font-size:12.5px;">
+                    ${!item.isCorrect ? `<div style="color:#f87171;">❌ Bạn chọn: ${esc(item.userChoice)}</div>` : ''}
+                    <div style="color:#4ade80; font-weight:700;">✅ Đáp án đúng: ${esc(item.correctChoice)}</div>
+                </div>
+                ${item.explanation ? `<div style="background:rgba(34,197,94,0.1); border-left:3px solid #22c55e; padding:7px 10px; font-size:12.5px; color:#86efac;">💡 ${esc(item.explanation)}</div>` : ''}
+            </div>
+        `).join('');
+    }
+
+    async function openHistoryModal(filter = 'all') {
+        await loadMergedHistory();
+        filterHistory(filter);
+        document.getElementById('history-modal').style.display = 'flex';
+    }
+    function closeHistoryModal() { document.getElementById('history-modal').style.display = 'none'; }
+
+    async function clearAllHistory() {
+        if (!confirm('Xóa sạch toàn bộ lịch sử rút kinh nghiệm?')) return;
+        localStorage.removeItem('colosseum_unique_history');
+        await fetch('/api/history', { method: 'DELETE' }).catch(() => {});
+        mergedHistory = [];
+        document.getElementById('history-count-badge').innerText = '0';
+        renderHistoryList();
+    }
+
+    window.onclick = (e) => { if (e.target === document.getElementById('history-modal')) closeHistoryModal(); };
+    loadMergedHistory();
+</script>
+</body>
+</html>
