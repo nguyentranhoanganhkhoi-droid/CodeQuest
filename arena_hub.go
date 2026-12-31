@@ -21,78 +21,73 @@ var upgrader = websocket.Upgrader{
 	},
 }
 
-type Player struct {
-	Room     *ArenaRoom
-	Conn     *websocket.Conn
-	Send     chan []byte
-	Username string
-	Score    int
-	Streak   int
-	Answered bool
-	Correct  int
+var ModeRequiredPlayers = map[string]int{
+	"solo": 1,
+	"1v1":  2,
+	"2v2":  4,
+	"3v3":  6,
+	"5v5":  10,
 }
 
-type RoomInfo struct {
-	Code        string `json:"code"`
-	Name        string `json:"name"`
-	Mode        string `json:"mode"` // "1v1", "battle_royale", "solo"
-	Topic       string `json:"topic"`
-	TotalRounds int    `json:"totalRounds"`
-	TimeLimit   int    `json:"timeLimit"`
-	MaxPlayers  int    `json:"maxPlayers"`
-	PlayerCount int    `json:"playerCount"`
-	IsPrivate   bool   `json:"isPrivate"`
-	GameRunning bool   `json:"gameRunning"`
-	Host        string `json:"host"`
-	Round       int    `json:"round"`
-}
-
-type ArenaRoom struct {
-	Code            string
-	Name            string
+type MatchRoom struct {
+	ID              string
 	Mode            string
-	Topic           string
-	TotalRounds     int
-	TimeLimit       int
-	MaxPlayers      int
 	IsPrivate       bool
 	Host            string
-	CreatedAt       time.Time
-	LastEmptyAt     time.Time
-
 	Players         map[*Player]bool
 	AllAnsweredChan chan int
-	StopChan        chan struct{}
-	Mutex           sync.Mutex
-
-	GameRunning     bool
-	MatchID         int
-	Round           int
-	RoundStartTime  time.Time
 	CurrentQuestion *QuestionItem
-	Closed          bool
+	Round           int
+	TotalRounds     int
+	TimeLimit       int
+	RoundStartTime  time.Time
+	Active          bool
+	Running         bool
 }
 
-type RoomManager struct {
-	mu    sync.RWMutex
-	rooms map[string]*ArenaRoom
+type Player struct {
+	Hub          *ArenaHub
+	Conn         *websocket.Conn
+	Send         chan []byte
+	ClientID     string
+	Username     string
+	Score        int
+	Streak       int
+	SelectedMode string
+	InQueue      bool
+	Team         string // "BLUE" or "RED"
+	Answered     bool
+	Room         *MatchRoom
 }
 
-var GlobalRoomManager = &RoomManager{
-	rooms: make(map[string]*ArenaRoom),
+type LiveRoomSummary struct {
+	ID          string `json:"id"`
+	Mode        string `json:"mode"`
+	PlayerCount int    `json:"playerCount"`
+	MaxPlayers  int    `json:"maxPlayers"`
+	Running     bool   `json:"running"`
+	IsPrivate   bool   `json:"isPrivate"`
+	Round       int    `json:"round"`
+	Host        string `json:"host"`
 }
 
-func StartRoomCleanupLoop() {
-	go func() {
-		ticker := time.NewTicker(10 * time.Second)
-		defer ticker.Stop()
-		for range ticker.C {
-			GlobalRoomManager.cleanupEmptyRooms()
-		}
-	}()
+type ArenaHub struct {
+	Players     map[*Player]bool
+	Rooms       map[string]*MatchRoom
+	Register    chan *Player
+	Unregister  chan *Player
+	Mutex       sync.Mutex
+	NextRoomSeq int
 }
 
-func generateRoomCode() string {
+var GlobalArenaHub = &ArenaHub{
+	Players:    make(map[*Player]bool),
+	Rooms:      make(map[string]*MatchRoom),
+	Register:   make(chan *Player),
+	Unregister: make(chan *Player),
+}
+
+func generateInviteCode() string {
 	const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 	b := make([]byte, 6)
 	_, _ = rand.Read(b)
@@ -102,241 +97,135 @@ func generateRoomCode() string {
 	return string(b)
 }
 
-func normalizeRoomConfig(mode, topic string, rounds, timeLimit int) (string, string, int, int, int) {
-	mode = strings.ToLower(strings.TrimSpace(mode))
-	maxPlayers := 2
-	switch mode {
-	case "battle_royale", "royale", "group":
-		mode = "battle_royale"
-		maxPlayers = 8
-	case "solo":
-		mode = "solo"
-		maxPlayers = 1
-	default:
-		mode = "1v1"
-		maxPlayers = 2
+func (h *ArenaHub) removePlayerLocked(p *Player) *MatchRoom {
+	room := p.Room
+	if _, ok := h.Players[p]; ok {
+		delete(h.Players, p)
+		close(p.Send)
 	}
-
-	topic = strings.ToLower(strings.TrimSpace(topic))
-	if topic == "" {
-		topic = "all"
-	}
-
-	if rounds < 3 || rounds > 20 {
-		rounds = 10
-	}
-	if timeLimit < 10 || timeLimit > 45 {
-		timeLimit = 20
-	}
-	return mode, topic, rounds, timeLimit, maxPlayers
-}
-
-func (rm *RoomManager) CreateRoom(name, host, mode, topic string, rounds, timeLimit int, isPrivate bool) *ArenaRoom {
-	mode, topic, rounds, timeLimit, maxPlayers := normalizeRoomConfig(mode, topic, rounds, timeLimit)
-
-	rm.mu.Lock()
-	defer rm.mu.Unlock()
-
-	var code string
-	for {
-		code = generateRoomCode()
-		if _, exists := rm.rooms[code]; !exists {
-			break
-		}
-	}
-
-	name = strings.TrimSpace(name)
-	if name == "" {
-		if mode == "battle_royale" {
-			name = "Đấu Trường Sinh Tồn #" + code[:3]
-		} else if mode == "solo" {
-			name = "Luyện Tốc Độ #" + code[:3]
+	if room != nil {
+		delete(room.Players, p)
+		p.Room = nil
+		if len(room.Players) == 0 {
+			room.Active = false
+			room.Running = false
+			delete(h.Rooms, room.ID)
 		} else {
-			name = "Đấu Trường 1v1 #" + code[:3]
+			if room.Host == p.Username {
+				for rem := range room.Players {
+					room.Host = rem.Username
+					break
+				}
+			}
+			if room.Running && h.checkRoomAllAnsweredLocked(room) {
+				select {
+				case room.AllAnsweredChan <- room.Round:
+				default:
+				}
+			}
 		}
 	}
-
-	room := &ArenaRoom{
-		Code:            code,
-		Name:            name,
-		Mode:            mode,
-		Topic:           topic,
-		TotalRounds:     rounds,
-		TimeLimit:       timeLimit,
-		MaxPlayers:      maxPlayers,
-		IsPrivate:       isPrivate,
-		Host:            host,
-		CreatedAt:       time.Now(),
-		LastEmptyAt:     time.Now(),
-		Players:         make(map[*Player]bool),
-		AllAnsweredChan: make(chan int, 20),
-		StopChan:        make(chan struct{}),
-	}
-
-	rm.rooms[code] = room
-	log.Printf("[RoomManager] Tạo phòng %s (%s | %s | topic=%s | private=%v)\n", code, name, mode, topic, isPrivate)
 	return room
 }
 
-func (rm *RoomManager) GetRoom(code string) (*ArenaRoom, bool) {
-	code = strings.ToUpper(strings.TrimSpace(code))
-	rm.mu.RLock()
-	defer rm.mu.RUnlock()
-	r, ok := rm.rooms[code]
-	return r, ok
-}
-
-func (rm *RoomManager) FindOrCreateQuickRoom(host, mode, topic string, rounds, timeLimit int) *ArenaRoom {
-	mode, topic, rounds, timeLimit, _ = normalizeRoomConfig(mode, topic, rounds, timeLimit)
-
-	if mode != "solo" {
-		rm.mu.RLock()
-		var candidate *ArenaRoom
-		for _, r := range rm.rooms {
-			r.Mutex.Lock()
-			ok := !r.Closed && !r.IsPrivate && !r.GameRunning && r.Mode == mode && r.Topic == topic && len(r.Players) < r.MaxPlayers
-			r.Mutex.Unlock()
-			if ok {
-				candidate = r
-				break
+func (h *ArenaHub) Run() {
+	for {
+		select {
+		case p := <-h.Register:
+			var affectedRooms []*MatchRoom
+			h.Mutex.Lock()
+			// Deduplicate same browser tab ClientID
+			if p.ClientID != "" {
+				for existing := range h.Players {
+					if existing.ClientID == p.ClientID && existing != p {
+						r := h.removePlayerLocked(existing)
+						if r != nil && r.Active {
+							affectedRooms = append(affectedRooms, r)
+						}
+					}
+				}
 			}
-		}
-		rm.mu.RUnlock()
-		if candidate != nil {
-			return candidate
+			h.Players[p] = true
+			h.Mutex.Unlock()
+
+			for _, r := range affectedRooms {
+				h.broadcastRoomState(r)
+			}
+			h.broadcastLobbyQueues()
+
+		case p := <-h.Unregister:
+			h.Mutex.Lock()
+			room := h.removePlayerLocked(p)
+			h.Mutex.Unlock()
+
+			if room != nil && room.Active {
+				h.broadcastRoomState(room)
+			}
+			h.broadcastLobbyQueues()
 		}
 	}
-
-	return rm.CreateRoom("", host, mode, topic, rounds, timeLimit, mode == "solo")
 }
 
-func (rm *RoomManager) ListRooms(includePrivate bool) []RoomInfo {
-	rm.mu.RLock()
-	defer rm.mu.RUnlock()
+func (h *ArenaHub) ListActiveRooms() []LiveRoomSummary {
+	h.Mutex.Lock()
+	defer h.Mutex.Unlock()
 
-	list := make([]RoomInfo, 0, len(rm.rooms))
-	for _, r := range rm.rooms {
-		r.Mutex.Lock()
-		if !r.Closed && (includePrivate || !r.IsPrivate) {
-			list = append(list, RoomInfo{
-				Code:        r.Code,
-				Name:        r.Name,
-				Mode:        r.Mode,
-				Topic:       r.Topic,
-				TotalRounds: r.TotalRounds,
-				TimeLimit:   r.TimeLimit,
-				MaxPlayers:  r.MaxPlayers,
-				PlayerCount: len(r.Players),
-				IsPrivate:   r.IsPrivate,
-				GameRunning: r.GameRunning,
-				Host:        r.Host,
-				Round:       r.Round,
-			})
+	list := make([]LiveRoomSummary, 0, len(h.Rooms))
+	for _, r := range h.Rooms {
+		if !r.Active {
+			continue
 		}
-		r.Mutex.Unlock()
+		maxP := ModeRequiredPlayers[r.Mode]
+		if maxP == 0 {
+			maxP = 2
+		}
+		list = append(list, LiveRoomSummary{
+			ID:          r.ID,
+			Mode:        r.Mode,
+			PlayerCount: len(r.Players),
+			MaxPlayers:  maxP,
+			Running:     r.Running,
+			IsPrivate:   r.IsPrivate,
+			Round:       r.Round,
+			Host:        r.Host,
+		})
 	}
-
-	sort.Slice(list, func(i, j int) bool {
-		if list[i].GameRunning != list[j].GameRunning {
-			return !list[i].GameRunning
-		}
-		if list[i].PlayerCount != list[j].PlayerCount {
-			return list[i].PlayerCount > list[j].PlayerCount
-		}
-		return list[i].Code < list[j].Code
-	})
+	sort.Slice(list, func(i, j int) bool { return list[i].ID < list[j].ID })
 	return list
 }
 
-func (rm *RoomManager) ForceCloseRoom(code string) bool {
-	code = strings.ToUpper(strings.TrimSpace(code))
-	rm.mu.Lock()
-	room, ok := rm.rooms[code]
-	if ok {
-		delete(rm.rooms, code)
-	}
-	rm.mu.Unlock()
-
+func (h *ArenaHub) ForceCloseRoom(roomID string) bool {
+	h.Mutex.Lock()
+	room, ok := h.Rooms[roomID]
 	if !ok {
+		h.Mutex.Unlock()
 		return false
 	}
-
-	room.Mutex.Lock()
-	room.Closed = true
-	room.GameRunning = false
-	room.MatchID++
+	room.Active = false
+	room.Running = false
 	payload, _ := json.Marshal(map[string]interface{}{
 		"action": "room_closed",
-		"data":   map[string]string{"msg": "Phòng đấu đã được quản trị viên đóng lại."},
+		"data":   map[string]string{"msg": "Phòng đấu đã được Admin đóng."},
 	})
 	for p := range room.Players {
 		select {
 		case p.Send <- payload:
 		default:
 		}
-		_ = p.Conn.Close()
+		p.Room = nil
+		p.InQueue = false
 	}
-	room.Players = make(map[*Player]bool)
-	room.Mutex.Unlock()
+	delete(h.Rooms, roomID)
+	h.Mutex.Unlock()
+	h.broadcastLobbyQueues()
 	return true
 }
 
-func (rm *RoomManager) cleanupEmptyRooms() {
-	now := time.Now()
-	rm.mu.Lock()
-	defer rm.mu.Unlock()
-
-	for code, r := range rm.rooms {
-		r.Mutex.Lock()
-		empty := len(r.Players) == 0 && !r.GameRunning && now.Sub(r.LastEmptyAt) > 45*time.Second
-		if empty {
-			r.Closed = true
-		}
-		r.Mutex.Unlock()
-		if empty {
-			delete(rm.rooms, code)
-			log.Printf("[RoomManager] Dọn dẹp phòng trống: %s\n", code)
-		}
-	}
-}
-
-// ==================== ROOM GAMEPLAY & ANTI-CHEAT ====================
-
-func (r *ArenaRoom) sendToAllLocked(action string, data interface{}) {
-	payload, _ := json.Marshal(map[string]interface{}{
-		"action": action,
-		"data":   data,
-	})
-	for p := range r.Players {
-		select {
-		case p.Send <- payload:
-		default:
-		}
-	}
-}
-
-func (r *ArenaRoom) broadcastJSON(action string, data interface{}) {
-	r.Mutex.Lock()
-	r.sendToAllLocked(action, data)
-	r.Mutex.Unlock()
-}
-
-func (p *Player) sendJSON(action string, data interface{}) {
-	payload, _ := json.Marshal(map[string]interface{}{
-		"action": action,
-		"data":   data,
-	})
-	select {
-	case p.Send <- payload:
-	default:
-	}
-}
-
-func (r *ArenaRoom) allPlayersAnsweredLocked() bool {
-	if len(r.Players) == 0 {
+func (h *ArenaHub) checkRoomAllAnsweredLocked(room *MatchRoom) bool {
+	if len(room.Players) == 0 {
 		return false
 	}
-	for p := range r.Players {
+	for p := range room.Players {
 		if !p.Answered {
 			return false
 		}
@@ -344,25 +233,130 @@ func (r *ArenaRoom) allPlayersAnsweredLocked() bool {
 	return true
 }
 
-func (r *ArenaRoom) buildLobbyPayloadLocked() map[string]interface{} {
-	type PlayerInfo struct {
+func (h *ArenaHub) tryMatchmakingLocked(mode string) {
+	required, ok := ModeRequiredPlayers[mode]
+	if !ok {
+		required = 2
+	}
+
+	var waiting []*Player
+	for p := range h.Players {
+		if p.Room == nil && p.InQueue && p.SelectedMode == mode {
+			waiting = append(waiting, p)
+		}
+	}
+
+	rng := mathrand.New(mathrand.NewSource(time.Now().UnixNano()))
+	for len(waiting) >= required {
+		rng.Shuffle(len(waiting), func(i, j int) {
+			waiting[i], waiting[j] = waiting[j], waiting[i]
+		})
+
+		matchedGroup := waiting[:required]
+		waiting = waiting[required:]
+
+		h.NextRoomSeq++
+		roomID := fmt.Sprintf("M%03d", h.NextRoomSeq)
+		room := &MatchRoom{
+			ID:              roomID,
+			Mode:            mode,
+			Players:         make(map[*Player]bool),
+			AllAnsweredChan: make(chan int, 20),
+			TotalRounds:     10,
+			TimeLimit:       20,
+			Active:          true,
+			Running:         true,
+			Host:            matchedGroup[0].Username,
+		}
+		h.Rooms[room.ID] = room
+
+		half := required / 2
+		if half == 0 {
+			half = 1
+		}
+		for idx, pl := range matchedGroup {
+			pl.InQueue = false
+			pl.Room = room
+			pl.Score = 0
+			pl.Streak = 0
+			pl.Answered = false
+			if idx < half {
+				pl.Team = "BLUE"
+			} else {
+				pl.Team = "RED"
+			}
+			room.Players[pl] = true
+		}
+
+		log.Printf("⚡ [Phòng #%s] Chế độ %s (%d chiến binh) bắt đầu!\n", room.ID, strings.ToUpper(mode), required)
+		go h.runRoomMatch(room)
+	}
+}
+
+func (h *ArenaHub) broadcastLobbyQueues() {
+	h.Mutex.Lock()
+	defer h.Mutex.Unlock()
+
+	queueCounts := map[string]int{
+		"1v1": 0,
+		"2v2": 0,
+		"3v3": 0,
+		"5v5": 0,
+	}
+
+	for p := range h.Players {
+		if p.Room == nil && p.InQueue {
+			queueCounts[p.SelectedMode]++
+		}
+	}
+
+	payload, _ := json.Marshal(map[string]interface{}{
+		"action": "lobby_queues",
+		"data": map[string]interface{}{
+			"queues": queueCounts,
+		},
+	})
+
+	for p := range h.Players {
+		if p.Room == nil {
+			select {
+			case p.Send <- payload:
+			default:
+			}
+		}
+	}
+}
+
+func (h *ArenaHub) broadcastRoomState(room *MatchRoom) {
+	h.Mutex.Lock()
+	defer h.Mutex.Unlock()
+
+	type RoomPlayerInfo struct {
 		Username string `json:"username"`
+		Team     string `json:"team"`
 		Score    int    `json:"score"`
 		Streak   int    `json:"streak"`
-		Correct  int    `json:"correct"`
 		Answered bool   `json:"answered"`
 		IsHost   bool   `json:"isHost"`
 	}
 
-	list := make([]PlayerInfo, 0, len(r.Players))
-	for p := range r.Players {
-		list = append(list, PlayerInfo{
+	list := make([]RoomPlayerInfo, 0, len(room.Players))
+	blueScore := 0
+	redScore := 0
+
+	for p := range room.Players {
+		if p.Team == "BLUE" {
+			blueScore += p.Score
+		} else {
+			redScore += p.Score
+		}
+		list = append(list, RoomPlayerInfo{
 			Username: p.Username,
+			Team:     p.Team,
 			Score:    p.Score,
 			Streak:   p.Streak,
-			Correct:  p.Correct,
 			Answered: p.Answered,
-			IsHost:   p.Username == r.Host,
+			IsHost:   p.Username == room.Host,
 		})
 	}
 	sort.Slice(list, func(i, j int) bool {
@@ -372,157 +366,69 @@ func (r *ArenaRoom) buildLobbyPayloadLocked() map[string]interface{} {
 		return list[i].Username < list[j].Username
 	})
 
-	return map[string]interface{}{
-		"roomCode":     r.Code,
-		"roomName":     r.Name,
-		"mode":         r.Mode,
-		"topic":        r.Topic,
-		"totalRounds":  r.TotalRounds,
-		"timeLimit":    r.TimeLimit,
-		"maxPlayers":   r.MaxPlayers,
-		"isPrivate":    r.IsPrivate,
-		"host":         r.Host,
-		"gameRunning":  r.GameRunning,
-		"totalPlayers": len(list),
-		"players":      list,
-	}
-}
-
-func (r *ArenaRoom) broadcastLobbyState() {
-	r.Mutex.Lock()
-	data := r.buildLobbyPayloadLocked()
-	r.sendToAllLocked("lobby_state", data)
-	r.Mutex.Unlock()
-}
-
-func (r *ArenaRoom) addPlayer(p *Player) bool {
-	r.Mutex.Lock()
-	if r.Closed || len(r.Players) >= r.MaxPlayers {
-		r.Mutex.Unlock()
-		return false
-	}
-	if r.Host == "" || len(r.Players) == 0 {
-		r.Host = p.Username
-	}
-	r.Players[p] = true
-	total := len(r.Players)
-
-	// Auto-start for public 1v1 or solo when room fills up
-	shouldAutoStart := false
-	if !r.GameRunning {
-		if r.Mode == "solo" && total >= 1 {
-			shouldAutoStart = true
-		} else if !r.IsPrivate && r.Mode == "1v1" && total >= 2 {
-			shouldAutoStart = true
-		}
-	}
-
-	var startMatchID int
-	if shouldAutoStart {
-		r.GameRunning = true
-		r.MatchID++
-		startMatchID = r.MatchID
-	}
-
-	lobby := r.buildLobbyPayloadLocked()
-	r.sendToAllLocked("lobby_state", lobby)
-	r.sendToAllLocked("chat_message", map[string]interface{}{
-		"sender": "HỆ THỐNG",
-		"system": true,
-		"text":   fmt.Sprintf("%s đã tham gia phòng %s!", p.Username, r.Code),
-		"time":   time.Now().Format("15:04"),
+	payload, _ := json.Marshal(map[string]interface{}{
+		"action": "room_state",
+		"data": map[string]interface{}{
+			"roomId":    room.ID,
+			"mode":      room.Mode,
+			"isPrivate": room.IsPrivate,
+			"host":      room.Host,
+			"running":   room.Running,
+			"blueScore": blueScore,
+			"redScore":  redScore,
+			"players":   list,
+		},
 	})
-	r.Mutex.Unlock()
 
-	if shouldAutoStart {
-		go r.runMatch(startMatchID)
-	}
-	return true
-}
-
-func (r *ArenaRoom) removePlayer(p *Player) {
-	r.Mutex.Lock()
-	if _, ok := r.Players[p]; !ok {
-		r.Mutex.Unlock()
-		return
-	}
-	delete(r.Players, p)
-	close(p.Send)
-
-	total := len(r.Players)
-	if total == 0 {
-		r.GameRunning = false
-		r.MatchID++
-		r.LastEmptyAt = time.Now()
-		r.Host = ""
-	} else {
-		if r.Host == p.Username {
-			for remaining := range r.Players {
-				r.Host = remaining.Username
-				break
-			}
+	for p := range room.Players {
+		select {
+		case p.Send <- payload:
+		default:
 		}
-		if r.GameRunning && r.allPlayersAnsweredLocked() {
-			select {
-			case r.AllAnsweredChan <- r.Round:
-			default:
-			}
+	}
+}
+
+func (h *ArenaHub) broadcastToRoom(room *MatchRoom, action string, data interface{}) {
+	payload, _ := json.Marshal(map[string]interface{}{
+		"action": action,
+		"data":   data,
+	})
+	h.Mutex.Lock()
+	defer h.Mutex.Unlock()
+	for p := range room.Players {
+		select {
+		case p.Send <- payload:
+		default:
 		}
-		lobby := r.buildLobbyPayloadLocked()
-		r.sendToAllLocked("lobby_state", lobby)
-		r.sendToAllLocked("chat_message", map[string]interface{}{
-			"sender": "HỆ THỐNG",
-			"system": true,
-			"text":   fmt.Sprintf("%s đã rời phòng.", p.Username),
-			"time":   time.Now().Format("15:04"),
-		})
 	}
-	r.Mutex.Unlock()
 }
 
-func (r *ArenaRoom) tryStartMatch(requester string) {
-	r.Mutex.Lock()
-	if r.Closed || r.GameRunning || len(r.Players) == 0 {
-		r.Mutex.Unlock()
-		return
-	}
-	if requester != "" && requester != r.Host {
-		r.Mutex.Unlock()
-		return
-	}
-	r.GameRunning = true
-	r.MatchID++
-	matchID := r.MatchID
-	r.Mutex.Unlock()
-
-	go r.runMatch(matchID)
+func (h *ArenaHub) cleanupEmptyRoom(room *MatchRoom) {
+	h.Mutex.Lock()
+	room.Active = false
+	room.Running = false
+	delete(h.Rooms, room.ID)
+	h.Mutex.Unlock()
+	h.broadcastLobbyQueues()
 }
 
-// prepareShuffledQuestions picks random questions from GlobalStore and shuffles both order and options.
-func (r *ArenaRoom) prepareShuffledQuestions() []QuestionItem {
-	pool := GlobalStore.ListQuestions(r.Topic)
-	if len(pool) < r.TotalRounds {
-		// Fall back to full bank if topic has fewer questions than requested rounds
-		pool = GlobalStore.ListQuestions("all")
-	}
+// prepareShuffledQuestions picks random questions from persistent Question Bank and shuffles answer options!
+func prepareShuffledQuestions(total int) []QuestionItem {
+	pool := GlobalStore.ListQuestions("all")
 	if len(pool) == 0 {
 		pool = defaultQuestionBank()
 	}
-
 	rng := mathrand.New(mathrand.NewSource(time.Now().UnixNano()))
 	rng.Shuffle(len(pool), func(i, j int) {
 		pool[i], pool[j] = pool[j], pool[i]
 	})
 
-	count := r.TotalRounds
-	if count > len(pool) {
-		count = len(pool)
+	if total > len(pool) {
+		total = len(pool)
 	}
-
-	selected := make([]QuestionItem, 0, count)
-	for i := 0; i < count; i++ {
+	selected := make([]QuestionItem, 0, total)
+	for i := 0; i < total; i++ {
 		q := pool[i]
-		// Shuffle answer options & remap Ans so option positions cannot be memorized
 		perm := rng.Perm(len(q.Options))
 		newOpts := make([]string, len(q.Options))
 		newAns := 0
@@ -539,63 +445,57 @@ func (r *ArenaRoom) prepareShuffledQuestions() []QuestionItem {
 	return selected
 }
 
-func (r *ArenaRoom) runMatch(matchID int) {
+func (h *ArenaHub) runRoomMatch(room *MatchRoom) {
+	h.broadcastRoomState(room)
+	h.broadcastLobbyQueues()
+
 	for i := 3; i >= 1; i-- {
-		r.Mutex.Lock()
-		if !r.GameRunning || r.MatchID != matchID || r.Closed {
-			r.Mutex.Unlock()
+		h.Mutex.Lock()
+		if !room.Active || len(room.Players) == 0 {
+			h.Mutex.Unlock()
+			h.cleanupEmptyRoom(room)
 			return
 		}
-		r.Mutex.Unlock()
+		h.Mutex.Unlock()
 
-		r.broadcastJSON("countdown_start", map[string]interface{}{
-			"seconds":     i,
-			"totalRounds": r.TotalRounds,
+		h.broadcastToRoom(room, "match_found_countdown", map[string]interface{}{
+			"seconds": i,
+			"roomId":  room.ID,
+			"mode":    strings.ToUpper(room.Mode),
 		})
 		time.Sleep(1 * time.Second)
 	}
 
-	questions := r.prepareShuffledQuestions()
+	questions := prepareShuffledQuestions(room.TotalRounds)
 	totalQuestions := len(questions)
 
-	r.Mutex.Lock()
-	if !r.GameRunning || r.MatchID != matchID || r.Closed {
-		r.Mutex.Unlock()
-		return
-	}
-	for p := range r.Players {
-		p.Score = 0
-		p.Streak = 0
-		p.Correct = 0
-		p.Answered = false
-	}
-	r.Mutex.Unlock()
-	r.broadcastLobbyState()
-
 	for round := 1; round <= totalQuestions; round++ {
-		r.Mutex.Lock()
-		if !r.GameRunning || r.MatchID != matchID || len(r.Players) == 0 || r.Closed {
-			r.GameRunning = false
-			r.Mutex.Unlock()
+		h.Mutex.Lock()
+		if !room.Active || len(room.Players) == 0 {
+			h.Mutex.Unlock()
+			h.cleanupEmptyRoom(room)
 			return
 		}
 
-		// Drain stale round signals
-		for len(r.AllAnsweredChan) > 0 {
-			<-r.AllAnsweredChan
+		for len(room.AllAnsweredChan) > 0 {
+			<-room.AllAnsweredChan
 		}
-		for p := range r.Players {
+		for p := range room.Players {
 			p.Answered = false
 		}
 
-		r.Round = round
+		room.Round = round
 		q := questions[round-1]
-		r.CurrentQuestion = &q
-		r.RoundStartTime = time.Now()
-		timeLimit := r.TimeLimit
+		room.CurrentQuestion = &q
+		room.RoundStartTime = time.Now()
+		timeLimit := room.TimeLimit
+		h.Mutex.Unlock()
 
-		// ANTI-CHEAT: NEVER send "ans" or "exp" in new_round_question!
-		r.sendToAllLocked("new_round_question", map[string]interface{}{
+		h.broadcastRoomState(room)
+		// ANTI-CHEAT: NEVER send "ans" or "exp" before the round finishes!
+		h.broadcastToRoom(room, "new_round_question", map[string]interface{}{
+			"roomId":      room.ID,
+			"mode":        strings.ToUpper(room.Mode),
 			"round":       round,
 			"totalRounds": totalQuestions,
 			"timeLimit":   timeLimit,
@@ -607,23 +507,20 @@ func (r *ArenaRoom) runMatch(matchID int) {
 				"options":  q.Options,
 			},
 		})
-		lobby := r.buildLobbyPayloadLocked()
-		r.sendToAllLocked("lobby_state", lobby)
-		r.Mutex.Unlock()
 
 		timer := time.NewTimer(time.Duration(timeLimit) * time.Second)
 		waiting := true
 		for waiting {
 			select {
-			case doneRound := <-r.AllAnsweredChan:
+			case doneRound := <-room.AllAnsweredChan:
 				if doneRound == round {
 					timer.Stop()
 					waiting = false
 				}
 			case <-timer.C:
-				r.Mutex.Lock()
-				if r.MatchID == matchID && !r.Closed {
-					for p := range r.Players {
+				h.Mutex.Lock()
+				if room.Active {
+					for p := range room.Players {
 						if !p.Answered {
 							p.Answered = true
 							p.Streak = 0
@@ -638,83 +535,115 @@ func (r *ArenaRoom) runMatch(matchID int) {
 						}
 					}
 				}
-				r.Mutex.Unlock()
+				h.Mutex.Unlock()
 				waiting = false
 			}
 		}
 
-		// Reveal correct answer & explanation ONLY after everyone has answered or time ran out
-		r.Mutex.Lock()
-		if r.MatchID != matchID || r.Closed {
-			r.Mutex.Unlock()
-			return
-		}
 		correctText := ""
 		if q.Ans >= 0 && q.Ans < len(q.Options) {
 			correctText = q.Options[q.Ans]
 		}
-		r.sendToAllLocked("round_finished", map[string]interface{}{
+		h.broadcastRoomState(room)
+		// Reveal correct answer & explanation ONLY after everyone has answered / time expired
+		h.broadcastToRoom(room, "round_finished", map[string]interface{}{
 			"round":       round,
 			"correctIdx":  q.Ans,
 			"correctText": correctText,
 			"exp":         q.Exp,
 		})
-		lobbyAfter := r.buildLobbyPayloadLocked()
-		r.sendToAllLocked("lobby_state", lobbyAfter)
-		r.Mutex.Unlock()
 
-		// Pause 2.2s so players can read the correct answer & explanation
-		time.Sleep(2200 * time.Millisecond)
+		time.Sleep(2000 * time.Millisecond)
 	}
 
-	// Finish match & persist Elo + match history
-	r.Mutex.Lock()
-	if r.MatchID != matchID || r.Closed {
-		r.Mutex.Unlock()
+	h.Mutex.Lock()
+	if !room.Active {
+		delete(h.Rooms, room.ID)
+		h.Mutex.Unlock()
 		return
 	}
-	r.GameRunning = false
-	r.CurrentQuestion = nil
+	room.Active = false
+	room.Running = false
 
-	scoresMap := make(map[string]int, len(r.Players))
-	var topPlayer *Player
-	maxScore := -1
-	for p := range r.Players {
-		scoresMap[p.Username] = p.Score
-		if p.Score > maxScore {
-			maxScore = p.Score
-			topPlayer = p
-		}
-	}
-	roomCode := r.Code
-	mode := r.Mode
-	topic := r.Topic
-	r.Mutex.Unlock()
-
-	rec := GlobalStore.RecordMultiplayerMatch(roomCode, mode, topic, totalQuestions, scoresMap)
-
-	winMsg := fmt.Sprintf("Hoàn thành %d câu hỏi đua điểm tốc độ!", totalQuestions)
-	if topPlayer != nil {
-		if len(scoresMap) >= 2 {
-			winMsg = fmt.Sprintf("🏆 CHIẾN THẮNG: %s dẫn đầu với %d PTS!", topPlayer.Username, topPlayer.Score)
+	blueTotal := 0
+	redTotal := 0
+	var participants []TeamMatchParticipant
+	for p := range room.Players {
+		if p.Team == "BLUE" {
+			blueTotal += p.Score
 		} else {
-			winMsg = fmt.Sprintf("⚡ HOÀN THÀNH LUYỆN TẬP: %s đạt %d PTS!", topPlayer.Username, topPlayer.Score)
+			redTotal += p.Score
 		}
+		participants = append(participants, TeamMatchParticipant{
+			Username: p.Username,
+			Team:     p.Team,
+			Score:    p.Score,
+		})
+	}
+	roomID := room.ID
+	mode := room.Mode
+	playersSnap := make([]*Player, 0, len(room.Players))
+	for p := range room.Players {
+		playersSnap = append(playersSnap, p)
+	}
+	delete(h.Rooms, room.ID)
+	h.Mutex.Unlock()
+
+	rec := GlobalStore.RecordTeamMatch(roomID, mode, blueTotal, redTotal, participants)
+
+	var resultTitle string
+	if mode == "solo" {
+		resultTitle = fmt.Sprintf("⚡ HOÀN THÀNH LUYỆN TỐC ĐỘ SOLO! (%d PTS)", blueTotal)
+	} else if blueTotal > redTotal {
+		resultTitle = fmt.Sprintf("🔵 ĐỘI XANH CHIẾN THẮNG! (%d - %d PTS)", blueTotal, redTotal)
+	} else if redTotal > blueTotal {
+		resultTitle = fmt.Sprintf("🔴 ĐỘI ĐỎ CHIẾN THẮNG! (%d - %d PTS)", blueTotal, redTotal)
+	} else {
+		resultTitle = fmt.Sprintf("⚖️ HAI ĐỘI HÒA NHAU! (%d - %d PTS)", blueTotal, redTotal)
+	}
+	if rec.MVP != "" && mode != "solo" {
+		resultTitle += fmt.Sprintf(" | 🌟 MVP: %s", rec.MVP)
 	}
 
-	r.broadcastLobbyState()
-	r.broadcastJSON("battle_royale_game_over", map[string]interface{}{
-		"msg":      winMsg,
-		"isRanked": len(scoresMap) >= 2,
-		"results":  rec.Players,
+	endPayload, _ := json.Marshal(map[string]interface{}{
+		"action": "battle_royale_game_over",
+		"data": map[string]interface{}{
+			"msg":       resultTitle,
+			"blueScore": blueTotal,
+			"redScore":  redTotal,
+			"results":   rec.Players,
+		},
 	})
+
+	h.Mutex.Lock()
+	for _, p := range playersSnap {
+		select {
+		case p.Send <- endPayload:
+		default:
+		}
+		p.Room = nil
+		p.InQueue = false
+		p.Answered = false
+	}
+	h.Mutex.Unlock()
+
+	h.broadcastLobbyQueues()
 }
 
-// ==================== PLAYER WEBSOCKET PUMPS ====================
+func (p *Player) sendJSON(action string, data interface{}) {
+	payload, _ := json.Marshal(map[string]interface{}{
+		"action": action,
+		"data":   data,
+	})
+	select {
+	case p.Send <- payload:
+	default:
+	}
+}
 
 func (p *Player) handleIncomingMessages() {
 	defer func() {
-		p.Room.removePlayer(p)
+		p.Hub.Unregister <- p
 		_ = p.Conn.Close()
 	}()
 
@@ -725,22 +654,171 @@ func (p *Player) handleIncomingMessages() {
 		}
 
 		var req struct {
-			Action string `json:"action"`
-			Chosen int    `json:"chosenIdx"`
-			Text   string `json:"text"`
+			Action     string `json:"action"`
+			Mode       string `json:"mode"`
+			Ready      bool   `json:"ready"`
+			CustomName string `json:"customName"`
+			RoomCode   string `json:"roomCode"`
+			Chosen     int    `json:"chosenIdx"`
+			Text       string `json:"text"`
 		}
 		if err := json.Unmarshal(message, &req); err != nil {
 			continue
 		}
 
 		switch req.Action {
+		case "join_queue":
+			p.Hub.Mutex.Lock()
+			if p.Room == nil {
+				cleanName := strings.TrimSpace(req.CustomName)
+				if cleanName != "" && len([]rune(cleanName)) <= 24 {
+					p.Username = cleanName
+				}
+				mode := strings.ToLower(strings.TrimSpace(req.Mode))
+				if _, ok := ModeRequiredPlayers[mode]; !ok {
+					mode = "1v1"
+				}
+				p.SelectedMode = mode
+				p.InQueue = req.Ready
+				if p.InQueue {
+					p.Hub.tryMatchmakingLocked(mode)
+				}
+			}
+			p.Hub.Mutex.Unlock()
+			p.Hub.broadcastLobbyQueues()
+
+		case "create_private":
+			p.Hub.Mutex.Lock()
+			if p.Room == nil {
+				cleanName := strings.TrimSpace(req.CustomName)
+				if cleanName != "" && len([]rune(cleanName)) <= 24 {
+					p.Username = cleanName
+				}
+				mode := strings.ToLower(strings.TrimSpace(req.Mode))
+				if _, ok := ModeRequiredPlayers[mode]; !ok || mode == "solo" {
+					mode = "1v1"
+				}
+				code := generateInviteCode()
+				for p.Hub.Rooms[code] != nil {
+					code = generateInviteCode()
+				}
+				room := &MatchRoom{
+					ID:              code,
+					Mode:            mode,
+					IsPrivate:       true,
+					Host:            p.Username,
+					Players:         make(map[*Player]bool),
+					AllAnsweredChan: make(chan int, 20),
+					TotalRounds:     10,
+					TimeLimit:       20,
+					Active:          true,
+					Running:         false,
+				}
+				p.InQueue = false
+				p.Room = room
+				p.Team = "BLUE"
+				p.Score = 0
+				p.Streak = 0
+				p.Answered = false
+				room.Players[p] = true
+				p.Hub.Rooms[code] = room
+				p.Hub.Mutex.Unlock()
+				p.Hub.broadcastRoomState(room)
+				p.Hub.broadcastLobbyQueues()
+				continue
+			}
+			p.Hub.Mutex.Unlock()
+
+		case "join_private":
+			code := strings.ToUpper(strings.TrimSpace(req.RoomCode))
+			p.Hub.Mutex.Lock()
+			room, ok := p.Hub.Rooms[code]
+			if !ok || !room.Active || room.Running {
+				p.Hub.Mutex.Unlock()
+				p.sendJSON("room_error", map[string]string{"msg": "Không tìm thấy phòng " + code + " hoặc trận đấu đã bắt đầu."})
+				continue
+			}
+			maxP := ModeRequiredPlayers[room.Mode]
+			if maxP < 2 {
+				maxP = 10
+			}
+			if len(room.Players) >= maxP {
+				p.Hub.Mutex.Unlock()
+				p.sendJSON("room_error", map[string]string{"msg": "Phòng " + code + " đã đầy người chơi."})
+				continue
+			}
+			if p.Room == nil {
+				cleanName := strings.TrimSpace(req.CustomName)
+				if cleanName != "" && len([]rune(cleanName)) <= 24 {
+					p.Username = cleanName
+				}
+				blueCount, redCount := 0, 0
+				for pl := range room.Players {
+					if pl.Team == "BLUE" {
+						blueCount++
+					} else {
+						redCount++
+					}
+				}
+				if blueCount <= redCount {
+					p.Team = "BLUE"
+				} else {
+					p.Team = "RED"
+				}
+				p.InQueue = false
+				p.Room = room
+				p.Score = 0
+				p.Streak = 0
+				p.Answered = false
+				room.Players[p] = true
+			}
+			p.Hub.Mutex.Unlock()
+			p.Hub.broadcastRoomState(room)
+			p.Hub.broadcastLobbyQueues()
+
+		case "start_private":
+			p.Hub.Mutex.Lock()
+			room := p.Room
+			if room != nil && room.Active && !room.Running && room.Host == p.Username {
+				room.Running = true
+				p.Hub.Mutex.Unlock()
+				go p.Hub.runRoomMatch(room)
+				continue
+			}
+			p.Hub.Mutex.Unlock()
+
+		case "leave_private":
+			p.Hub.Mutex.Lock()
+			room := p.Room
+			if room != nil && !room.Running {
+				delete(room.Players, p)
+				p.Room = nil
+				if len(room.Players) == 0 {
+					room.Active = false
+					delete(p.Hub.Rooms, room.ID)
+				} else if room.Host == p.Username {
+					for rem := range room.Players {
+						room.Host = rem.Username
+						break
+					}
+				}
+				p.Hub.Mutex.Unlock()
+				if room.Active {
+					p.Hub.broadcastRoomState(room)
+				}
+				p.Hub.broadcastLobbyQueues()
+				continue
+			}
+			p.Hub.Mutex.Unlock()
+
 		case "submit_answer":
-			p.Room.Mutex.Lock()
-			if p.Room.GameRunning && !p.Answered && p.Room.CurrentQuestion != nil {
+			p.Hub.Mutex.Lock()
+			room := p.Room
+			if room != nil && room.Active && room.Running && !p.Answered && room.CurrentQuestion != nil {
 				p.Answered = true
-				// ANTI-CHEAT: Server measures elapsed time, ignoring any client-reported value
-				elapsedMs := int(time.Since(p.Room.RoundStartTime).Milliseconds())
-				maxMs := p.Room.TimeLimit * 1000
+				// ANTI-CHEAT: Server measures elapsed time, ignoring any client-supplied value
+				elapsedMs := int(time.Since(room.RoundStartTime).Milliseconds())
+				maxMs := room.TimeLimit * 1000
 				if elapsedMs < 0 {
 					elapsedMs = 0
 				}
@@ -748,16 +826,15 @@ func (p *Player) handleIncomingMessages() {
 					elapsedMs = maxMs
 				}
 
-				isCorrect := req.Chosen == p.Room.CurrentQuestion.Ans
+				isCorrect := req.Chosen == room.CurrentQuestion.Ans
 				scoreGain := 0
 				if isCorrect {
-					p.Correct++
 					p.Streak++
-					speedRatio := 1.0 - (float64(elapsedMs) / float64(maxMs))
-					if speedRatio < 0 {
-						speedRatio = 0
+					ratio := 1.0 - (float64(elapsedMs) / float64(maxMs))
+					if ratio < 0 {
+						ratio = 0
 					}
-					speedBonus := int(speedRatio * 500.0)
+					speedBonus := int(ratio * 500.0)
 					if speedBonus < 50 {
 						speedBonus = 50
 					}
@@ -779,29 +856,28 @@ func (p *Player) handleIncomingMessages() {
 					"speedMs":     elapsedMs,
 				})
 
-				if p.Room.allPlayersAnsweredLocked() {
+				if p.Hub.checkRoomAllAnsweredLocked(room) {
 					select {
-					case p.Room.AllAnsweredChan <- p.Room.Round:
+					case room.AllAnsweredChan <- room.Round:
 					default:
 					}
 				}
-				lobby := p.Room.buildLobbyPayloadLocked()
-				p.Room.sendToAllLocked("lobby_state", lobby)
 			}
-			p.Room.Mutex.Unlock()
+			p.Hub.Mutex.Unlock()
 
-		case "start_now", "rematch":
-			p.Room.tryStartMatch(p.Username)
+			if room != nil {
+				p.Hub.broadcastRoomState(room)
+			}
 
 		case "chat_message":
 			txt := strings.TrimSpace(req.Text)
-			if len(txt) > 0 {
-				if len([]rune(txt)) > 160 {
-					txt = string([]rune(txt)[:160])
+			if len(txt) > 0 && p.Room != nil {
+				if len([]rune(txt)) > 140 {
+					txt = string([]rune(txt)[:140])
 				}
-				p.Room.broadcastJSON("chat_message", map[string]interface{}{
+				p.Hub.broadcastToRoom(p.Room, "chat_message", map[string]interface{}{
 					"sender": p.Username,
-					"system": false,
+					"team":   p.Team,
 					"text":   txt,
 					"time":   time.Now().Format("15:04"),
 				})
@@ -835,48 +911,29 @@ func (p *Player) writePump() {
 	}
 }
 
-func ServeArenaWs(w http.ResponseWriter, r *http.Request, username string) {
-	q := r.URL.Query()
-	roomCode := strings.ToUpper(strings.TrimSpace(q.Get("room")))
-	mode := q.Get("mode")
-	topic := q.Get("topic")
-
-	var room *ArenaRoom
-	if roomCode != "" {
-		found, ok := GlobalRoomManager.GetRoom(roomCode)
-		if !ok {
-			http.Error(w, "Không tìm thấy phòng đấu "+roomCode, http.StatusNotFound)
-			return
-		}
-		room = found
-	} else {
-		room = GlobalRoomManager.FindOrCreateQuickRoom(username, mode, topic, 10, 20)
-	}
-
+func ServeArenaWs(hub *ArenaHub, w http.ResponseWriter, r *http.Request, username string) {
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
 		log.Println("Lỗi WebSocket Upgrade:", err)
 		return
 	}
 
+	clientID := strings.TrimSpace(r.URL.Query().Get("cid"))
+	customGuest := strings.TrimSpace(r.URL.Query().Get("gname"))
+	if strings.HasPrefix(username, "Khách #") && customGuest != "" {
+		username = customGuest
+	}
+
 	player := &Player{
-		Room:     room,
-		Conn:     conn,
-		Send:     make(chan []byte, 256),
-		Username: username,
+		Hub:          hub,
+		Conn:         conn,
+		Send:         make(chan []byte, 256),
+		ClientID:     clientID,
+		Username:     username,
+		SelectedMode: "1v1",
 	}
 
-	if !room.addPlayer(player) {
-		payload, _ := json.Marshal(map[string]interface{}{
-			"action": "room_error",
-			"data":   map[string]string{"msg": "Phòng đấu đã đầy hoặc đã đóng."},
-		})
-		_ = conn.WriteMessage(websocket.TextMessage, payload)
-		_ = conn.Close()
-		return
-	}
-
-	TrackPlayer(username, fmt.Sprintf("Trong phòng đấu %s (%s)", room.Code, room.Mode), "Thi đấu Online")
+	hub.Register <- player
 
 	go player.writePump()
 	go player.handleIncomingMessages()

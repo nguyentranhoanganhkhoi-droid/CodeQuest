@@ -10,16 +10,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 )
-
-type PlayerActivity struct {
-	Username      string `json:"username"`
-	CurrentAction string `json:"currentAction"`
-	LastActive    string `json:"lastActive"`
-	Status        string `json:"status"`
-}
 
 type TemplateData struct {
 	Title        string
@@ -30,21 +22,13 @@ type TemplateData struct {
 	User         *User
 	Users        []User
 	Matches      []MatchRecord
-	Stats        map[string]int
-	Error        string
-	Success      string
-	FormUsername string
 	UserRank     int
+	Error        string
+	FormUsername string
 }
-
-var (
-	activeTracking = make(map[string]*PlayerActivity)
-	trackLock      sync.Mutex
-)
 
 var templateFuncs = template.FuncMap{
 	"add": func(a, b int) int { return a + b },
-	"sub": func(a, b int) int { return a - b },
 	"pct": func(a, b int) int {
 		if b <= 0 {
 			return 0
@@ -103,43 +87,16 @@ var templateFuncs = template.FuncMap{
 			return "🥉"
 		}
 	},
-	"hasLesson": func(m map[int]bool, id int) bool {
-		if m == nil {
-			return false
-		}
-		return m[id]
-	},
-	"hasMap": func(m map[int]int, id int) bool {
-		if m == nil {
-			return false
-		}
-		_, ok := m[id]
-		return ok
-	},
-	"mapBest": func(m map[int]int, id int) int {
-		if m == nil {
-			return 0
-		}
-		return m[id]
-	},
-	"countLessons": func(m map[int]bool) int {
-		return len(m)
-	},
-	"countMaps": func(m map[int]int) int {
-		return len(m)
-	},
-	"countChallenges": func(m map[string]bool) int {
-		return len(m)
-	},
-	"hasChallenge": func(m map[string]bool, id string) bool {
+	"countMilestones": func(m map[string]bool) int { return len(m) },
+	"countMaps":       func(m map[int]int) int { return len(m) },
+	"countChallenges": func(m map[string]bool) int { return len(m) },
+	"hasMilestone": func(m map[string]bool, id string) bool {
 		if m == nil {
 			return false
 		}
 		return m[id]
 	},
 }
-
-// ==================== HELPERS ====================
 
 func getSessionUsername(r *http.Request) string {
 	cookie, err := r.Cookie("session_token")
@@ -168,13 +125,10 @@ func buildBaseData(r *http.Request, activeNav, title string) TemplateData {
 }
 
 func renderTemplate(w http.ResponseWriter, tmplFile string, data TemplateData) {
-	files := []string{
-		filepath.Join("templates", tmplFile),
-		filepath.Join("templates", "partials", "sidebar.html"),
-	}
-	// Auth pages don't use sidebar, parse single file if standalone
-	if tmplFile == "login.html" || tmplFile == "register.html" {
-		files = []string{filepath.Join("templates", tmplFile)}
+	files := []string{filepath.Join("templates", tmplFile)}
+	partialPath := filepath.Join("templates", "partials", "sidebar.html")
+	if fileExists(partialPath) && tmplFile != "login.html" && tmplFile != "register.html" {
+		files = append(files, partialPath)
 	}
 	tmpl, err := template.New(filepath.Base(tmplFile)).Funcs(templateFuncs).ParseFiles(files...)
 	if err != nil {
@@ -206,20 +160,6 @@ func requireAdmin(r *http.Request) (User, bool) {
 	return u, true
 }
 
-func TrackPlayer(username, action, status string) {
-	if username == "" {
-		return
-	}
-	trackLock.Lock()
-	defer trackLock.Unlock()
-	activeTracking[username] = &PlayerActivity{
-		Username:      username,
-		CurrentAction: action,
-		LastActive:    time.Now().Format("15:04:05 02/01/2006"),
-		Status:        status,
-	}
-}
-
 func securityHeadersMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -229,6 +169,16 @@ func securityHeadersMiddleware(next http.Handler) http.Handler {
 	})
 }
 
+func startAutoOfflineChecker() {
+	go func() {
+		ticker := time.NewTicker(15 * time.Second)
+		defer ticker.Stop()
+		for range ticker.C {
+			GlobalStore.CheckOfflinePlayers()
+		}
+	}()
+}
+
 // ==================== PAGE HANDLERS ====================
 
 func homeHandler(w http.ResponseWriter, r *http.Request) {
@@ -236,80 +186,77 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	data := buildBaseData(r, "home", "Trang Chủ - PyArena CodeColosseum")
-	allUsers := GlobalStore.GetLeaderboard()
-	allQuestions := GlobalStore.ListQuestions("all")
-	allRooms := GlobalRoomManager.ListRooms(false)
-	data.Stats = map[string]int{
-		"users":     len(allUsers),
-		"questions": len(allQuestions),
-		"rooms":     len(allRooms),
-		"matches":   len(GlobalStore.GetRecentMatches(100)),
+	data := buildBaseData(r, "home", "CodeQuest 4.0 - Đấu Trường Lập Trình Đối Kháng")
+	if data.Username != "" {
+		GlobalStore.TrackPlayer(data.Username, "Đang xem Trang chủ", "Đang Online")
 	}
 	renderTemplate(w, "home.html", data)
 }
 
 func coursesHandler(w http.ResponseWriter, r *http.Request) {
-	data := buildBaseData(r, "courses", "Lộ Trình Học Python - CodeColosseum")
-	TrackPlayer(data.Username, "Đang xem lộ trình 10 bài học", "Học tập")
+	data := buildBaseData(r, "courses", "Kho Bài Học Python 4.0 - CodeQuest")
+	if data.Username != "" {
+		GlobalStore.TrackPlayer(data.Username, "Đang học 3 Bài • 9 Cột Mốc Python", "Đang học lý thuyết")
+	}
 	renderTemplate(w, "courses.html", data)
 }
 
 func lessonHandler(w http.ResponseWriter, r *http.Request) {
-	data := buildBaseData(r, "courses", "Học Python Thực Chiến - CodeColosseum")
-	lessonID := r.URL.Query().Get("id")
-	if lessonID == "" {
-		lessonID = "1"
+	data := buildBaseData(r, "courses", "Python Code Lab - CodeQuest 4.0")
+	if data.Username != "" {
+		GlobalStore.TrackPlayer(data.Username, "Đang thực hành Python Code Lab", "Đang viết code")
 	}
-	TrackPlayer(data.Username, "Đang học Bài "+lessonID, "Học & Chạy Python")
 	renderTemplate(w, "lesson.html", data)
 }
 
 func arenaSelectHandler(w http.ResponseWriter, r *http.Request) {
-	data := buildBaseData(r, "arena", "Thực Hành Bài Tập - CodeColosseum")
-	TrackPlayer(data.Username, "Đang ở sảnh chọn Map thực hành", "Online")
+	data := buildBaseData(r, "arena", "Thực Hành 3 Bản Đồ Công Nghệ 4.0 - CodeQuest")
+	GlobalStore.TrackPlayer(data.Username, "Đang ở sảnh chọn 3 Bản Đồ 4.0", "Đang Online")
 	renderTemplate(w, "arena_select.html", data)
 }
 
 func arenaBattleHandler(w http.ResponseWriter, r *http.Request) {
-	data := buildBaseData(r, "arena", "Thực Hành Thử Thách - CodeColosseum")
+	data := buildBaseData(r, "arena", "Chiến Dịch Thực Hành 4.0 - CodeQuest")
 	mapID := r.URL.Query().Get("map")
 	if mapID == "" {
 		mapID = "1"
 	}
-	TrackPlayer(data.Username, "Đang thực hành Map "+mapID, "Đang giải đố")
+	GlobalStore.TrackPlayer(data.Username, "Vào thực hành Bản đồ Map "+mapID, "Đang giải đố")
 	renderTemplate(w, "arena.html", data)
 }
 
 func speedDuelHandler(w http.ResponseWriter, r *http.Request) {
-	data := buildBaseData(r, "speed_duel", "Đấu Trường Multiplayer - CodeColosseum")
-	TrackPlayer(data.Username, "Đang ở Sảnh Đấu Trường Multiplayer", "Chờ / Thi đấu")
+	data := buildBaseData(r, "speed_duel", "Đấu Trường Kiến Thức Python 4.0 - CodeQuest")
+	GlobalStore.TrackPlayer(data.Username, "Vào Đấu Trường Kiến Thức Python", "Đang ở sảnh đấu trường")
 	renderTemplate(w, "speed_duel.html", data)
 }
 
 func leaderboardHandler(w http.ResponseWriter, r *http.Request) {
-	data := buildBaseData(r, "leaderboard", "Bảng Xếp Hạng - CodeColosseum")
+	data := buildBaseData(r, "leaderboard", "Bảng Vinh Danh Elo - CodeQuest 4.0")
 	users := GlobalStore.GetLeaderboard()
 	data.Users = users
-	for idx, u := range users {
+	for i, u := range users {
 		if u.Username == data.Username {
-			data.UserRank = idx + 1
+			data.UserRank = i + 1
 			break
 		}
+	}
+	if data.Username != "" {
+		GlobalStore.TrackPlayer(data.Username, "Đang xem Bảng xếp hạng Elo", "Đang Online")
 	}
 	renderTemplate(w, "leaderboard.html", data)
 }
 
 func profileHandler(w http.ResponseWriter, r *http.Request) {
-	data := buildBaseData(r, "profile", "Hồ Sơ Chiến Binh - CodeColosseum")
+	data := buildBaseData(r, "profile", "Hồ Sơ Chiến Binh - CodeQuest 4.0")
 	if !data.IsLoggedIn {
 		http.Redirect(w, r, "/login?next=/profile", http.StatusSeeOther)
 		return
 	}
 	users := GlobalStore.GetLeaderboard()
-	for idx, u := range users {
+	for i, u := range users {
 		if u.Username == data.Username {
-			data.UserRank = idx + 1
+			data.UserRank = i + 1
 			break
 		}
 	}
@@ -322,7 +269,7 @@ func adminPageHandler(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
 		return
 	}
-	data := buildBaseData(r, "admin", "Bảng Điều Khiển Admin - CodeColosseum")
+	data := buildBaseData(r, "admin", "Trung Tâm Quản Trị Admin - CodeQuest 4.0")
 	renderTemplate(w, "admin.html", data)
 }
 
@@ -334,7 +281,7 @@ func registerHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method == http.MethodGet {
-		renderTemplate(w, "register.html", TemplateData{Title: "Đăng Ký - CodeColosseum"})
+		renderTemplate(w, "register.html", TemplateData{Title: "Đăng Ký - CodeQuest 4.0"})
 		return
 	}
 
@@ -344,14 +291,13 @@ func registerHandler(w http.ResponseWriter, r *http.Request) {
 
 	if err := GlobalStore.RegisterUser(username, password, confirm); err != nil {
 		renderTemplate(w, "register.html", TemplateData{
-			Title:        "Đăng Ký - CodeColosseum",
+			Title:        "Đăng Ký - CodeQuest 4.0",
 			Error:        err.Error(),
 			FormUsername: username,
 		})
 		return
 	}
 
-	// Auto-login right after successful registration
 	token, exp := GlobalStore.CreateSession(username)
 	http.SetCookie(w, &http.Cookie{
 		Name:     "session_token",
@@ -361,8 +307,8 @@ func registerHandler(w http.ResponseWriter, r *http.Request) {
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 	})
-	TrackPlayer(username, "Vừa đăng ký tài khoản mới", "Online")
-	http.Redirect(w, r, "/profile", http.StatusSeeOther)
+	GlobalStore.TrackPlayer(username, "Vừa đăng ký tài khoản mới", "Đang Online")
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 func loginHandler(w http.ResponseWriter, r *http.Request) {
@@ -371,7 +317,7 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method == http.MethodGet {
-		renderTemplate(w, "login.html", TemplateData{Title: "Đăng Nhập - CodeColosseum"})
+		renderTemplate(w, "login.html", TemplateData{Title: "Đăng Nhập - CodeQuest 4.0"})
 		return
 	}
 
@@ -381,7 +327,7 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 	user, err := GlobalStore.Authenticate(username, password)
 	if err != nil {
 		renderTemplate(w, "login.html", TemplateData{
-			Title:        "Đăng Nhập - CodeColosseum",
+			Title:        "Đăng Nhập - CodeQuest 4.0",
 			Error:        err.Error(),
 			FormUsername: username,
 		})
@@ -397,15 +343,16 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 	})
-	TrackPlayer(user.Username, "Vừa đăng nhập hệ thống", "Online")
+
+	if user.IsAdmin {
+		http.Redirect(w, r, "/admin", http.StatusSeeOther)
+		return
+	}
+	GlobalStore.TrackPlayer(user.Username, "Vừa đăng nhập vào hệ thống", "Đang Online")
 
 	nextURL := r.URL.Query().Get("next")
 	if strings.HasPrefix(nextURL, "/") && !strings.HasPrefix(nextURL, "//") {
 		http.Redirect(w, r, nextURL, http.StatusSeeOther)
-		return
-	}
-	if user.IsAdmin {
-		http.Redirect(w, r, "/admin", http.StatusSeeOther)
 		return
 	}
 	http.Redirect(w, r, "/", http.StatusSeeOther)
@@ -413,63 +360,73 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 
 func logoutHandler(w http.ResponseWriter, r *http.Request) {
 	if cookie, err := r.Cookie("session_token"); err == nil {
+		username := GlobalStore.GetSessionUsername(cookie.Value)
 		GlobalStore.DeleteSession(cookie.Value)
+		if username != "" && username != "admin" {
+			GlobalStore.TrackPlayerExit(username, "Chủ động bấm Đăng xuất khỏi tài khoản")
+		}
 	}
 	http.SetCookie(w, &http.Cookie{
 		Name:     "session_token",
 		Value:    "",
+		Path:     "/",
 		Expires:  time.Unix(0, 0),
 		MaxAge:   -1,
-		Path:     "/",
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 	})
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }
 
-// ==================== USER / PROGRESS / ROOM APIs ====================
+// ==================== API HANDLERS ====================
 
-func apiMeHandler(w http.ResponseWriter, r *http.Request) {
-	username := getSessionUsername(r)
-	if username == "" {
-		writeJSON(w, http.StatusOK, map[string]interface{}{"loggedIn": false})
+func trackActivityHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
 		return
 	}
-	u, ok := GlobalStore.GetUser(username)
-	if !ok {
-		writeJSON(w, http.StatusOK, map[string]interface{}{"loggedIn": false})
-		return
+	var req struct {
+		Username string `json:"username"`
+		Action   string `json:"action"`
+		Status   string `json:"status"`
+		IsExit   bool   `json:"isExit"`
 	}
-	u.Password = ""
-	writeJSON(w, http.StatusOK, map[string]interface{}{
-		"loggedIn": true,
-		"user":     u,
-	})
+	if err := json.NewDecoder(r.Body).Decode(&req); err == nil {
+		u := getSessionUsername(r)
+		if u == "" {
+			u = req.Username
+		}
+		if u != "" {
+			if req.IsExit {
+				GlobalStore.TrackPlayerExit(u, req.Action)
+			} else {
+				GlobalStore.TrackPlayer(u, req.Action, req.Status)
+			}
+		}
+	}
+	w.WriteHeader(http.StatusOK)
 }
 
-func apiProgressLessonHandler(w http.ResponseWriter, r *http.Request) {
+func apiProgressMilestoneHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "Method not allowed"})
 		return
 	}
 	username := getSessionUsername(r)
 	var req struct {
-		LessonID int `json:"lessonId"`
+		MilestoneID string `json:"milestoneId"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Dữ liệu không hợp lệ"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid payload"})
 		return
 	}
 	if username == "" {
 		writeJSON(w, http.StatusOK, map[string]interface{}{"saved": false, "guest": true})
 		return
 	}
-	newElo, isNew := GlobalStore.CompleteLesson(username, req.LessonID)
-	TrackPlayer(username, fmt.Sprintf("Hoàn thành Bài học %d", req.LessonID), "Đạt thử thách ✓")
+	exp, elo, isNew := GlobalStore.CompleteMilestone(username, req.MilestoneID)
+	GlobalStore.TrackPlayer(username, "Hoàn thành Cột mốc "+req.MilestoneID, "Nhận +100 EXP ✓")
 	writeJSON(w, http.StatusOK, map[string]interface{}{
-		"saved":  true,
-		"isNew":  isNew,
-		"newElo": newElo,
+		"saved": true, "isNew": isNew, "exp": exp, "newElo": elo,
 	})
 }
 
@@ -484,7 +441,7 @@ func apiProgressMapHandler(w http.ResponseWriter, r *http.Request) {
 		Score int `json:"score"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Dữ liệu không hợp lệ"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid payload"})
 		return
 	}
 	if username == "" {
@@ -492,12 +449,8 @@ func apiProgressMapHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	newElo, isNew := GlobalStore.CompleteMap(username, req.MapID, req.Score)
-	TrackPlayer(username, fmt.Sprintf("Hoàn thành Map %d (%d điểm)", req.MapID, req.Score), "Chiến thắng Map 🏆")
-	writeJSON(w, http.StatusOK, map[string]interface{}{
-		"saved":  true,
-		"isNew":  isNew,
-		"newElo": newElo,
-	})
+	GlobalStore.TrackPlayer(username, fmt.Sprintf("Hoàn thành Bản đồ Map %d (%d điểm)", req.MapID, req.Score), "Chiến thắng 🏆")
+	writeJSON(w, http.StatusOK, map[string]interface{}{"saved": true, "isNew": isNew, "newElo": newElo})
 }
 
 func apiProgressChallengeHandler(w http.ResponseWriter, r *http.Request) {
@@ -508,10 +461,9 @@ func apiProgressChallengeHandler(w http.ResponseWriter, r *http.Request) {
 	username := getSessionUsername(r)
 	var req struct {
 		ChallengeID string `json:"challengeId"`
-		LessonID    int    `json:"lessonId"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Dữ liệu không hợp lệ"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid payload"})
 		return
 	}
 	if username == "" {
@@ -519,15 +471,8 @@ func apiProgressChallengeHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	newElo, isNew := GlobalStore.SolveChallenge(username, req.ChallengeID)
-	if req.LessonID >= 1 && req.LessonID <= 10 {
-		newElo, _ = GlobalStore.CompleteLesson(username, req.LessonID)
-	}
-	TrackPlayer(username, fmt.Sprintf("Giải thành công thử thách code %s", req.ChallengeID), "AC Python ✓")
-	writeJSON(w, http.StatusOK, map[string]interface{}{
-		"saved":  true,
-		"isNew":  isNew,
-		"newElo": newElo,
-	})
+	GlobalStore.TrackPlayer(username, "AC bài code Python "+req.ChallengeID, "Pyodide AC ✓")
+	writeJSON(w, http.StatusOK, map[string]interface{}{"saved": true, "isNew": isNew, "newElo": newElo})
 }
 
 func apiHistoryHandler(w http.ResponseWriter, r *http.Request) {
@@ -536,11 +481,9 @@ func apiHistoryHandler(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]interface{}{"loggedIn": false, "items": []PracticeRecord{}})
 		return
 	}
-
 	switch r.Method {
 	case http.MethodGet:
-		items := GlobalStore.GetPracticeHistory(username)
-		writeJSON(w, http.StatusOK, map[string]interface{}{"loggedIn": true, "items": items})
+		writeJSON(w, http.StatusOK, map[string]interface{}{"loggedIn": true, "items": GlobalStore.GetPracticeHistory(username)})
 	case http.MethodPost:
 		var rec PracticeRecord
 		if err := json.NewDecoder(r.Body).Decode(&rec); err != nil {
@@ -583,106 +526,37 @@ func apiChangePasswordHandler(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"message": "Đổi mật khẩu thành công!"})
 }
 
-func apiRoomsHandler(w http.ResponseWriter, r *http.Request) {
-	switch r.Method {
-	case http.MethodGet:
-		rooms := GlobalRoomManager.ListRooms(false)
-		writeJSON(w, http.StatusOK, map[string]interface{}{"rooms": rooms})
-	case http.MethodPost:
-		var req struct {
-			Name        string `json:"name"`
-			Mode        string `json:"mode"`
-			Topic       string `json:"topic"`
-			TotalRounds int    `json:"totalRounds"`
-			TimeLimit   int    `json:"timeLimit"`
-			IsPrivate   bool   `json:"isPrivate"`
-		}
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Dữ liệu phòng không hợp lệ"})
-			return
-		}
-		host := getSessionUsername(r)
-		if host == "" {
-			host = fmt.Sprintf("Khách_%d", time.Now().Unix()%1000)
-		}
-		room := GlobalRoomManager.CreateRoom(req.Name, host, req.Mode, req.Topic, req.TotalRounds, req.TimeLimit, req.IsPrivate)
-		writeJSON(w, http.StatusOK, map[string]interface{}{
-			"code":        room.Code,
-			"name":        room.Name,
-			"mode":        room.Mode,
-			"topic":       room.Topic,
-			"totalRounds": room.TotalRounds,
-			"timeLimit":   room.TimeLimit,
-			"isPrivate":   room.IsPrivate,
-		})
-	default:
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "Method not allowed"})
-	}
-}
-
-func trackActivityHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		return
-	}
-	var req struct {
-		Action string `json:"action"`
-		Status string `json:"status"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err == nil {
-		u := getSessionUsername(r)
-		if u != "" {
-			TrackPlayer(u, req.Action, req.Status)
-		}
-	}
-	w.WriteHeader(http.StatusOK)
-}
-
 // ==================== ADMIN APIs ====================
 
 func adminDataHandler(w http.ResponseWriter, r *http.Request) {
 	if _, ok := requireAdmin(r); !ok {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "Truy cập bị từ chối"})
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "Truy cập bị từ chối!"})
 		return
 	}
-
-	trackLock.Lock()
-	players := make([]*PlayerActivity, 0, len(activeTracking))
-	for _, act := range activeTracking {
-		players = append(players, act)
-	}
-	trackLock.Unlock()
-
-	rooms := GlobalRoomManager.ListRooms(true)
-	users := GlobalStore.GetLeaderboard()
-	questions := GlobalStore.ListQuestions("all")
-	matches := GlobalStore.GetRecentMatches(25)
-
 	writeJSON(w, http.StatusOK, map[string]interface{}{
-		"activePlayers":  players,
-		"rooms":          rooms,
-		"totalUsers":     len(users),
-		"totalQuestions": len(questions),
-		"totalMatches":   len(matches),
-		"matches":        matches,
+		"activities":     GlobalStore.ListActivities(),
+		"rooms":          GlobalArenaHub.ListActiveRooms(),
+		"totalUsers":     len(GlobalStore.GetLeaderboard()),
+		"totalQuestions": len(GlobalStore.ListQuestions("all")),
+		"matches":        GlobalStore.GetRecentMatches(25),
 	})
 }
 
 func adminUsersHandler(w http.ResponseWriter, r *http.Request) {
 	if _, ok := requireAdmin(r); !ok {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "Truy cập bị từ chối"})
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "Truy cập bị từ chối!"})
 		return
 	}
-
 	switch r.Method {
 	case http.MethodGet:
 		writeJSON(w, http.StatusOK, map[string]interface{}{"users": GlobalStore.GetLeaderboard()})
 	case http.MethodPost:
 		var req struct {
-			Action   string `json:"action"` // "reset_score", "toggle_admin", "delete"
+			Action   string `json:"action"`
 			Username string `json:"username"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Dữ liệu không hợp lệ"})
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid payload"})
 			return
 		}
 		var err error
@@ -694,7 +568,7 @@ func adminUsersHandler(w http.ResponseWriter, r *http.Request) {
 		case "delete":
 			err = GlobalStore.AdminDeleteUser(req.Username)
 		default:
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Hành động không hỗ trợ"})
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Unsupported action"})
 			return
 		}
 		if err != nil {
@@ -702,17 +576,14 @@ func adminUsersHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
-	default:
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "Method not allowed"})
 	}
 }
 
 func adminQuestionsHandler(w http.ResponseWriter, r *http.Request) {
 	if _, ok := requireAdmin(r); !ok {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "Truy cập bị từ chối"})
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "Truy cập bị từ chối!"})
 		return
 	}
-
 	switch r.Method {
 	case http.MethodGet:
 		topic := r.URL.Query().Get("topic")
@@ -738,10 +609,9 @@ func adminQuestionsHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		writeJSON(w, http.StatusOK, map[string]interface{}{"ok": true, "question": created})
 	case http.MethodDelete:
-		idStr := r.URL.Query().Get("id")
-		id, err := strconv.Atoi(idStr)
+		id, err := strconv.Atoi(r.URL.Query().Get("id"))
 		if err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "ID câu hỏi không hợp lệ"})
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "ID không hợp lệ"})
 			return
 		}
 		if err := GlobalStore.DeleteQuestion(id); err != nil {
@@ -749,44 +619,37 @@ func adminQuestionsHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
-	default:
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "Method not allowed"})
 	}
 }
 
 func adminCloseRoomHandler(w http.ResponseWriter, r *http.Request) {
 	if _, ok := requireAdmin(r); !ok {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "Truy cập bị từ chối"})
-		return
-	}
-	if r.Method != http.MethodPost {
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "Method not allowed"})
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "Truy cập bị từ chối!"})
 		return
 	}
 	var req struct {
-		Code string `json:"code"`
+		RoomID string `json:"roomId"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Thiếu mã phòng"})
 		return
 	}
-	closed := GlobalRoomManager.ForceCloseRoom(req.Code)
-	writeJSON(w, http.StatusOK, map[string]bool{"closed": closed})
+	writeJSON(w, http.StatusOK, map[string]bool{"closed": GlobalArenaHub.ForceCloseRoom(req.RoomID)})
 }
 
 func main() {
 	dbPath := os.Getenv("PYARENA_DB")
 	if dbPath == "" {
-		dbPath = filepath.Join("data", "pyarena_db.json")
+		dbPath = filepath.Join("data", "codequest_db.json")
 	}
 	if err := InitStore(dbPath); err != nil {
 		log.Fatalf("Không thể khởi tạo cơ sở dữ liệu %s: %v", dbPath, err)
 	}
-	StartRoomCleanupLoop()
+
+	go GlobalArenaHub.Run()
+	startAutoOfflineChecker()
 
 	mux := http.NewServeMux()
-
-	// Static assets
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
 
 	// Pages
@@ -809,25 +672,18 @@ func main() {
 	mux.HandleFunc("/ws/arena", func(w http.ResponseWriter, r *http.Request) {
 		username := getSessionUsername(r)
 		if username == "" {
-			guestName := strings.TrimSpace(r.URL.Query().Get("guest"))
-			if guestName != "" && len([]rune(guestName)) <= 16 {
-				username = "Khách_" + guestName
-			} else {
-				username = fmt.Sprintf("Khách#%d", time.Now().UnixNano()%900+100)
-			}
+			username = fmt.Sprintf("Khách #%d", time.Now().UnixNano()%900+100)
 		}
-		ServeArenaWs(w, r, username)
+		ServeArenaWs(GlobalArenaHub, w, r, username)
 	})
 
-	// User & Gameplay APIs
-	mux.HandleFunc("/api/me", apiMeHandler)
-	mux.HandleFunc("/api/progress/lesson", apiProgressLessonHandler)
+	// Gameplay & User APIs
+	mux.HandleFunc("/api/track-activity", trackActivityHandler)
+	mux.HandleFunc("/api/progress/milestone", apiProgressMilestoneHandler)
 	mux.HandleFunc("/api/progress/map", apiProgressMapHandler)
 	mux.HandleFunc("/api/progress/challenge", apiProgressChallengeHandler)
 	mux.HandleFunc("/api/history", apiHistoryHandler)
 	mux.HandleFunc("/api/profile/password", apiChangePasswordHandler)
-	mux.HandleFunc("/api/rooms", apiRoomsHandler)
-	mux.HandleFunc("/api/track-activity", trackActivityHandler)
 
 	// Admin APIs
 	mux.HandleFunc("/api/admin/active-players", adminDataHandler)
@@ -840,7 +696,7 @@ func main() {
 		port = "8080"
 	}
 
-	log.Printf("🔥 PyArena CodeColosseum v2.0 đang chạy tại http://localhost:%s (DB: %s)\n", port, dbPath)
+	log.Printf("🔥 CodeQuest 4.0 Pro đang chạy tại http://localhost:%s (DB: %s)\n", port, dbPath)
 	if err := http.ListenAndServe(":"+port, securityHeadersMiddleware(mux)); err != nil {
 		log.Fatal(err)
 	}

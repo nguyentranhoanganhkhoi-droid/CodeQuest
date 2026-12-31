@@ -3,234 +3,1473 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{.Title}}</title>
+    <title>Kho Bài Học Python Công Nghệ Cao - CodeQuest</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&family=Orbitron:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/app.css">
     <style>
-        .roadmap-header {
-            background: linear-gradient(135deg, #101726 0%, #080c16 100%);
-            border: 1.5px solid #1e2c44; border-radius: 20px; padding: 26px 30px; margin-bottom: 28px;
-            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px;
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background-color: #030611;
+            color: #f8fafc;
+            min-height: 100vh;
+            display: flex;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow-x: hidden;
         }
-        .roadmap-header h1 { font-size: 24px; font-weight: 800; margin-bottom: 6px; }
-        .roadmap-header p { font-size: 13.5px; color: #94a3b8; }
-        .roadmap-progress-box {
-            background: #060a14; border: 1px solid #1e2d4a; border-radius: 14px; padding: 14px 18px; min-width: 240px;
-        }
-        .prog-track { width: 100%; height: 8px; background: #1e293b; border-radius: 99px; overflow: hidden; margin-top: 8px; }
-        .prog-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #4ade80); }
 
-        .level-badge { display: inline-block; padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 800; text-transform: uppercase; margin-bottom: 14px; }
-        .badge-1 { background: rgba(180, 83, 9, 0.25); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.4); }
-        .badge-2 { background: rgba(51, 65, 85, 0.5); color: #e2e8f0; border: 1px solid #475569; }
-        .badge-3 { background: rgba(161, 98, 7, 0.3); color: #fef08a; border: 1px solid rgba(234, 179, 8, 0.45); }
-        .badge-4 { background: rgba(30, 58, 138, 0.4); color: #93c5fd; border: 1px solid rgba(56, 189, 248, 0.45); }
+        /* ==================== SIDEBAR COMMAND DECK 4.0 (LOGO CODEQUEST) ==================== */
+        .sidebar {
+            width: 288px;
+            background: 
+                radial-gradient(circle at 0% 15%, rgba(0, 242, 254, 0.14) 0%, transparent 45%),
+                radial-gradient(circle at 100% 85%, rgba(255, 107, 0, 0.12) 0%, transparent 45%),
+                linear-gradient(180deg, #070d1f 0%, #040814 55%, #03060f 100%);
+            border-right: 1.5px solid rgba(0, 242, 254, 0.25);
+            padding: 20px 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 18px;
+            flex-shrink: 0;
+            min-height: 100vh;
+            box-shadow: 10px 0 40px rgba(0, 0, 0, 0.75);
+            position: relative;
+            z-index: 20;
+        }
 
-        .modules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-bottom: 28px; }
-        .module-card {
-            background: #0b1222; border: 1.5px solid #1e2c44; border-radius: 16px; padding: 20px;
-            display: flex; flex-direction: column; justify-content: space-between; gap: 14px; transition: all 0.22s;
+        .sidebar::after {
+            content: "";
+            position: absolute;
+            top: 10%;
+            bottom: 10%;
+            right: -1.5px;
+            width: 2px;
+            background: linear-gradient(180deg, transparent, #00f2fe, #ff6b00, transparent);
+            box-shadow: 0 0 12px #00f2fe;
         }
-        .module-card:hover { border-color: #38bdf8; transform: translateY(-3px); }
-        .module-card.done { border-color: rgba(74, 222, 128, 0.45); background: linear-gradient(180deg, #0b191b 0%, #0b1222 100%); }
-        .module-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
-        .module-title { font-size: 16px; font-weight: 800; color: #fff; }
-        .map-tag { font-family: 'Fira Code', monospace; font-size: 11px; background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
-        .done-pill { font-size: 11px; font-weight: 800; color: #4ade80; background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.4); padding: 2px 8px; border-radius: 99px; display: inline-block; margin-bottom: 8px; }
-        .module-desc { font-size: 13px; color: #94a3b8; line-height: 1.55; }
-        .card-actions { display: flex; gap: 10px; }
-        .btn-study {
-            flex: 1; text-align: center; background: #162138; color: #e2e8f0; text-decoration: none; padding: 9px 10px;
-            border-radius: 9px; font-size: 13px; font-weight: 700; border: 1px solid #283a5c; transition: 0.2s;
+
+        .brand-showcase-box {
+            background: linear-gradient(145deg, rgba(11, 22, 48, 0.95) 0%, rgba(5, 10, 24, 0.98) 100%);
+            border: 1.5px solid rgba(0, 242, 254, 0.35);
+            border-radius: 16px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(0, 242, 254, 0.08);
+            text-decoration: none;
+            position: relative;
+            overflow: hidden;
         }
-        .btn-study:hover { background: #1e3154; color: #fff; border-color: #38bdf8; }
-        .btn-arena-map {
-            flex: 1; text-align: center; background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%); color: #fff;
-            text-decoration: none; padding: 9px 10px; border-radius: 9px; font-size: 13px; font-weight: 700; transition: 0.2s;
+        .brand-showcase-box::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 15%; right: 15%; height: 2px;
+            background: linear-gradient(90deg, #00f2fe, #ff6b00);
         }
-        .btn-arena-map:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(234, 88, 12, 0.45); }
+        .brand-banner-img {
+            width: 100%;
+            height: 68px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            display: block;
+        }
+        .brand-fallback-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 4px 6px;
+        }
+        .brand-text-logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 18.5px;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            color: #ffffff;
+        }
+        .brand-text-logo span {
+            background: linear-gradient(90deg, #00f2fe 0%, #38bdf8 50%, #ff8c00 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .brand-sub-tag {
+            font-family: 'Fira Code', monospace;
+            font-size: 10px;
+            font-weight: 700;
+            color: #fb923c;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .nav-section-label {
+            font-family: 'Orbitron', monospace;
+            font-size: 10.5px;
+            font-weight: 800;
+            color: #64748b;
+            letter-spacing: 1.4px;
+            padding: 0 8px;
+            margin-bottom: -4px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .menu-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .menu-item {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: rgba(11, 19, 38, 0.75);
+            border: 1.5px solid rgba(30, 48, 84, 0.8);
+            color: #cbd5e1;
+            text-decoration: none;
+            transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+            overflow: hidden;
+        }
+        .menu-item::before {
+            content: "";
+            position: absolute;
+            left: 0; top: 20%; bottom: 20%;
+            width: 3.5px;
+            background: transparent;
+            border-radius: 0 4px 4px 0;
+            transition: 0.25s;
+        }
+        .menu-icon-box {
+            width: 40px;
+            height: 40px;
+            border-radius: 11px;
+            background: rgba(15, 28, 56, 0.9);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: 0.25s;
+        }
+        .menu-icon-box svg {
+            width: 20px;
+            height: 20px;
+            fill: #38bdf8;
+            transition: 0.25s;
+        }
+        .menu-text-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            flex: 1;
+        }
+        .menu-main-txt {
+            font-size: 14px;
+            font-weight: 800;
+            color: #f8fafc;
+            letter-spacing: 0.2px;
+        }
+        .menu-sub-txt {
+            font-family: 'Fira Code', monospace;
+            font-size: 10.5px;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .menu-item:hover {
+            transform: translateX(4px);
+            background: linear-gradient(90deg, rgba(0, 242, 254, 0.14) 0%, rgba(15, 23, 42, 0.9) 100%);
+            border-color: rgba(0, 242, 254, 0.5);
+            box-shadow: 0 6px 20px rgba(0, 242, 254, 0.15);
+        }
+        .menu-item:hover::before {
+            background: #00f2fe;
+            box-shadow: 0 0 10px #00f2fe;
+        }
+        .menu-item.active {
+            background: linear-gradient(90deg, rgba(0, 242, 254, 0.2) 0%, rgba(255, 107, 0, 0.12) 100%);
+            border-color: #00f2fe;
+            box-shadow: 0 8px 25px rgba(0, 242, 254, 0.22), inset 0 0 15px rgba(0, 242, 254, 0.1);
+        }
+        .menu-item.active::before {
+            background: linear-gradient(180deg, #00f2fe, #ff6b00);
+            box-shadow: 0 0 12px #00f2fe;
+        }
+        .menu-item.active .menu-icon-box {
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            border-color: #7dd3fc;
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.5);
+        }
+        .menu-item.active .menu-icon-box svg { fill: #ffffff; }
+        .menu-item.active .menu-sub-txt { color: #7dd3fc; }
+
+        .badge-live {
+            font-family: 'Orbitron', monospace;
+            font-size: 9.5px;
+            background: linear-gradient(135deg, #ff512f 0%, #dd2476 100%);
+            color: #fff;
+            padding: 3px 8px;
+            border-radius: 9999px;
+            font-weight: 900;
+            box-shadow: 0 0 12px rgba(255, 81, 47, 0.7);
+            animation: pulseDot 1.5s infinite;
+        }
+
+        .sidebar-bottom-deck {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: auto;
+        }
+        .warrior-progress-widget {
+            background: linear-gradient(160deg, rgba(13, 24, 50, 0.92) 0%, rgba(8, 13, 28, 0.98) 100%);
+            border: 1.5px solid rgba(255, 107, 0, 0.38);
+            border-radius: 16px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6), inset 0 0 18px rgba(255, 107, 0, 0.08);
+        }
+        .wp-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .wp-rank-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            font-weight: 800;
+            color: #fb923c;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .wp-exp-pill {
+            font-family: 'Fira Code', monospace;
+            font-size: 11px;
+            font-weight: 800;
+            color: #00f2fe;
+            background: rgba(0, 242, 254, 0.12);
+            border: 1px solid rgba(0, 242, 254, 0.35);
+            padding: 2px 8px;
+            border-radius: 6px;
+        }
+        .wp-bar-bg {
+            width: 100%;
+            height: 8px;
+            background: #050914;
+            border-radius: 99px;
+            overflow: hidden;
+            border: 1px solid #1e293b;
+        }
+        .wp-bar-fill {
+            height: 100%;
+            width: 12%;
+            background: linear-gradient(90deg, #00f2fe 0%, #facc15 50%, #ff6b00 100%);
+            box-shadow: 0 0 10px rgba(0, 242, 254, 0.6);
+            transition: width 0.4s ease;
+        }
+        .wp-sub-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            padding-top: 4px;
+        }
+        .wp-mini-box {
+            background: rgba(4, 8, 18, 0.85);
+            border: 1px solid #1a2946;
+            border-radius: 8px;
+            padding: 6px 8px;
+            text-align: center;
+        }
+        .wp-mini-val {
+            font-family: 'Orbitron', monospace;
+            font-size: 12.5px;
+            font-weight: 800;
+            color: #ffffff;
+        }
+        .wp-mini-lbl {
+            font-size: 9.5px;
+            color: #94a3b8;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .cyber-telemetry-card {
+            background: rgba(8, 15, 32, 0.9);
+            border: 1px solid rgba(0, 242, 254, 0.28);
+            border-radius: 14px;
+            padding: 11px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .telemetry-left { display: flex; align-items: center; gap: 10px; }
+        .telemetry-bars { display: flex; align-items: flex-end; gap: 3px; height: 18px; }
+        .t-bar {
+            width: 3.5px; background: #00f2fe; border-radius: 2px;
+            animation: eqBounce 1s infinite ease-in-out alternate;
+        }
+        .t-bar:nth-child(1) { height: 45%; animation-delay: 0.1s; }
+        .t-bar:nth-child(2) { height: 95%; animation-delay: 0.3s; background: #ff6b00; }
+        .t-bar:nth-child(3) { height: 65%; animation-delay: 0.2s; }
+        .t-bar:nth-child(4) { height: 100%; animation-delay: 0.4s; background: #facc15; }
+        @keyframes eqBounce { 0% { transform: scaleY(0.35); } 100% { transform: scaleY(1); } }
+
+        .telemetry-txt { font-family: 'Fira Code', monospace; font-size: 11px; font-weight: 700; color: #7dd3fc; }
+        .telemetry-ping { font-family: 'Fira Code', monospace; font-size: 10.5px; font-weight: 800; color: #4ade80; }
+
+        .menu-item.logout-sidebar-btn {
+            background: rgba(244, 63, 94, 0.15);
+            border: 1.5px solid rgba(244, 63, 94, 0.45);
+            color: #fb7185;
+            font-weight: 800;
+            justify-content: center;
+            padding: 10px;
+        }
+        .menu-item.logout-sidebar-btn:hover {
+            background: #e11d48; color: #ffffff; transform: translateY(-2px);
+        }
+
+        /* ==================== MAIN CONTENT ==================== */
+        .main-content {
+            flex: 1;
+            padding: 20px 36px 40px 36px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            max-width: 1420px;
+            margin: 0 auto;
+        }
+
+        .top-hud-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            background: linear-gradient(90deg, rgba(10, 20, 42, 0.95) 0%, rgba(18, 12, 28, 0.95) 100%);
+            border: 1.5px solid rgba(0, 242, 254, 0.3);
+            padding: 12px 24px; border-radius: 16px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.65);
+            position: relative;
+        }
+        .top-hud-bar::before {
+            content: ""; position: absolute; left: 0; top: 20%; bottom: 20%; width: 4px;
+            background: linear-gradient(180deg, #00f2fe, #ff6b00);
+            border-radius: 0 4px 4px 0; box-shadow: 0 0 12px #00f2fe;
+        }
+        .hud-status-left {
+            font-family: 'Orbitron', monospace; font-size: 12px; font-weight: 800;
+            color: #00f2fe; display: flex; align-items: center; gap: 10px; letter-spacing: 1px;
+        }
+        .pulse-dot {
+            width: 9px; height: 9px; border-radius: 50%; background: #22c55e;
+            box-shadow: 0 0 12px #22c55e; animation: pulseDot 1.5s infinite;
+        }
+        @keyframes pulseDot { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+
+        .hud-right-user { display: flex; align-items: center; gap: 12px; }
+        .user-chip {
+            font-family: 'Fira Code', monospace; font-size: 13.5px; font-weight: 700;
+            color: #7dd3fc; background: rgba(0, 242, 254, 0.12);
+            border: 1px solid rgba(0, 242, 254, 0.4); padding: 7px 16px; border-radius: 9px;
+        }
+        .btn-top-logout {
+            background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+            color: #fff; text-decoration: none; font-size: 13px; font-weight: 800;
+            padding: 7px 16px; border-radius: 9px; cursor: pointer; border: 1px solid #fda4af;
+            box-shadow: 0 4px 14px rgba(225, 29, 72, 0.45);
+        }
+
+        .course-hero {
+            position: relative;
+            background: 
+                radial-gradient(circle at 18% 20%, rgba(0, 242, 254, 0.25) 0%, transparent 48%),
+                radial-gradient(circle at 82% 20%, rgba(255, 107, 0, 0.25) 0%, transparent 48%),
+                linear-gradient(180deg, #09132c 0%, #050a18 65%, #030610 100%);
+            border: 1.5px solid rgba(0, 242, 254, 0.4);
+            border-radius: 26px;
+            padding: 32px 38px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 28px;
+            overflow: hidden;
+            box-shadow: 0 25px 65px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        }
+        .hero-grid-bg {
+            position: absolute; inset: 0;
+            background-image: 
+                linear-gradient(rgba(0, 242, 254, 0.07) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 107, 0, 0.06) 1px, transparent 1px);
+            background-size: 38px 38px;
+            mask-image: radial-gradient(ellipse at 50% 45%, black 35%, transparent 80%);
+            pointer-events: none;
+        }
+        .hud-corner {
+            position: absolute; width: 24px; height: 24px;
+            border-style: solid; opacity: 0.85; pointer-events: none;
+        }
+        .hud-tl { top: 14px; left: 14px; border-color: #00f2fe; border-width: 3px 0 0 3px; }
+        .hud-tr { top: 14px; right: 14px; border-color: #ff6b00; border-width: 3px 3px 0 0; }
+        .hud-bl { bottom: 14px; left: 14px; border-color: #00f2fe; border-width: 0 0 3px 3px; }
+        .hud-br { bottom: 14px; right: 14px; border-color: #ff6b00; border-width: 0 3px 3px 0; }
+
+        .course-hero-text { position: relative; z-index: 2; flex: 1; }
+        .stage-pill {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: linear-gradient(90deg, rgba(0, 242, 254, 0.18), rgba(255, 107, 0, 0.18));
+            border: 1px solid rgba(250, 204, 21, 0.5);
+            color: #fde047; font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 800;
+            padding: 5px 16px; border-radius: 9999px; margin-bottom: 12px; letter-spacing: 1px;
+        }
+        .course-hero-title {
+            font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif;
+            font-size: 29px; font-weight: 900; margin-bottom: 10px;
+            background: linear-gradient(90deg, #00f2fe 0%, #ffffff 50%, #ff8c00 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .course-hero-desc { color: #cbd5e1; font-size: 14px; line-height: 1.65; max-width: 680px; margin-bottom: 18px; }
+
+        .global-progress-box {
+            background: rgba(6, 12, 28, 0.9);
+            border: 1.5px solid rgba(0, 242, 254, 0.35);
+            border-radius: 16px;
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-width: 600px;
+            box-shadow: inset 0 0 20px rgba(0, 242, 254, 0.08);
+        }
+        .gp-top-row {
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 12.5px; font-weight: 800;
+        }
+        .gp-rank-badge { color: #fb923c; font-family: 'Orbitron', sans-serif; }
+        .gp-count-text { color: #00f2fe; font-family: 'Fira Code', monospace; }
+        .gp-bar-track {
+            width: 100%; height: 10px; background: #040814; border-radius: 999px; overflow: hidden;
+            border: 1px solid #1e293b;
+        }
+        .gp-bar-fill {
+            height: 100%; width: 0%;
+            background: linear-gradient(90deg, #00f2fe 0%, #facc15 50%, #ff6b00 100%);
+            box-shadow: 0 0 14px rgba(0, 242, 254, 0.7);
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .hero-art-svg {
+            position: relative; z-index: 2;
+            width: 138px; height: 138px;
+            filter: drop-shadow(0 0 30px rgba(0, 242, 254, 0.6));
+            flex-shrink: 0;
+        }
+        .spin-slow { transform-origin: center; animation: spin360 12s infinite linear; }
+        .spin-reverse { transform-origin: center; animation: spinRev 8s infinite linear; }
+        @keyframes spin360 { 100% { transform: rotate(360deg); } }
+        @keyframes spinRev { 100% { transform: rotate(-360deg); } }
+
+        .courses-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+        }
+
+        .lesson-card {
+            background: linear-gradient(165deg, rgba(12, 24, 52, 0.95) 0%, rgba(5, 10, 24, 0.98) 100%);
+            border: 1.5px solid rgba(0, 242, 254, 0.32);
+            border-radius: 22px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 18px;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
+        }
+        .lesson-card::before {
+            content: ""; position: absolute; top: 0; left: 10%; right: 10%; height: 3px;
+            background: #00f2fe; box-shadow: 0 0 12px #00f2fe;
+        }
+
+        .lesson-card.card-theme-2 {
+            border-color: rgba(255, 107, 0, 0.38);
+            background: linear-gradient(165deg, rgba(38, 18, 10, 0.92) 0%, rgba(7, 10, 22, 0.98) 100%);
+        }
+        .lesson-card.card-theme-2::before {
+            background: #ff6b00; box-shadow: 0 0 12px #ff6b00;
+        }
+
+        .lesson-card.card-theme-3 {
+            border-color: rgba(244, 63, 94, 0.42);
+            background: linear-gradient(165deg, rgba(42, 11, 28, 0.92) 0%, rgba(7, 10, 22, 0.98) 100%);
+        }
+        .lesson-card.card-theme-3::before {
+            background: #fb7185; box-shadow: 0 0 12px #fb7185;
+        }
+
+        .lesson-card:hover {
+            transform: translateY(-7px);
+            border-color: #00f2fe;
+            box-shadow: 0 22px 48px rgba(0, 242, 254, 0.25);
+        }
+        .lesson-card.card-theme-2:hover {
+            border-color: #ff6b00;
+            box-shadow: 0 22px 48px rgba(255, 107, 0, 0.25);
+        }
+        .lesson-card.card-theme-3:hover {
+            border-color: #fb7185;
+            box-shadow: 0 22px 48px rgba(244, 63, 94, 0.28);
+        }
+
+        .lesson-graphic-banner {
+            height: 135px;
+            border-radius: 16px;
+            background: radial-gradient(circle at 50% 50%, rgba(0, 242, 254, 0.24) 0%, #050914 85%);
+            border: 1px solid rgba(0, 242, 254, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 14px;
+            position: relative;
+            overflow: hidden;
+        }
+        .card-theme-2 .lesson-graphic-banner {
+            background: radial-gradient(circle at 50% 50%, rgba(255, 107, 0, 0.26) 0%, #050914 85%);
+            border-color: rgba(255, 107, 0, 0.4);
+        }
+        .card-theme-3 .lesson-graphic-banner {
+            background: radial-gradient(circle at 50% 50%, rgba(244, 63, 94, 0.26) 0%, #050914 85%);
+            border-color: rgba(251, 113, 133, 0.4);
+        }
+
+        .xp-reward-pill {
+            position: absolute; top: 10px; left: 10px;
+            font-family: 'Orbitron', monospace; font-size: 10.5px; font-weight: 800;
+            background: rgba(250, 204, 21, 0.16); border: 1px solid rgba(250, 204, 21, 0.5);
+            color: #facc15; padding: 3px 9px; border-radius: 6px;
+        }
+        .map-tag-badge {
+            position: absolute; top: 10px; right: 10px;
+            font-family: 'Fira Code', monospace; font-size: 10.5px; font-weight: 700;
+            color: #00f2fe; background: rgba(6, 12, 28, 0.92);
+            border: 1px solid rgba(0, 242, 254, 0.45);
+            padding: 3px 9px; border-radius: 6px;
+        }
+
+        .lesson-svg-icon {
+            width: 82px; height: 82px;
+            filter: drop-shadow(0 0 14px rgba(0, 242, 254, 0.55));
+            transition: transform 0.3s ease;
+        }
+        .lesson-card:hover .lesson-svg-icon { transform: scale(1.1); }
+
+        .lesson-title { font-size: 20px; font-weight: 800; color: #ffffff; margin-bottom: 6px; }
+        .card-theme-2 .lesson-title { color: #fdba74; }
+        .card-theme-3 .lesson-title { color: #fda4af; }
+        .lesson-desc { color: #94a3b8; font-size: 13px; line-height: 1.55; margin-bottom: 14px; }
+
+        .milestone-checklist {
+            background: rgba(4, 8, 18, 0.85);
+            border: 1px solid #1a2b4c;
+            border-radius: 14px;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .ms-header-row {
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 11.5px; font-weight: 800; color: #00f2fe;
+            font-family: 'Fira Code', monospace;
+            padding-bottom: 6px; border-bottom: 1px dashed #1e2f4d;
+        }
+        .ms-mini-item {
+            display: flex; align-items: center; gap: 10px;
+            font-size: 12.5px; color: #cbd5e1; font-weight: 600;
+            cursor: pointer; padding: 5px 6px; border-radius: 8px; transition: 0.2s;
+        }
+        .ms-mini-item:hover { background: rgba(0, 242, 254, 0.1); color: #fff; }
+        .ms-check-circle {
+            width: 20px; height: 20px; border-radius: 50%;
+            border: 1.5px solid #475569; background: #091020;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 11px; color: transparent; flex-shrink: 0; transition: 0.25s;
+        }
+        .ms-mini-item.done .ms-check-circle {
+            border-color: #22c55e; background: #22c55e; color: #040711; font-weight: 900;
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.6);
+        }
+        .ms-mini-item.done span { color: #86efac; text-decoration: line-through; opacity: 0.85; }
+
+        .card-progress-wrap { display: flex; align-items: center; gap: 10px; }
+        .card-progress-track { flex: 1; height: 7px; background: #050914; border-radius: 99px; overflow: hidden; border: 1px solid #1e293b; }
+        .card-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #00f2fe, #ff6b00); transition: width 0.35s ease; }
+        .card-progress-pct { font-family: 'Fira Code', monospace; font-size: 11.5px; font-weight: 800; color: #00f2fe; }
+
+        .lesson-actions {
+            display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 10px;
+            padding-top: 10px; border-top: 1px solid #16243e;
+        }
+        .btn-read-lesson {
+            background: rgba(0, 242, 254, 0.14);
+            border: 1px solid rgba(0, 242, 254, 0.45);
+            color: #00f2fe;
+            font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif;
+            padding: 11px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 800;
+            cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+            transition: 0.22s;
+        }
+        .btn-read-lesson:hover {
+            background: #0284c7; color: #ffffff; transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 242, 254, 0.4);
+        }
+        .card-theme-2 .btn-read-lesson {
+            color: #fb923c; background: rgba(255, 107, 0, 0.15); border-color: rgba(255, 107, 0, 0.45);
+        }
+        .card-theme-2 .btn-read-lesson:hover { background: #ea580c; color: #fff; }
+        .card-theme-3 .btn-read-lesson {
+            color: #fda4af; background: rgba(225, 29, 72, 0.18); border-color: rgba(251, 113, 133, 0.45);
+        }
+        .card-theme-3 .btn-read-lesson:hover { background: #e11d48; color: #fff; }
+
+        .btn-fight-map {
+            background: linear-gradient(135deg, #ff6b00 0%, #c2410c 100%);
+            color: #ffffff; border: 1px solid #fdba74; padding: 11px 12px; border-radius: 10px;
+            font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif;
+            font-size: 12.5px; font-weight: 800; text-decoration: none;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            box-shadow: 0 4px 15px rgba(255, 107, 0, 0.4); transition: 0.2s;
+        }
+        .btn-fight-map:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(255, 107, 0, 0.65); }
+
+        /* MODAL */
+        .lesson-modal-overlay {
+            position: fixed; inset: 0; background: rgba(2, 5, 13, 0.92);
+            backdrop-filter: blur(10px); display: none; align-items: center; justify-content: center;
+            z-index: 300; padding: 18px;
+        }
+        .lesson-modal-card {
+            background: #070d1c; border: 2px solid #00f2fe; border-radius: 24px;
+            width: 100%; max-width: 1060px; height: 88vh;
+            display: flex; flex-direction: column; overflow: hidden;
+            box-shadow: 0 0 60px rgba(0, 242, 254, 0.3);
+        }
+        .modal-top-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 18px 28px; background: #0b152b; border-bottom: 1.5px solid #1e3256;
+        }
+        .modal-lesson-title {
+            font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif;
+            font-size: 18px; font-weight: 800; color: #00f2fe;
+        }
+        .btn-close-modal {
+            background: rgba(244, 63, 94, 0.15); border: 1px solid #f43f5e; color: #fb7185;
+            width: 34px; height: 34px; border-radius: 8px; font-size: 18px; font-weight: 800; cursor: pointer;
+        }
+        .btn-close-modal:hover { background: #e11d48; color: #fff; }
+
+        .modal-split-layout { display: grid; grid-template-columns: 290px 1fr; flex: 1; overflow: hidden; }
+        .modal-milestone-sidebar {
+            background: #050914; border-right: 1px solid #1a2a47;
+            padding: 20px 16px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto;
+        }
+        .ms-tab-btn {
+            background: #0b1326; border: 1.5px solid #1c2d4d; border-radius: 14px;
+            padding: 14px; text-align: left; cursor: pointer; transition: 0.22s;
+            display: flex; flex-direction: column; gap: 6px; color: #cbd5e1;
+        }
+        .ms-tab-btn:hover { border-color: #00f2fe; }
+        .ms-tab-btn.active {
+            background: linear-gradient(135deg, rgba(0, 242, 254, 0.2) 0%, rgba(255, 107, 0, 0.12) 100%);
+            border-color: #00f2fe; box-shadow: 0 0 18px rgba(0, 242, 254, 0.2);
+        }
+        .ms-tab-top {
+            display: flex; justify-content: space-between; align-items: center;
+            font-family: 'Fira Code', monospace; font-size: 11px; font-weight: 700; color: #00f2fe;
+        }
+        .ms-tab-status.completed { color: #4ade80; }
+        .ms-tab-title { font-size: 13.5px; font-weight: 800; color: #ffffff; line-height: 1.35; }
+
+        .modal-body-content {
+            padding: 26px 32px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px;
+            line-height: 1.7; font-size: 14.5px; color: #e2e8f0;
+        }
+        .theory-section { background: #0b1428; border: 1px solid #1d3156; border-radius: 14px; padding: 18px 22px; }
+        .theory-section h4 { color: #facc15; font-size: 16px; font-weight: 800; margin-bottom: 10px; }
+        .theory-section ul { padding-left: 20px; margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+        .theory-section code {
+            font-family: 'Fira Code', monospace; background: rgba(0, 242, 254, 0.14);
+            color: #7dd3fc; padding: 2px 6px; border-radius: 5px; font-size: 13px;
+        }
+        .code-block-sample {
+            background: #03060c; border: 1px solid #1e3256; border-left: 4px solid #00f2fe;
+            border-radius: 10px; padding: 14px 18px; font-family: 'Fira Code', monospace;
+            font-size: 13.5px; color: #7dd3fc; margin-top: 10px; white-space: pre-wrap;
+        }
+
+        .checkpoint-quiz-box {
+            background: linear-gradient(135deg, rgba(20, 83, 45, 0.25) 0%, rgba(11, 20, 40, 0.95) 100%);
+            border: 1.5px solid #22c55e; border-radius: 16px; padding: 20px 24px;
+            display: flex; flex-direction: column; gap: 12px;
+        }
+        .cp-title { font-size: 15px; font-weight: 800; color: #4ade80; display: flex; align-items: center; gap: 8px; }
+        .cp-question { font-size: 14.5px; font-weight: 700; color: #ffffff; }
+        .cp-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+        .cp-opt-btn {
+            background: #070d19; border: 1.5px solid #1e3256; color: #e2e8f0;
+            padding: 11px 14px; border-radius: 10px; font-family: 'Fira Code', monospace;
+            font-size: 13px; font-weight: 700; text-align: left; cursor: pointer; transition: 0.2s;
+        }
+        .cp-opt-btn:hover { border-color: #00f2fe; color: #00f2fe; }
+        .cp-opt-btn.correct { background: rgba(34, 197, 94, 0.22); border-color: #22c55e; color: #4ade80; }
+        .cp-opt-btn.wrong { background: rgba(244, 63, 94, 0.2); border-color: #f43f5e; color: #fb7185; }
+
+        .btn-complete-milestone {
+            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+            color: #ffffff; border: none; padding: 13px 22px; border-radius: 12px;
+            font-size: 14px; font-weight: 800; cursor: pointer; align-self: flex-start;
+            box-shadow: 0 6px 20px rgba(34, 197, 94, 0.4); transition: 0.2s;
+        }
+        .modal-bottom-bar {
+            padding: 15px 28px; background: #0b152b; border-top: 1.5px solid #1e3256;
+            display: flex; justify-content: space-between; align-items: center;
+        }
     </style>
 </head>
 <body>
-<div class="app-shell">
+
     {{template "sidebar" .}}
 
-    <div class="main-content-shell">
-        <header class="top-bar">
-            <div class="top-bar-left">
-                <button class="mobile-menu-btn" onclick="toggleMobileSidebar()">☰</button>
-                <span style="font-weight:800; font-size:15px;">📚 Lộ Trình 10 Bài Học Python & Code Lab</span>
+    <main class="main-content">
+        <div class="top-hud-bar">
+            <div class="hud-status-left">
+                <button class="cq-mobile-menu-btn" onclick="toggleCqSidebar()">☰</button>
+                <span class="pulse-dot"></span>
+                <span>CODEQUEST // HỆ THỐNG ĐÀO TẠO CHIẾN BINH PYTHON 4.0</span>
             </div>
-            <div class="auth-actions">
-                {{if .IsLoggedIn}}
-                    <a href="/profile" class="user-pill">👤 {{.Username}}</a>
-                {{else}}
-                    <a href="/login" class="btn-login">Đăng nhập</a>
-                    <a href="/register" class="btn-register">Đăng ký</a>
+            <div class="hud-right-user">
+                <button onclick="openPySandbox()" style="background:linear-gradient(135deg,#00d2ff,#10b981); color:#030611; border:none; padding:7px 14px; border-radius:9px; font-weight:800; font-size:12.5px; cursor:pointer; box-shadow:0 0 16px rgba(0,242,254,0.35);">🐍 Chạy Code Python</button>
+                <a href="/lesson?id=1" style="background:rgba(255,107,0,0.16); border:1px solid #ff6b00; color:#fb923c; padding:6px 12px; border-radius:9px; font-weight:800; font-size:12px; text-decoration:none;">💻 Code Lab 10 Bài</a>
+                <span class="user-chip">👤 {{if .Username}}{{.Username}}{{else}}Chiến Binh{{end}}</span>
+                {{if .Username}}
+                <a href="/logout" class="btn-top-logout" style="text-decoration:none;">🚪 Đăng xuất</a>
                 {{end}}
             </div>
-        </header>
+        </div>
 
-        <main class="page-body">
-            <div class="roadmap-header">
+        <section class="course-hero">
+            <div class="hero-grid-bg"></div>
+            <div class="hud-corner hud-tl"></div>
+            <div class="hud-corner hud-tr"></div>
+            <div class="hud-corner hud-bl"></div>
+            <div class="hud-corner hud-br"></div>
+
+            <div class="course-hero-text">
+                <div class="stage-pill">⚡ LỘ TRÌNH 3 BÀI HỌC • 9 CỘT MỐC KIẾN THỨC ⚡</div>
+                <h1 class="course-hero-title">3 Bài Học Tương Ứng 3 Map Đấu Trường</h1>
+                <p class="course-hero-desc">
+                    Mỗi bài học được chia thành <strong>3 Cột Mốc Nhỏ (Milestones)</strong> kèm câu hỏi kiểm tra nhanh. Hoàn thành từng cột mốc để tích lũy EXP và làm chủ toàn bộ kiến thức trước khi bước vào 3 Map thực hành!
+                </p>
+
+                <div class="global-progress-box">
+                    <div class="gp-top-row">
+                        <span class="gp-rank-badge" id="global-rank-txt">🎖️ CẤP BẬC: TÂN BINH PYTHON (0 EXP)</span>
+                        <span class="gp-count-text" id="global-ms-txt">Đã hoàn thành: 0 / 9 Cột mốc (0%)</span>
+                    </div>
+                    <div class="gp-bar-track">
+                        <div class="gp-bar-fill" id="global-bar-fill"></div>
+                    </div>
+                </div>
+            </div>
+
+            <svg class="hero-art-svg" viewBox="0 0 120 120" fill="none">
+                <circle class="spin-slow" cx="60" cy="60" r="52" stroke="#00f2fe" stroke-width="2.2" stroke-dasharray="16 10" opacity="0.85"/>
+                <polygon class="spin-reverse" points="60,12 102,36 102,84 60,108 18,84 18,36" stroke="#ff6b00" stroke-width="2.2" fill="rgba(0, 242, 254, 0.1)"/>
+                <polygon points="60,26 88,42 88,78 60,94 32,78 32,42" fill="url(#heroCore)" stroke="#7dd3fc" stroke-width="2.5"/>
+                <circle cx="60" cy="60" r="11" fill="#facc15"/>
+                <defs>
+                    <linearGradient id="heroCore" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#0284c7"/>
+                        <stop offset="50%" stop-color="#0f172a"/>
+                        <stop offset="100%" stop-color="#ea580c"/>
+                    </linearGradient>
+                </defs>
+            </svg>
+        </section>
+
+        <section class="courses-grid">
+            <div class="lesson-card card-theme-1">
                 <div>
-                    <h1>10 Bài Học Tích Hợp Trình Chạy Python & 10 Map Thực Chiến 🗺️</h1>
-                    <p>Mỗi bài học gồm lý thuyết dễ hiểu, ví dụ chạy trực tiếp bằng Pyodide WebAssembly và thử thách chấm test-case tự động (+15 Elo/bài).</p>
-                </div>
-                <div class="roadmap-progress-box">
-                    {{if and .IsLoggedIn .User}}
-                        <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:700;">
-                            <span style="color:#94a3b8;">Tiến độ của bạn</span>
-                            <span style="color:#4ade80; font-family:'Fira Code';">{{countLessons .User.CompletedLessons}} / 10 bài</span>
+                    <div class="lesson-graphic-banner">
+                        <span class="xp-reward-pill">+300 EXP</span>
+                        <span class="map-tag-badge">MAP 1: Cú Pháp</span>
+                        <svg class="lesson-svg-icon" viewBox="0 0 90 90" fill="none">
+                            <circle class="spin-slow" cx="45" cy="45" r="38" stroke="#00f2fe" stroke-width="1.8" stroke-dasharray="10 6"/>
+                            <polygon points="45,12 74,28 74,62 45,78 16,62 16,28" fill="rgba(0,242,254,0.2)" stroke="#00f2fe" stroke-width="2.5"/>
+                            <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#facc15" font-family="Fira Code" font-weight="700" font-size="18">x=10</text>
+                        </svg>
+                    </div>
+
+                    <h3 class="lesson-title">Bài 1: Cú pháp, Biến & Toán tử</h3>
+                    <p class="lesson-desc">
+                        Nắm vững biến, 6 quy tắc đặt tên, hằng số, kiểu dữ liệu (`str`, `int`, `float`, `complex`, `bool`), hàm `print()` và 7 nhóm toán tử.
+                    </p>
+
+                    <div class="milestone-checklist">
+                        <div class="ms-header-row">
+                            <span>🎯 CỘT MỐC BÀI 1</span>
+                            <span id="ms-count-1">0/3 Hoàn thành</span>
                         </div>
-                        <div class="prog-track">
-                            <div class="prog-fill" style="width: {{pct (countLessons .User.CompletedLessons) 10}}%;"></div>
+                        <div class="ms-mini-item" id="ms-item-1-0" onclick="openLessonModal(1, 0)">
+                            <div class="ms-check-circle">✓</div>
+                            <span>1.1. Biến, Quy tắc đặt tên & Hằng số</span>
                         </div>
-                    {{else}}
-                        <div style="font-size:12.5px; color:#94a3b8;">Đăng nhập để lưu tiến độ hoàn thành và nhận thưởng Elo!</div>
-                    {{end}}
+                        <div class="ms-mini-item" id="ms-item-1-1" onclick="openLessonModal(1, 1)">
+                            <div class="ms-check-circle">✓</div>
+                            <span>1.2. Kiểu dữ liệu & Hàm input(), print()</span>
+                        </div>
+                        <div class="ms-mini-item" id="ms-item-1-2" onclick="openLessonModal(1, 2)">
+                            <div class="ms-check-circle">✓</div>
+                            <span>1.3. Hệ thống 7 loại Toán tử Python</span>
+                        </div>
+                    </div>
+
+                    <div class="card-progress-wrap">
+                        <div class="card-progress-track">
+                            <div class="card-progress-fill" id="bar-lesson-1"></div>
+                        </div>
+                        <span class="card-progress-pct" id="pct-lesson-1">0%</span>
+                    </div>
+                </div>
+
+                <div class="lesson-actions">
+                    <button class="btn-read-lesson" onclick="openLessonModal(1, 0)">⚡ Chinh Phục Bài 1</button>
+                    <a href="/arena/battle?map=1" class="btn-fight-map">⚔️ Đấu Map 1</a>
                 </div>
             </div>
 
-            <!-- GIAI ĐOẠN 1 -->
-            <div class="level-badge badge-1">🌱 Giai đoạn 1: Nền tảng sơ cấp</div>
-            <div class="modules-grid">
-                <div class="module-card {{if and .User (hasLesson .User.CompletedLessons 1)}}done{{end}}">
-                    <div>
-                        {{if and .User (hasLesson .User.CompletedLessons 1)}}<span class="done-pill">✓ Đã hoàn thành</span>{{end}}
-                        <div class="module-header"><h3 class="module-title">Bài 1: Cú pháp & Biến</h3><span class="map-tag">MAP 1: Diệt Quái</span></div>
-                        <p class="module-desc">Làm quen với kiểu dữ liệu số, chuỗi, boolean và toán tử số học cơ bản + bài tập code tính toán.</p>
+            <div class="lesson-card card-theme-2">
+                <div>
+                    <div class="lesson-graphic-banner">
+                        <span class="xp-reward-pill">+300 EXP</span>
+                        <span class="map-tag-badge" style="color:#fb923c; border-color:rgba(255,107,0,0.5);">MAP 2: Vòng Lặp</span>
+                        <svg class="lesson-svg-icon" viewBox="0 0 90 90" fill="none">
+                            <circle class="spin-reverse" cx="45" cy="45" r="38" stroke="#ff6b00" stroke-width="1.8" stroke-dasharray="12 6"/>
+                            <rect x="18" y="20" width="54" height="50" rx="12" fill="rgba(255,107,0,0.22)" stroke="#fb923c" stroke-width="2.5"/>
+                            <path d="M31 45 L40 36 M31 45 L40 54 M59 45 L50 36 M59 45 L50 54" stroke="#facc15" stroke-width="3" stroke-linecap="round"/>
+                        </svg>
                     </div>
-                    <div class="card-actions">
-                        <a href="/lesson?id=1" class="btn-study">🐍 Học & Code</a>
-                        <a href="/arena/battle?map=1" class="btn-arena-map">⚔️ Đấu Map 1</a>
+
+                    <h3 class="lesson-title">Bài 2: Luồng điều khiển</h3>
+                    <p class="lesson-desc">
+                        Làm chủ cấu trúc rẽ nhánh `if / elif / else`, vòng lặp `for` với `range()`, vòng lặp `while`, `while-else` và lệnh `break`, `continue`.
+                    </p>
+
+                    <div class="milestone-checklist">
+                        <div class="ms-header-row">
+                            <span style="color:#fb923c;">🎯 CỘT MỐC BÀI 2</span>
+                            <span id="ms-count-2">0/3 Hoàn thành</span>
+                        </div>
+                        <div class="ms-mini-item" id="ms-item-2-0" onclick="openLessonModal(2, 0)">
+                            <div class="ms-check-circle">✓</div>
+                            <span>2.1. Cấu trúc rẽ nhánh if / elif / else</span>
+                        </div>
+                        <div class="ms-mini-item" id="ms-item-2-1" onclick="openLessonModal(2, 1)">
+                            <div class="ms-check-circle">✓</div>
+                            <span>2.2. Vòng lặp for & Hàm range()</span>
+                        </div>
+                        <div class="ms-mini-item" id="ms-item-2-2" onclick="openLessonModal(2, 2)">
+                            <div class="ms-check-circle">✓</div>
+                            <span>2.3. Vòng lặp while, break & continue</span>
+                        </div>
+                    </div>
+
+                    <div class="card-progress-wrap">
+                        <div class="card-progress-track">
+                            <div class="card-progress-fill" id="bar-lesson-2"></div>
+                        </div>
+                        <span class="card-progress-pct" id="pct-lesson-2">0%</span>
                     </div>
                 </div>
 
-                <div class="module-card {{if and .User (hasLesson .User.CompletedLessons 2)}}done{{end}}">
-                    <div>
-                        {{if and .User (hasLesson .User.CompletedLessons 2)}}<span class="done-pill">✓ Đã hoàn thành</span>{{end}}
-                        <div class="module-header"><h3 class="module-title">Bài 2: Luồng điều khiển</h3><span class="map-tag">MAP 2: Memory</span></div>
-                        <p class="module-desc">Rẽ nhánh điều kiện if/elif/else, vòng lặp for/while, break, continue và thử thách FizzBuzz / tổng số chẵn.</p>
-                    </div>
-                    <div class="card-actions">
-                        <a href="/lesson?id=2" class="btn-study">🐍 Học & Code</a>
-                        <a href="/arena/battle?map=2" class="btn-arena-map">🕹️ Đấu Map 2</a>
-                    </div>
-                </div>
-
-                <div class="module-card {{if and .User (hasLesson .User.CompletedLessons 3)}}done{{end}}">
-                    <div>
-                        {{if and .User (hasLesson .User.CompletedLessons 3)}}<span class="done-pill">✓ Đã hoàn thành</span>{{end}}
-                        <div class="module-header"><h3 class="module-title">Bài 3: Cấu trúc dữ liệu</h3><span class="map-tag">MAP 3: Gỡ Bom</span></div>
-                        <p class="module-desc">Bốn cấu trúc dữ liệu cốt lõi: List, Tuple, Dictionary và Set kèm bài tập đếm tần suất từ.</p>
-                    </div>
-                    <div class="card-actions">
-                        <a href="/lesson?id=3" class="btn-study">🐍 Học & Code</a>
-                        <a href="/arena/battle?map=3" class="btn-arena-map">💣 Đấu Map 3</a>
-                    </div>
+                <div class="lesson-actions">
+                    <button class="btn-read-lesson" onclick="openLessonModal(2, 0)">⚡ Chinh Phục Bài 2</button>
+                    <a href="/arena/battle?map=2" class="btn-fight-map">⚔️ Đấu Map 2</a>
                 </div>
             </div>
 
-            <!-- GIAI ĐOẠN 2 -->
-            <div class="level-badge badge-2">⚡ Giai đoạn 2: Trung cấp & Hướng đối tượng</div>
-            <div class="modules-grid">
-                <div class="module-card {{if and .User (hasLesson .User.CompletedLessons 4)}}done{{end}}">
-                    <div>
-                        {{if and .User (hasLesson .User.CompletedLessons 4)}}<span class="done-pill">✓ Đã hoàn thành</span>{{end}}
-                        <div class="module-header"><h3 class="module-title">Bài 4: Hàm & Tổ chức mã</h3><span class="map-tag">MAP 4: Code Lab</span></div>
-                        <p class="module-desc">Định nghĩa hàm, tham số mặc định, *args, **kwargs, Lambda và Closures.</p>
+            <div class="lesson-card card-theme-3">
+                <div>
+                    <div class="lesson-graphic-banner">
+                        <span class="xp-reward-pill">+300 EXP</span>
+                        <span class="map-tag-badge" style="color:#fb7185; border-color:rgba(251,113,133,0.5);">MAP 3: Data Core</span>
+                        <svg class="lesson-svg-icon" viewBox="0 0 90 90" fill="none">
+                            <circle class="spin-slow" cx="45" cy="45" r="38" stroke="#fb7185" stroke-width="1.8" stroke-dasharray="8 8"/>
+                            <circle cx="45" cy="46" r="24" fill="rgba(225,29,72,0.25)" stroke="#fb7185" stroke-width="2.5"/>
+                            <path d="M45 22 L54 12 M34 46 L56 46 M45 35 L45 57" stroke="#facc15" stroke-width="3" stroke-linecap="round"/>
+                        </svg>
                     </div>
-                    <div class="card-actions">
-                        <a href="/lesson?id=4" class="btn-study">🐍 Học & Code</a>
-                        <a href="/arena/battle?map=4" class="btn-arena-map">💻 Thực hành Map 4</a>
+
+                    <h3 class="lesson-title">Bài 3: Cấu trúc dữ liệu & Chuỗi</h3>
+                    <p class="lesson-desc">
+                        Chinh phục 4 cấu trúc dữ liệu cốt lõi (`List`, `Tuple`, `Set`, `Dictionary`) và bộ phương thức xử lý chuỗi ký tự nâng cao (`String`).
+                    </p>
+
+                    <div class="milestone-checklist">
+                        <div class="ms-header-row">
+                            <span style="color:#fda4af;">🎯 CỘT MỐC BÀI 3</span>
+                            <span id="ms-count-3">0/3 Hoàn thành</span>
+                        </div>
+                        <div class="ms-mini-item" id="ms-item-3-0" onclick="openLessonModal(3, 0)">
+                            <div class="ms-check-circle">✓</div>
+                            <span>3.1. Danh sách (List) & Bộ (Tuple)</span>
+                        </div>
+                        <div class="ms-mini-item" id="ms-item-3-1" onclick="openLessonModal(3, 1)">
+                            <div class="ms-check-circle">✓</div>
+                            <span>3.2. Tập hợp (Set) & Từ điển (Dict)</span>
+                        </div>
+                        <div class="ms-mini-item" id="ms-item-3-2" onclick="openLessonModal(3, 2)">
+                            <div class="ms-check-circle">✓</div>
+                            <span>3.3. Xử lý Chuỗi nâng cao (String)</span>
+                        </div>
+                    </div>
+
+                    <div class="card-progress-wrap">
+                        <div class="card-progress-track">
+                            <div class="card-progress-fill" id="bar-lesson-3"></div>
+                        </div>
+                        <span class="card-progress-pct" id="pct-lesson-3">0%</span>
                     </div>
                 </div>
 
-                <div class="module-card {{if and .User (hasLesson .User.CompletedLessons 5)}}done{{end}}">
-                    <div>
-                        {{if and .User (hasLesson .User.CompletedLessons 5)}}<span class="done-pill">✓ Đã hoàn thành</span>{{end}}
-                        <div class="module-header"><h3 class="module-title">Bài 5: Hướng đối tượng OOP</h3><span class="map-tag">MAP 5: Code Lab</span></div>
-                        <p class="module-desc">Class, Object, Kế thừa, Đa hình, Đóng gói và Magic Methods (__init__, __str__).</p>
-                    </div>
-                    <div class="card-actions">
-                        <a href="/lesson?id=5" class="btn-study">🐍 Học & Code</a>
-                        <a href="/arena/battle?map=5" class="btn-arena-map">💻 Thực hành Map 5</a>
-                    </div>
-                </div>
-
-                <div class="module-card {{if and .User (hasLesson .User.CompletedLessons 6)}}done{{end}}">
-                    <div>
-                        {{if and .User (hasLesson .User.CompletedLessons 6)}}<span class="done-pill">✓ Đã hoàn thành</span>{{end}}
-                        <div class="module-header"><h3 class="module-title">Bài 6: Xử lý Tệp & JSON</h3><span class="map-tag">MAP 6: Code Lab</span></div>
-                        <p class="module-desc">Đọc ghi tệp tin an toàn with open, parse dữ liệu JSON, CSV và Regex.</p>
-                    </div>
-                    <div class="card-actions">
-                        <a href="/lesson?id=6" class="btn-study">🐍 Học & Code</a>
-                        <a href="/arena/battle?map=6" class="btn-arena-map">💻 Thực hành Map 6</a>
-                    </div>
+                <div class="lesson-actions">
+                    <button class="btn-read-lesson" onclick="openLessonModal(3, 0)">⚡ Chinh Phục Bài 3</button>
+                    <a href="/arena/battle?map=3" class="btn-fight-map">⚔️ Đấu Map 3</a>
                 </div>
             </div>
+        </section>
+    </main>
 
-            <!-- GIAI ĐOẠN 3 -->
-            <div class="level-badge badge-3">🔥 Giai đoạn 3: Tính năng nâng cao</div>
-            <div class="modules-grid">
-                <div class="module-card {{if and .User (hasLesson .User.CompletedLessons 7)}}done{{end}}">
-                    <div>
-                        {{if and .User (hasLesson .User.CompletedLessons 7)}}<span class="done-pill">✓ Đã hoàn thành</span>{{end}}
-                        <div class="module-header"><h3 class="module-title">Bài 7: Pythonic & Generator</h3><span class="map-tag">MAP 7: Code Lab</span></div>
-                        <p class="module-desc">List comprehension, Generator yield, Decorator và các kỹ thuật viết code thanh lịch.</p>
-                    </div>
-                    <div class="card-actions">
-                        <a href="/lesson?id=7" class="btn-study">🐍 Học & Code</a>
-                        <a href="/arena/battle?map=7" class="btn-arena-map">💻 Thực hành Map 7</a>
-                    </div>
-                </div>
-
-                <div class="module-card {{if and .User (hasLesson .User.CompletedLessons 8)}}done{{end}}">
-                    <div>
-                        {{if and .User (hasLesson .User.CompletedLessons 8)}}<span class="done-pill">✓ Đã hoàn thành</span>{{end}}
-                        <div class="module-header"><h3 class="module-title">Bài 8: Bất đồng bộ Asyncio</h3><span class="map-tag">MAP 8: Code Lab</span></div>
-                        <p class="module-desc">Lập trình bất đồng bộ async/await, Event Loop, xử lý tác vụ song song không nghẽn I/O.</p>
-                    </div>
-                    <div class="card-actions">
-                        <a href="/lesson?id=8" class="btn-study">🐍 Học & Code</a>
-                        <a href="/arena/battle?map=8" class="btn-arena-map">💻 Thực hành Map 8</a>
-                    </div>
-                </div>
+    <!-- MODAL HỌC TẬP TƯƠNG TÁC -->
+    <div class="lesson-modal-overlay" id="lesson-modal">
+        <div class="lesson-modal-card">
+            <div class="modal-top-bar">
+                <div class="modal-lesson-title" id="m-title">Nội Dung Bài Học</div>
+                <button class="btn-close-modal" onclick="closeLessonModal()">✕</button>
             </div>
 
-            <!-- GIAI ĐOẠN 4 -->
-            <div class="level-badge badge-4">💎 Giai đoạn 4: Chuyên sâu & Thực chiến</div>
-            <div class="modules-grid">
-                <div class="module-card {{if and .User (hasLesson .User.CompletedLessons 9)}}done{{end}}">
-                    <div>
-                        {{if and .User (hasLesson .User.CompletedLessons 9)}}<span class="done-pill">✓ Đã hoàn thành</span>{{end}}
-                        <div class="module-header"><h3 class="module-title">Bài 9: Thuật toán & Big-O</h3><span class="map-tag">MAP 9: Code Lab</span></div>
-                        <p class="module-desc">Độ phức tạp Big-O, Two-Sum O(n) với Hash Map, tìm kiếm nhị phân và tối ưu bộ nhớ.</p>
-                    </div>
-                    <div class="card-actions">
-                        <a href="/lesson?id=9" class="btn-study">🐍 Học & Code</a>
-                        <a href="/arena/battle?map=9" class="btn-arena-map">💻 Thực hành Map 9</a>
-                    </div>
-                </div>
+            <div class="modal-split-layout">
+                <div class="modal-milestone-sidebar" id="m-sidebar-tabs"></div>
+                <div class="modal-body-content" id="m-body"></div>
+            </div>
 
-                <div class="module-card {{if and .User (hasLesson .User.CompletedLessons 10)}}done{{end}}">
-                    <div>
-                        {{if and .User (hasLesson .User.CompletedLessons 10)}}<span class="done-pill">✓ Đã hoàn thành</span>{{end}}
-                        <div class="module-header"><h3 class="module-title">Bài 10: Kiến Trúc & Kiểm Thử</h3><span class="map-tag">MAP 10: Master</span></div>
-                        <p class="module-desc">Kiểm thử tự động bằng assert/pytest, Type Hints chuẩn sản phẩm và xử lý ngoại lệ chuyên nghiệp.</p>
-                    </div>
-                    <div class="card-actions">
-                        <a href="/lesson?id=10" class="btn-study">🐍 Học & Code</a>
-                        <a href="/arena/battle?map=10" class="btn-arena-map">🏆 Thực hành Map 10</a>
-                    </div>
+            <div class="modal-bottom-bar">
+                <div style="font-size: 13px; color: #94a3b8;" id="m-footer-status">
+                    💡 Hoàn thành cả 3 cột mốc để nắm chắc kiến thức trước khi vào Map!
+                </div>
+                <div style="display:flex; gap:12px;">
+                    <button class="btn-read-lesson" style="background:#1e293b; border-color:#475569; color:#fff;" onclick="closeLessonModal()">Đóng Cửa Sổ</button>
+                    <a href="/arena/battle?map=1" class="btn-fight-map" id="m-fight-link">⚔️ Vào Thực Hành Map Ngay</a>
                 </div>
             </div>
-        </main>
+        </div>
     </div>
-</div>
+
+    <script>
+        const CURRICULUM_DB = {
+            1: {
+                title: "📘 BÀI 1: CÚ PHÁP, BIẾN, KIỂU DỮ LIỆU & TOÁN TỬ",
+                mapUrl: "/arena/battle?map=1",
+                mapBtn: "⚔️ Đấu Map 1 (Diệt Quái Cú Pháp)",
+                milestones: [
+                    {
+                        id: "m1_1",
+                        code: "CỘT MỐC 1.1",
+                        name: "Biến, Quy tắc đặt tên & Hằng số",
+                        content: `
+                            <div class="theory-section">
+                                <h4>1. Biến là gì? Khai báo & Thay đổi giá trị của biến</h4>
+                                <p>• <strong>Biến (Variable):</strong> Trong lập trình, biến là một vùng nhớ để lưu trữ dữ liệu.</p>
+                                <p>• <strong>Khai báo biến:</strong> Trong Python, biến sẽ được khởi tạo ngay khi gán giá trị đầu tiên.</p>
+                                <p>• <strong>Thay đổi giá trị:</strong> Có thể thay đổi giá trị của một biến bằng phép gán <code>=</code> khi chương trình thực thi, giá trị của biến có thể thay đổi nhiều lần.</p>
+                                <div class="code-block-sample">a = 10  # Biến 'a' được khởi tạo và gán giá trị 10
+a = 20  # Giá trị của 'a' đã thay đổi từ 10 thành 20</div>
+                            </div>
+                            <div class="theory-section">
+                                <h4>2. 6 Quy tắc đặt tên biến & Từ khóa trong Python 3</h4>
+                                <ul>
+                                    <li><strong>Quy tắc 1:</strong> Tên biến phải bắt đầu bằng một chữ cái hoặc ký tự gạch dưới (<code>_</code>).</li>
+                                    <li><strong>Quy tắc 2:</strong> Tên biến <strong>không được</strong> bắt đầu bằng số.</li>
+                                    <li><strong>Quy tắc 3:</strong> Tên biến chỉ có thể chứa chữ cái (<code>a-z</code>, <code>A-Z</code>), ký tự số (<code>0-9</code>) và dấu gạch dưới (<code>_</code>).</li>
+                                    <li><strong>Quy tắc 4:</strong> Tên biến nên có một tên có ý nghĩa.</li>
+                                    <li><strong>Quy tắc 5:</strong> Tên biến không được là <strong>từ khóa (keywords)</strong> dành riêng trong Python: <code>False</code>, <code>True</code>, <code>None</code>, <code>and</code>, <code>or</code>, <code>not</code>, <code>if</code>, <code>elif</code>, <code>else</code>, <code>for</code>, <code>while</code>, <code>break</code>, <code>continue</code>, <code>def</code>, <code>class</code>, <code>return</code>, <code>in</code>, <code>is</code>...</li>
+                                    <li><strong>Quy tắc 6:</strong> Tên biến nên được viết thường và dùng dấu gạch dưới để ngăn cách các từ.</li>
+                                </ul>
+                            </div>
+                            <div class="theory-section">
+                                <h4>3. Hằng số (Constants)</h4>
+                                <p>• Hằng số là biến có giá trị không thay đổi trong suốt quá trình chương trình thực thi. Tên hằng số nên được <strong>viết hoa toàn bộ</strong> và dùng dấu gạch dưới để ngăn cách các từ.</p>
+                                <div class="code-block-sample">PI = 3.14159
+MAX_SPEED = 120</div>
+                            </div>
+                        `,
+                        quiz: {
+                            q: "Theo quy tắc đặt tên biến trong Python, tên biến nào sau đây là HỢP LỆ?",
+                            options: ["1_player = 'Hero'", "max_speed_2026 = 120", "class = 'Python'", "user-name = 'Khoi'"],
+                            ans: 1
+                        }
+                    },
+                    {
+                        id: "m1_2",
+                        code: "CỘT MỐC 1.2",
+                        name: "Kiểu dữ liệu & Hàm input(), print()",
+                        content: `
+                            <div class="theory-section">
+                                <h4>1. Kiểu dữ liệu Chuỗi (String) & Nhập dữ liệu input()</h4>
+                                <p>• Chuỗi ký tự được đặt trong nháy đơn <code>''</code> hoặc nháy kép <code>""</code>. Chuỗi nhiều dòng đặt trong 3 dấu nháy <code>'''...'''</code>.</p>
+                                <div class="code-block-sample">name = "Python"
+user_name = input("Nhập tên của bạn: ")</div>
+                            </div>
+                            <div class="theory-section">
+                                <h4>2. Kiểu dữ liệu Số (int, float, complex) & Kiểu Bool</h4>
+                                <ul>
+                                    <li><strong>Số nguyên (<code>int</code>):</strong> Số không chứa phần thập phân. Ép kiểu: <code>age = int(input("Nhập tuổi: "))</code>.</li>
+                                    <li><strong>Số thực (<code>float</code>):</strong> Số có chứa phần thập phân. Ép kiểu: <code>weight = float(input("Nhập cân nặng: "))</code>.</li>
+                                    <li><strong>Số phức (<code>complex</code>):</strong> Có dạng <code>z = a + bj</code> (VD: <code>z = 2 + 3j</code>).</li>
+                                    <li><strong>Kiểu Logic (<code>bool</code>):</strong> Lưu trữ 2 giá trị <code>True</code> và <code>False</code>.</li>
+                                </ul>
+                            </div>
+                            <div class="theory-section">
+                                <h4>3. Hàm xuất dữ liệu print()</h4>
+                                <p><strong>Cú pháp:</strong> <code>print(object(s), sep=separator, end=end, file=file, flush=flush)</code></p>
+                                <div class="code-block-sample">print("Hello", "World", sep="-", end="!\\n")
+# Kết quả in ra: Hello-World!</div>
+                            </div>
+                        `,
+                        quiz: {
+                            q: "Lệnh print('Python', '2026', sep='*') sẽ in ra kết quả nào?",
+                            options: ["Python 2026*", "Python*2026", "Python-2026", "Lỗi cú pháp"],
+                            ans: 1
+                        }
+                    },
+                    {
+                        id: "m1_3",
+                        code: "CỘT MỐC 1.3",
+                        name: "Hệ thống 7 loại Toán tử Python",
+                        content: `
+                            <div class="theory-section">
+                                <h4>1. Toán tử Số học, So sánh & Toán tử Gán</h4>
+                                <ul>
+                                    <li><strong>1. Toán tử số học:</strong> <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>//</code> (Chia lấy phần nguyên), <code>%</code> (Chia lấy phần dư), <code>**</code> (Lũy thừa).</li>
+                                    <li><strong>2. Toán tử so sánh:</strong> <code>==</code>, <code>!=</code>, <code>&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&lt;=</code>.</li>
+                                    <li><strong>3. Toán tử gán:</strong> <code>=</code>, <code>+=</code>, <code>-=</code>, <code>*=</code>, <code>/=</code>.</li>
+                                </ul>
+                                <div class="code-block-sample">print(5 // 2)  # Kết quả: 2
+print(5 % 2)   # Kết quả: 1
+print(2 ** 3)  # Kết quả: 8</div>
+                            </div>
+                            <div class="theory-section">
+                                <h4>2. Toán tử Logic, Định danh, Thành viên & Bitwise</h4>
+                                <ul>
+                                    <li><strong>4. Toán tử logic:</strong> <code>and</code>, <code>or</code>, <code>not</code>.</li>
+                                    <li><strong>5. Toán tử định danh:</strong> <code>is</code>, <code>is not</code>.</li>
+                                    <li><strong>6. Toán tử thành viên:</strong> <code>in</code>, <code>not in</code>.</li>
+                                    <li><strong>7. Toán tử bitwise:</strong> <code>&amp;</code>, <code>|</code>, <code>^</code>, <code>~</code>, <code>&lt;&lt;</code>, <code>&gt;&gt;</code>.</li>
+                                </ul>
+                            </div>
+                        `,
+                        quiz: {
+                            q: "Kết quả của phép toán 5 // 2 và 5 % 2 trong Python lần lượt là gì?",
+                            options: ["2.5 và 1", "2 và 1", "2 và 0", "3 và 1"],
+                            ans: 1
+                        }
+                    }
+                ]
+            },
+            2: {
+                title: "📙 BÀI 2: LUỒNG ĐIỀU KHIỂN – RẼ NHÁNH & VÒNG LẶP",
+                mapUrl: "/arena/battle?map=2",
+                mapBtn: "⚔️ Đấu Map 2 (Memory Match)",
+                milestones: [
+                    {
+                        id: "m2_1",
+                        code: "CỘT MỐC 2.1",
+                        name: "Cấu trúc rẽ nhánh if / elif / else",
+                        content: `
+                            <div class="theory-section">
+                                <h4>1. Cấu trúc if, if...else và if...elif...else</h4>
+                                <div class="code-block-sample">diem = 7.5
+if diem >= 8:
+    print("Giỏi")
+elif diem >= 6.5:
+    print("Khá")
+else:
+    print("Trung bình")</div>
+                            </div>
+                        `,
+                        quiz: {
+                            q: "Với diem = 7.5 trong đoạn code trên, màn hình sẽ in ra kết quả gì?",
+                            options: ["Giỏi", "Khá", "Trung bình", "Không in gì cả"],
+                            ans: 1
+                        }
+                    },
+                    {
+                        id: "m2_2",
+                        code: "CỘT MỐC 2.2",
+                        name: "Vòng lặp for & Hàm range()",
+                        content: `
+                            <div class="theory-section">
+                                <h4>1. Vòng lặp for & Hàm range(start, stop, step)</h4>
+                                <p>• Tạo ra chuỗi số nguyên bắt đầu từ <code>start</code>, tăng theo <code>step</code> và dừng trước <code>stop</code>.</p>
+                                <div class="code-block-sample">for i in range(1, 5, 1):
+    print(i)
+# In ra: 1, 2, 3, 4</div>
+                            </div>
+                        `,
+                        quiz: {
+                            q: "Vòng lặp for i in range(1, 5, 1): sẽ lặp qua những giá trị nào của i?",
+                            options: ["1, 2, 3, 4, 5", "1, 2, 3, 4", "0, 1, 2, 3, 4", "1, 3, 5"],
+                            ans: 1
+                        }
+                    },
+                    {
+                        id: "m2_3",
+                        code: "CỘT MỐC 2.3",
+                        name: "Vòng lặp while, break & continue",
+                        content: `
+                            <div class="theory-section">
+                                <h4>1. Vòng lặp while, while-else & Lệnh break, continue</h4>
+                                <ul>
+                                    <li><strong><code>break</code>:</strong> Thoát hẳn khỏi vòng lặp hiện tại.</li>
+                                    <li><strong><code>continue</code>:</strong> Bỏ qua lượt lặp hiện tại, chuyển sang lần lặp tiếp theo.</li>
+                                </ul>
+                                <div class="code-block-sample">for i in range(5):
+    if i == 3:
+        break
+    if i == 1:
+        continue
+    print(i)
+# Kết quả: 0, 2</div>
+                            </div>
+                        `,
+                        quiz: {
+                            q: "Trong vòng lặp, câu lệnh nào dùng để BỎ QUA lượt lặp hiện tại và chuyển sang lượt kế tiếp?",
+                            options: ["break", "continue", "pass", "return"],
+                            ans: 1
+                        }
+                    }
+                ]
+            },
+            3: {
+                title: "📕 BÀI 3: CẤU TRÚC DỮ LIỆU (LIST, TUPLE, SET, DICT) & CHUỖI",
+                mapUrl: "/arena/battle?map=3",
+                mapBtn: "⚔️ Đấu Map 3 (Gỡ Bom Data Core)",
+                milestones: [
+                    {
+                        id: "m3_1",
+                        code: "CỘT MỐC 3.1",
+                        name: "Danh sách (List) & Bộ bất biến (Tuple)",
+                        content: `
+                            <div class="theory-section">
+                                <h4>1. Kiểu dữ liệu List [] & Tuple ()</h4>
+                                <p>• <strong>List:</strong> Có thể thay đổi, thêm bằng <code>append()</code>, <code>insert()</code>, xóa bằng <code>remove()</code>, <code>pop()</code>.</p>
+                                <p>• <strong>Tuple:</strong> Đặt trong ngoặc đơn <code>()</code>, <strong>bất biến (immutable)</strong> — không thể thay đổi sau khi tạo.</p>
+                            </div>
+                        `,
+                        quiz: {
+                            q: "Điểm khác biệt quan trọng nhất của Tuple so với List là gì?",
+                            options: ["Tuple dùng ngoặc vuông []", "Tuple là bất biến (Immutable), không thể sửa đổi sau khi tạo", "Tuple không thể chứa số nguyên", "Tuple không dùng được hàm len()"],
+                            ans: 1
+                        }
+                    },
+                    {
+                        id: "m3_2",
+                        code: "CỘT MỐC 3.2",
+                        name: "Tập hợp (Set) & Từ điển (Dictionary)",
+                        content: `
+                            <div class="theory-section">
+                                <h4>1. Kiểu dữ liệu Set & Dictionary</h4>
+                                <p>• <strong>Set:</strong> Không trùng lặp. Thêm bằng <code>add()</code>, xóa an toàn không lỗi bằng <code>discard()</code>.</p>
+                                <p>• <strong>Dictionary:</strong> Lưu trữ cặp <code>key:value</code>. Duyệt bằng <code>items()</code>, lấy khóa bằng <code>keys()</code>, xóa sạch bằng <code>clear()</code>.</p>
+                            </div>
+                        `,
+                        quiz: {
+                            q: "Khi xóa một phần tử không tồn tại trong Set, phương thức nào sau đây KHÔNG gây ra lỗi?",
+                            options: ["remove()", "discard()", "delete()", "popitem()"],
+                            ans: 1
+                        }
+                    },
+                    {
+                        id: "m3_3",
+                        code: "CỘT MỐC 3.3",
+                        name: "Xử lý Chuỗi nâng cao (String UTF-8)",
+                        content: `
+                            <div class="theory-section">
+                                <h4>1. Các phương thức xử lý Chuỗi</h4>
+                                <div class="code-block-sample">text = " Hello Python "
+print(text.upper())  # " HELLO PYTHON "
+print(text.strip())  # "Hello Python"
+print(text.split())  # ['Hello', 'Python']</div>
+                            </div>
+                        `,
+                        quiz: {
+                            q: "Phương thức nào dùng để xóa khoảng trắng thừa ở cả 2 đầu của một chuỗi trong Python?",
+                            options: ["text.split()", "text.strip()", "text.clean()", "text.find()"],
+                            ans: 1
+                        }
+                    }
+                ]
+            }
+        };
+
+        let activeLessonId = 1;
+        let activeMilestoneIdx = 0;
+
+        function getCompletedMap() {
+            return JSON.parse(localStorage.getItem("colosseum_milestones_done") || "{}");
+        }
+
+        function saveMilestoneDone(msId, msTitle) {
+            const doneMap = getCompletedMap();
+            doneMap[msId] = true;
+            localStorage.setItem("colosseum_milestones_done", JSON.stringify(doneMap));
+            fetch('/api/progress/milestone', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ milestoneId: msId })
+            }).catch(() => {});
+            updateAllProgressUI();
+        }
+
+        function updateAllProgressUI() {
+            const doneMap = getCompletedMap();
+            const historyMap = JSON.parse(localStorage.getItem("colosseum_unique_history") || "{}");
+            let totalDone = 0;
+
+            [1, 2, 3].forEach(lessonId => {
+                const msList = CURRICULUM_DB[lessonId].milestones;
+                let lessonDone = 0;
+
+                msList.forEach((m, idx) => {
+                    const rowEl = document.getElementById(`ms-item-${lessonId}-${idx}`);
+                    if (doneMap[m.id]) {
+                        lessonDone++;
+                        totalDone++;
+                        if (rowEl) rowEl.classList.add("done");
+                    } else {
+                        if (rowEl) rowEl.classList.remove("done");
+                    }
+                });
+
+                const pct = Math.round((lessonDone / msList.length) * 100);
+                document.getElementById(`ms-count-${lessonId}`).innerText = `${lessonDone}/3 Hoàn thành`;
+                document.getElementById(`bar-lesson-${lessonId}`).style.width = pct + "%";
+                document.getElementById(`pct-lesson-${lessonId}`).innerText = pct + "%";
+            });
+
+            const globalPct = Math.round((totalDone / 9) * 100);
+            const totalExp = totalDone * 100;
+            let rankName = "TÂN BINH PYTHON";
+            if (totalDone >= 9) rankName = "BẬC THẦY CĂN BẢN PYTHON 🏆";
+            else if (totalDone >= 6) rankName = "CHIẾN BINH CYBER ⚡";
+            else if (totalDone >= 3) rankName = "HỌC GIẢ THUẬT TOÁN 📘";
+
+            document.getElementById("global-rank-txt").innerText = `🎖️ CẤP BẬC: ${rankName} (${totalExp} EXP)`;
+            document.getElementById("global-ms-txt").innerText = `Đã hoàn thành: ${totalDone} / 9 Cột mốc (${globalPct}%)`;
+            document.getElementById("global-bar-fill").style.width = globalPct + "%";
+
+            document.getElementById("sb-exp-pill").innerText = `${totalExp} EXP`;
+            document.getElementById("sb-exp-bar").style.width = `${Math.max(12, globalPct)}%`;
+            document.getElementById("sb-ms-done").innerText = `${totalDone} / 9`;
+            document.getElementById("sb-history-done").innerText = `${Object.keys(historyMap).length} Câu`;
+            if (totalDone >= 9) {
+                document.getElementById("sb-rank-title").innerText = "🏆 BẬC THẦY PYTHON";
+            } else if (totalDone >= 3) {
+                document.getElementById("sb-rank-title").innerText = "🐂 CHIẾN BINH CYBER";
+            }
+        }
+
+        function openLessonModal(lessonId, msIdx = 0) {
+            activeLessonId = lessonId;
+            activeMilestoneIdx = msIdx;
+
+            const lesson = CURRICULUM_DB[lessonId];
+            document.getElementById("m-title").innerText = lesson.title;
+            const link = document.getElementById("m-fight-link");
+            link.href = lesson.mapUrl;
+            link.innerText = lesson.mapBtn;
+
+            renderModalTabs();
+            renderModalContent();
+            document.getElementById("lesson-modal").style.display = "flex";
+        }
+
+        function renderModalTabs() {
+            const lesson = CURRICULUM_DB[activeLessonId];
+            const doneMap = getCompletedMap();
+            const sidebar = document.getElementById("m-sidebar-tabs");
+            sidebar.innerHTML = "";
+
+            lesson.milestones.forEach((m, idx) => {
+                const isDone = !!doneMap[m.id];
+                const btn = document.createElement("button");
+                btn.className = `ms-tab-btn ${idx === activeMilestoneIdx ? 'active' : ''}`;
+                btn.onclick = () => {
+                    activeMilestoneIdx = idx;
+                    renderModalTabs();
+                    renderModalContent();
+                };
+                btn.innerHTML = `
+                    <div class="ms-tab-top">
+                        <span>${m.code}</span>
+                        <span class="ms-tab-status ${isDone ? 'completed' : ''}">
+                            ${isDone ? '✓ ĐÃ HOÀN THÀNH' : '+100 EXP'}
+                        </span>
+                    </div>
+                    <div class="ms-tab-title">${m.name}</div>
+                `;
+                sidebar.appendChild(btn);
+            });
+        }
+
+        function renderModalContent() {
+            const lesson = CURRICULUM_DB[activeLessonId];
+            const m = lesson.milestones[activeMilestoneIdx];
+            const doneMap = getCompletedMap();
+            const isDone = !!doneMap[m.id];
+
+            const body = document.getElementById("m-body");
+            body.innerHTML = `
+                ${m.content}
+                <div class="checkpoint-quiz-box">
+                    <div class="cp-title">
+                        <span>🎯</span> THỬ THÁCH MỞ KHÓA ${m.code} (+100 EXP)
+                    </div>
+                    <div class="cp-question">❓ ${m.quiz.q}</div>
+                    <div class="cp-options" id="cp-options-box"></div>
+                    <div id="cp-feedback-msg" style="font-size:13px; font-weight:700;"></div>
+                    <button class="btn-complete-milestone" onclick="completeCurrentMilestone()">
+                        ${isDone ? '✅ Đã Hoàn Thành Cột Mốc Này (Bấm để sang cột mốc tiếp theo →)' : '⚡ Đánh Dấu Hoàn Thành Cột Mốc (+100 EXP)'}
+                    </button>
+                </div>
+            `;
+
+            const optBox = document.getElementById("cp-options-box");
+            m.quiz.options.forEach((optText, i) => {
+                const b = document.createElement("button");
+                b.className = "cp-opt-btn";
+                b.innerText = `${String.fromCharCode(65 + i)}. ${optText}`;
+                b.onclick = () => checkMilestoneQuiz(i, m.quiz.ans, b);
+                optBox.appendChild(b);
+            });
+            body.scrollTop = 0;
+        }
+
+        function checkMilestoneQuiz(chosenIdx, correctIdx, btnEl) {
+            const m = CURRICULUM_DB[activeLessonId].milestones[activeMilestoneIdx];
+            const msgEl = document.getElementById("cp-feedback-msg");
+            document.querySelectorAll(".cp-opt-btn").forEach(b => b.classList.remove("correct", "wrong"));
+
+            if (chosenIdx === correctIdx) {
+                btnEl.classList.add("correct");
+                msgEl.style.color = "#4ade80";
+                msgEl.innerText = "🎉 Chính xác! Hệ thống đã ghi nhận bạn hoàn thành cột mốc này (+100 EXP)!";
+                saveMilestoneDone(m.id, `${m.code}: ${m.name}`);
+                renderModalTabs();
+            } else {
+                btnEl.classList.add("wrong");
+                msgEl.style.color = "#fb7185";
+                msgEl.innerText = "❌ Chưa chính xác, hãy đọc lại lý thuyết phía trên và chọn lại nhé!";
+            }
+        }
+
+        function completeCurrentMilestone() {
+            const lesson = CURRICULUM_DB[activeLessonId];
+            const m = lesson.milestones[activeMilestoneIdx];
+            saveMilestoneDone(m.id, `${m.code}: ${m.name}`);
+
+            if (activeMilestoneIdx < lesson.milestones.length - 1) {
+                activeMilestoneIdx++;
+                renderModalTabs();
+                renderModalContent();
+            } else {
+                renderModalTabs();
+                renderModalContent();
+            }
+        }
+
+        function closeLessonModal() {
+            document.getElementById("lesson-modal").style.display = "none";
+        }
+
+        window.onclick = function(e) {
+            const modal = document.getElementById("lesson-modal");
+            if (e.target === modal) closeLessonModal();
+        };
+
+        function logoutAccount(e) {
+            if (e) e.preventDefault();
+            window.location.href = "/logout";
+        }
+
+        function openPySandbox() {
+            document.getElementById("py-sandbox-modal").style.display = "flex";
+        }
+        function closePySandbox() {
+            document.getElementById("py-sandbox-modal").style.display = "none";
+        }
+        async function runSandboxPython() {
+            const code = document.getElementById("sb-py-editor").value;
+            const out = document.getElementById("sb-py-out");
+            const st = document.getElementById("sb-py-status");
+            out.style.color = "#86efac";
+            out.innerText = "⏳ Đang thực thi Python 3.12 WebAssembly...";
+            try {
+                const res = await PyArenaRunner.runPythonCode(code, m => st.innerText = m);
+                if (res.ok) out.innerText = (res.stdout || "(Không có output print)") + `\n--- Hoàn thành trong ${res.ms}ms ---`;
+                else { out.style.color = "#fda4af"; out.innerText = (res.stdout ? res.stdout + "\n" : "") + res.stderr; }
+            } catch (err) {
+                out.style.color = "#fda4af";
+                out.innerText = "❌ " + err.message;
+            }
+        }
+
+        updateAllProgressUI();
+    </script>
+
+    <!-- PYODIDE PYTHON SANDBOX MODAL (CODEQUEST 4.0 HUD) -->
+    <div id="py-sandbox-modal" style="position:fixed; inset:0; background:rgba(2,6,20,0.88); backdrop-filter:blur(8px); display:none; align-items:center; justify-content:center; z-index:400; padding:18px;" onclick="if(event.target===this)closePySandbox()">
+        <div style="background:#070e20; border:2px solid #00f2fe; border-radius:20px; padding:22px 24px; width:100%; max-width:780px; display:flex; flex-direction:column; gap:12px; box-shadow:0 20px 60px rgba(0,242,254,0.2);">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div>
+                    <div style="font-family:'Orbitron',sans-serif; font-size:16px; font-weight:900; color:#00f2fe;">🐍 CODEQUEST PYTHON SANDBOX (PYODIDE)</div>
+                    <div id="sb-py-status" style="font-family:'Fira Code',monospace; font-size:11.5px; color:#fb923c; margin-top:3px;">⚡ Chạy trực tiếp Python 3.12 ngay trên trình duyệt</div>
+                </div>
+                <button onclick="closePySandbox()" style="background:rgba(244,63,94,0.18); border:1px solid #f43f5e; color:#fda4af; padding:6px 12px; border-radius:8px; cursor:pointer; font-weight:800;">✕ Đóng</button>
+            </div>
+            <textarea id="sb-py-editor" spellcheck="false" style="width:100%; min-height:210px; background:#030611; border:1.5px solid rgba(0,242,254,0.35); border-radius:12px; padding:14px; color:#e2e8f0; font-family:'Fira Code',monospace; font-size:13.5px; line-height:1.6; outline:none; resize:vertical;"># Thử chạy code Python 4.0 trực tiếp tại đây!
+for i in range(1, 6):
+    print(f"⚡ CodeQuest Level {i} -> {i ** 2}")
+</textarea>
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                <button onclick="runSandboxPython()" style="background:linear-gradient(135deg,#00d2ff,#ff6b00); color:#fff; border:none; padding:10px 22px; border-radius:10px; font-family:'Orbitron',sans-serif; font-size:13px; font-weight:800; cursor:pointer;">▶ CHẠY PYTHON (Ctrl+Enter)</button>
+                <a href="/lesson?id=1" style="color:#00f2fe; font-size:13px; font-weight:700; text-decoration:none; margin-left:auto;">Mở 10 Bài Code Chấm Test Tự Động →</a>
+            </div>
+            <pre id="sb-py-out" style="background:#02050c; border:1px solid rgba(0,242,254,0.25); border-radius:10px; padding:12px; font-family:'Fira Code',monospace; font-size:12.5px; color:#86efac; min-height:76px; max-height:200px; overflow:auto; white-space:pre-wrap;"># Output sẽ hiển thị tại đây...</pre>
+        </div>
+    </div>
+    <script src="/static/pyodide_runner.js"></script>
+    <script>PyArenaRunner.enhanceEditorTextarea(document.getElementById('sb-py-editor'), runSandboxPython);</script>
 </body>
 </html>

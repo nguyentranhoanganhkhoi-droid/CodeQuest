@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -18,24 +19,42 @@ import (
 )
 
 type User struct {
-	Username         string          `json:"username"`
-	Password         string          `json:"password"`
-	IsAdmin          bool            `json:"isAdmin"`
-	Score            int             `json:"score"` // Elo rating (starts at 1000)
-	Wins             int             `json:"wins"`
-	Losses           int             `json:"losses"`
-	MatchesPlayed    int             `json:"matchesPlayed"`
-	TotalPoints      int             `json:"totalPoints"`
-	CompletedLessons map[int]bool    `json:"completedLessons"`
-	CompletedMaps    map[int]int     `json:"completedMaps"` // mapID -> best score
-	SolvedChallenges map[string]bool `json:"solvedChallenges"`
-	CreatedAt        string          `json:"createdAt"`
-	LastLoginAt      string          `json:"lastLoginAt"`
+	Username            string          `json:"username"`
+	Password            string          `json:"password"`
+	IsAdmin             bool            `json:"isAdmin"`
+	Score               int             `json:"score"` // Elo rating (default 1000)
+	EXP                 int             `json:"exp"`   // Milestone EXP (0..900+)
+	Wins                int             `json:"wins"`
+	Losses              int             `json:"losses"`
+	MatchesPlayed       int             `json:"matchesPlayed"`
+	TotalPoints         int             `json:"totalPoints"`
+	CompletedMilestones map[string]bool `json:"completedMilestones"` // e.g. "1.1", "2.3"
+	CompletedMaps       map[int]int     `json:"completedMaps"`       // mapID -> best score
+	SolvedChallenges    map[string]bool `json:"solvedChallenges"`
+	CreatedAt           string          `json:"createdAt"`
+	LastLoginAt         string          `json:"lastLoginAt"`
 }
 
 type Session struct {
 	Username  string    `json:"username"`
 	ExpiresAt time.Time `json:"expiresAt"`
+}
+
+type ActivityLog struct {
+	Time   string `json:"time"`
+	Action string `json:"action"`
+	Status string `json:"status"`
+}
+
+type PlayerActivity struct {
+	Username      string        `json:"username"`
+	IsOnline      bool          `json:"isOnline"`
+	CurrentAction string        `json:"currentAction"`
+	LastActive    string        `json:"lastActive"`
+	LastExitTime  string        `json:"lastExitTime"`
+	Status        string        `json:"status"`
+	TotalScore    int           `json:"totalScore"`
+	History       []ActivityLog `json:"history"`
 }
 
 type QuestionItem struct {
@@ -50,6 +69,7 @@ type QuestionItem struct {
 
 type MatchPlayerResult struct {
 	Username string `json:"username"`
+	Team     string `json:"team"`
 	Score    int    `json:"score"`
 	EloDelta int    `json:"eloDelta"`
 	NewElo   int    `json:"newElo"`
@@ -57,11 +77,12 @@ type MatchPlayerResult struct {
 
 type MatchRecord struct {
 	ID         int                 `json:"id"`
-	RoomCode   string              `json:"roomCode"`
+	RoomID     string              `json:"roomId"`
 	Mode       string              `json:"mode"`
-	Topic      string              `json:"topic"`
-	TotalRound int                 `json:"totalRounds"`
-	Winner     string              `json:"winner"`
+	BlueScore  int                 `json:"blueScore"`
+	RedScore   int                 `json:"redScore"`
+	WinnerTeam string              `json:"winnerTeam"`
+	MVP        string              `json:"mvp"`
 	Players    []MatchPlayerResult `json:"players"`
 	PlayedAt   string              `json:"playedAt"`
 }
@@ -82,6 +103,7 @@ type PracticeRecord struct {
 type DBData struct {
 	Users           map[string]*User                     `json:"users"`
 	Sessions        map[string]*Session                  `json:"sessions"`
+	Activities      map[string]*PlayerActivity           `json:"activities"`
 	Questions       []QuestionItem                       `json:"questions"`
 	NextQuestionID  int                                  `json:"nextQuestionId"`
 	Matches         []MatchRecord                        `json:"matches"`
@@ -106,6 +128,7 @@ func InitStore(filePath string) error {
 		data: DBData{
 			Users:           make(map[string]*User),
 			Sessions:        make(map[string]*Session),
+			Activities:      make(map[string]*PlayerActivity),
 			Questions:       []QuestionItem{},
 			NextQuestionID:  1,
 			Matches:         []MatchRecord{},
@@ -124,12 +147,14 @@ func InitStore(filePath string) error {
 		}
 	}
 
-	// Ensure maps are initialized
 	if s.data.Users == nil {
 		s.data.Users = make(map[string]*User)
 	}
 	if s.data.Sessions == nil {
 		s.data.Sessions = make(map[string]*Session)
+	}
+	if s.data.Activities == nil {
+		s.data.Activities = make(map[string]*PlayerActivity)
 	}
 	if s.data.PracticeHistory == nil {
 		s.data.PracticeHistory = make(map[string]map[string]PracticeRecord)
@@ -139,24 +164,26 @@ func InitStore(filePath string) error {
 		ensureUserMaps(u)
 	}
 
-	// Seed default accounts if missing
 	changed := false
 	if _, ok := s.data.Users["chienbinh"]; !ok {
 		hashedUser, _ := bcrypt.GenerateFromPassword([]byte("123456"), bcrypt.DefaultCost)
-		s.data.Users["chienbinh"] = newUser("chienbinh", string(hashedUser), false)
-		s.data.Users["chienbinh"].Score = 1080
-		s.data.Users["chienbinh"].Wins = 3
-		s.data.Users["chienbinh"].MatchesPlayed = 5
+		u := newUser("chienbinh", string(hashedUser), false)
+		u.Score = 1080
+		u.EXP = 300
+		u.Wins = 3
+		u.MatchesPlayed = 5
+		s.data.Users["chienbinh"] = u
 		changed = true
 	}
 	if _, ok := s.data.Users["admin"]; !ok {
 		hashedAdmin, _ := bcrypt.GenerateFromPassword([]byte("admin@2026"), bcrypt.DefaultCost)
-		s.data.Users["admin"] = newUser("admin", string(hashedAdmin), true)
-		s.data.Users["admin"].Score = 1250
+		u := newUser("admin", string(hashedAdmin), true)
+		u.Score = 1250
+		u.EXP = 900
+		s.data.Users["admin"] = u
 		changed = true
 	}
 
-	// Seed default 30-question Python bank if empty
 	if len(s.data.Questions) == 0 {
 		s.data.Questions = defaultQuestionBank()
 		s.data.NextQuestionID = len(s.data.Questions) + 1
@@ -177,7 +204,6 @@ func InitStore(filePath string) error {
 		changed = true
 	}
 
-	// Cleanup expired sessions on startup
 	now := time.Now()
 	for tok, sess := range s.data.Sessions {
 		if now.After(sess.ExpiresAt) {
@@ -204,21 +230,22 @@ func fileExists(path string) bool {
 func newUser(username, passwordHash string, isAdmin bool) *User {
 	now := time.Now().Format("15:04 02/01/2006")
 	return &User{
-		Username:         username,
-		Password:         passwordHash,
-		IsAdmin:          isAdmin,
-		Score:            1000,
-		CompletedLessons: make(map[int]bool),
-		CompletedMaps:    make(map[int]int),
-		SolvedChallenges: make(map[string]bool),
-		CreatedAt:        now,
-		LastLoginAt:      now,
+		Username:            username,
+		Password:            passwordHash,
+		IsAdmin:             isAdmin,
+		Score:               1000,
+		EXP:                 0,
+		CompletedMilestones: make(map[string]bool),
+		CompletedMaps:       make(map[int]int),
+		SolvedChallenges:    make(map[string]bool),
+		CreatedAt:           now,
+		LastLoginAt:         now,
 	}
 }
 
 func ensureUserMaps(u *User) {
-	if u.CompletedLessons == nil {
-		u.CompletedLessons = make(map[int]bool)
+	if u.CompletedMilestones == nil {
+		u.CompletedMilestones = make(map[string]bool)
 	}
 	if u.CompletedMaps == nil {
 		u.CompletedMaps = make(map[int]int)
@@ -233,9 +260,9 @@ func ensureUserMaps(u *User) {
 
 func cloneUser(u *User) User {
 	cp := *u
-	cp.CompletedLessons = make(map[int]bool, len(u.CompletedLessons))
-	for k, v := range u.CompletedLessons {
-		cp.CompletedLessons[k] = v
+	cp.CompletedMilestones = make(map[string]bool, len(u.CompletedMilestones))
+	for k, v := range u.CompletedMilestones {
+		cp.CompletedMilestones[k] = v
 	}
 	cp.CompletedMaps = make(map[int]int, len(u.CompletedMaps))
 	for k, v := range u.CompletedMaps {
@@ -248,21 +275,20 @@ func cloneUser(u *User) User {
 	return cp
 }
 
-// saveLocked writes DB atomically via temp file + rename.
 func (s *Store) saveLocked() error {
 	raw, err := json.MarshalIndent(s.data, "", "  ")
 	if err != nil {
 		return err
 	}
-	tmpPath := s.filePath + ".tmp"
-	if err := os.WriteFile(tmpPath, raw, 0644); err != nil {
+	tmp := s.filePath + ".tmp"
+	if err := os.WriteFile(tmp, raw, 0644); err != nil {
 		return err
 	}
-	return os.Rename(tmpPath, s.filePath)
+	return os.Rename(tmp, s.filePath)
 }
 
-func generateSecureToken(numBytes int) string {
-	b := make([]byte, numBytes)
+func generateSecureToken(n int) string {
+	b := make([]byte, n)
 	_, _ = rand.Read(b)
 	return hex.EncodeToString(b)
 }
@@ -287,17 +313,17 @@ func ValidatePasswordStrength(pw string) string {
 		}
 	}
 	if !hasLower || !hasUpper || !hasDigit || !hasSpecial {
-		return "Mật khẩu cần gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt."
+		return "Mật khẩu cần gồm chữ hoa, chữ thường, số và ký tự đặc biệt (!@#$...)."
 	}
 	return ""
 }
 
-func (s *Store) RegisterUser(username, password, confirmPassword string) error {
+func (s *Store) RegisterUser(username, password, confirm string) error {
 	username = strings.TrimSpace(username)
 	if !usernameRegex.MatchString(username) {
-		return errors.New("Tên tài khoản phải từ 3-24 ký tự, chỉ gồm chữ cái, số và dấu gạch dưới (_).")
+		return errors.New("Tên tài khoản phải từ 3–24 ký tự (chỉ gồm chữ cái, số và dấu gạch dưới _).")
 	}
-	if password != confirmPassword {
+	if password != confirm {
 		return errors.New("Mật khẩu xác nhận không khớp.")
 	}
 	if msg := ValidatePasswordStrength(password); msg != "" {
@@ -332,10 +358,10 @@ func (s *Store) Authenticate(username, password string) (User, error) {
 
 	u, ok := s.data.Users[username]
 	if !ok {
-		return User{}, errors.New("Sai tên đăng nhập hoặc mật khẩu.")
+		return User{}, errors.New("Sai tài khoản hoặc mật khẩu.")
 	}
 	if err := bcrypt.CompareHashAndPassword([]byte(u.Password), []byte(password)); err != nil {
-		return User{}, errors.New("Sai tên đăng nhập hoặc mật khẩu.")
+		return User{}, errors.New("Sai tài khoản hoặc mật khẩu.")
 	}
 	u.LastLoginAt = time.Now().Format("15:04 02/01/2006")
 	_ = s.saveLocked()
@@ -358,7 +384,7 @@ func (s *Store) ChangePassword(username, oldPw, newPw, confirmPw string) error {
 		return errors.New("Không tìm thấy tài khoản.")
 	}
 	if err := bcrypt.CompareHashAndPassword([]byte(u.Password), []byte(oldPw)); err != nil {
-		return errors.New("Mật khẩu hiện tại không chính xác.")
+		return errors.New("Mật khẩu hiện tại không đúng.")
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(newPw), bcrypt.DefaultCost)
 	if err != nil {
@@ -376,7 +402,6 @@ func (s *Store) CreateSession(username string) (string, time.Time) {
 	s.data.Sessions[token] = &Session{Username: username, ExpiresAt: exp}
 	_ = s.saveLocked()
 	s.mu.Unlock()
-
 	return token, exp
 }
 
@@ -440,39 +465,141 @@ func (s *Store) GetLeaderboard() []User {
 		if list[i].Score != list[j].Score {
 			return list[i].Score > list[j].Score
 		}
-		if list[i].Wins != list[j].Wins {
-			return list[i].Wins > list[j].Wins
+		if list[i].EXP != list[j].EXP {
+			return list[i].EXP > list[j].EXP
 		}
 		return list[i].Username < list[j].Username
 	})
 	return list
 }
 
-// ==================== PROGRESS & MATCH HISTORY ====================
+// ==================== PLAYER ACTIVITY TRACKING (CODEQUEST 4.0) ====================
 
-func (s *Store) CompleteLesson(username string, lessonID int) (int, bool) {
-	if username == "" || lessonID < 1 || lessonID > 10 {
-		return 0, false
+func (s *Store) TrackPlayer(username, action, status string) {
+	if username == "" || username == "admin" {
+		return
+	}
+	nowStr := time.Now().Format("15:04:05 02/01/2006")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	p, ok := s.data.Activities[username]
+	if !ok {
+		p = &PlayerActivity{Username: username, LastExitTime: "Chưa thoát", History: []ActivityLog{}}
+		s.data.Activities[username] = p
+	}
+	p.IsOnline = true
+	p.CurrentAction = action
+	p.LastActive = nowStr
+	p.Status = status
+	p.History = append([]ActivityLog{{Time: nowStr, Action: action, Status: status}}, p.History...)
+	if len(p.History) > 100 {
+		p.History = p.History[:100]
+	}
+	_ = s.saveLocked()
+}
+
+func (s *Store) TrackPlayerExit(username, reason string) {
+	if username == "" || username == "admin" {
+		return
+	}
+	nowStr := time.Now().Format("15:04:05 02/01/2006")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	p, ok := s.data.Activities[username]
+	if !ok {
+		p = &PlayerActivity{Username: username, History: []ActivityLog{}}
+		s.data.Activities[username] = p
+	}
+	p.IsOnline = false
+	p.CurrentAction = reason
+	p.LastActive = nowStr
+	p.LastExitTime = nowStr
+	p.Status = "Đã thoát game (Offline)"
+	p.History = append([]ActivityLog{{Time: nowStr, Action: reason, Status: "Đã thoát trò chơi"}}, p.History...)
+	if len(p.History) > 100 {
+		p.History = p.History[:100]
+	}
+	_ = s.saveLocked()
+}
+
+func (s *Store) CheckOfflinePlayers() {
+	now := time.Now()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	changed := false
+	for _, p := range s.data.Activities {
+		if p.IsOnline {
+			lastTime, err := time.ParseInLocation("15:04:05 02/01/2006", p.LastActive, time.Local)
+			if err == nil && now.Sub(lastTime) > 2*time.Minute {
+				nowStr := now.Format("15:04:05 02/01/2006")
+				p.IsOnline = false
+				p.LastExitTime = nowStr
+				p.Status = "Đã thoát game (Offline)"
+				p.CurrentAction = "Ngắt kết nối / Đóng trình duyệt"
+				p.History = append([]ActivityLog{{
+					Time:   nowStr,
+					Action: "Hệ thống phát hiện người chơi đã đóng tab",
+					Status: "Đã thoát trò chơi",
+				}}, p.History...)
+				if len(p.History) > 100 {
+					p.History = p.History[:100]
+				}
+				changed = true
+			}
+		}
+	}
+	if changed {
+		_ = s.saveLocked()
+	}
+}
+
+func (s *Store) ListActivities() []*PlayerActivity {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	out := make([]*PlayerActivity, 0, len(s.data.Activities))
+	for _, a := range s.data.Activities {
+		cp := *a
+		cp.History = append([]ActivityLog(nil), a.History...)
+		out = append(out, &cp)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].IsOnline != out[j].IsOnline {
+			return out[i].IsOnline
+		}
+		return out[i].LastActive > out[j].LastActive
+	})
+	return out
+}
+
+// ==================== PROGRESS, MILESTONES & TEAM MATCHES ====================
+
+func (s *Store) CompleteMilestone(username, milestoneID string) (int, int, bool) {
+	if username == "" || milestoneID == "" {
+		return 0, 0, false
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	u, ok := s.data.Users[username]
 	if !ok {
-		return 0, false
+		return 0, 0, false
 	}
 	ensureUserMaps(u)
-	isNew := !u.CompletedLessons[lessonID]
-	u.CompletedLessons[lessonID] = true
+	isNew := !u.CompletedMilestones[milestoneID]
+	u.CompletedMilestones[milestoneID] = true
 	if isNew {
+		u.EXP += 100
 		u.Score += 15
-		u.TotalPoints += 150
 	}
 	_ = s.saveLocked()
-	return u.Score, isNew
+	return u.EXP, u.Score, isNew
 }
 
-func (s *Store) CompleteMap(username string, mapID int, score int) (int, bool) {
+func (s *Store) CompleteMap(username string, mapID, score int) (int, bool) {
 	if username == "" || mapID < 1 || mapID > 10 {
 		return 0, false
 	}
@@ -484,19 +611,19 @@ func (s *Store) CompleteMap(username string, mapID int, score int) (int, bool) {
 		return 0, false
 	}
 	ensureUserMaps(u)
-	prevBest, existed := u.CompletedMaps[mapID]
+	prev, existed := u.CompletedMaps[mapID]
 	if !existed {
 		u.Score += 25
-		u.TotalPoints += 250
+		u.EXP += 150
 	}
-	if score > prevBest {
+	if score > prev {
 		u.CompletedMaps[mapID] = score
 	}
 	_ = s.saveLocked()
 	return u.Score, !existed
 }
 
-func (s *Store) SolveChallenge(username string, challengeID string) (int, bool) {
+func (s *Store) SolveChallenge(username, challengeID string) (int, bool) {
 	if username == "" || challengeID == "" {
 		return 0, false
 	}
@@ -512,60 +639,65 @@ func (s *Store) SolveChallenge(username string, challengeID string) (int, bool) 
 	u.SolvedChallenges[challengeID] = true
 	if isNew {
 		u.Score += 20
-		u.TotalPoints += 200
+		u.EXP += 100
 	}
 	_ = s.saveLocked()
 	return u.Score, isNew
 }
 
-// RecordMultiplayerMatch updates Elo ratings for registered players and records match history.
-func (s *Store) RecordMultiplayerMatch(roomCode, mode, topic string, totalRounds int, scores map[string]int) MatchRecord {
+type TeamMatchParticipant struct {
+	Username string
+	Team     string // "BLUE" or "RED"
+	Score    int
+}
+
+func (s *Store) RecordTeamMatch(roomID, mode string, blueScore, redScore int, participants []TeamMatchParticipant) MatchRecord {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	type entry struct {
-		name  string
-		score int
+	winnerTeam := "DRAW"
+	if blueScore > redScore {
+		winnerTeam = "BLUE"
+	} else if redScore > blueScore {
+		winnerTeam = "RED"
 	}
-	ranked := make([]entry, 0, len(scores))
-	for name, sc := range scores {
-		ranked = append(ranked, entry{name: name, score: sc})
-	}
-	sort.Slice(ranked, func(i, j int) bool {
-		if ranked[i].score != ranked[j].score {
-			return ranked[i].score > ranked[j].score
+
+	sort.Slice(participants, func(i, j int) bool {
+		if participants[i].Score != participants[j].Score {
+			return participants[i].Score > participants[j].Score
 		}
-		return ranked[i].name < ranked[j].name
+		return participants[i].Username < participants[j].Username
 	})
 
-	winner := ""
-	if len(ranked) > 0 {
-		winner = ranked[0].name
+	mvp := ""
+	if len(participants) > 0 {
+		mvp = participants[0].Username
 	}
+	isRanked := len(participants) >= 2 && mode != "solo"
+	nowStr := time.Now().Format("15:04:05 02/01/2006")
 
-	isRanked := len(ranked) >= 2
-	results := make([]MatchPlayerResult, 0, len(ranked))
-
-	for idx, e := range ranked {
+	results := make([]MatchPlayerResult, 0, len(participants))
+	for _, p := range participants {
 		res := MatchPlayerResult{
-			Username: e.name,
-			Score:    e.score,
+			Username: p.Username,
+			Team:     p.Team,
+			Score:    p.Score,
 		}
-		if u, ok := s.data.Users[e.name]; ok {
+		if u, ok := s.data.Users[p.Username]; ok {
 			ensureUserMaps(u)
-			u.TotalPoints += e.score
+			u.TotalPoints += p.Score
 			if isRanked {
 				u.MatchesPlayed++
-				// Standard rank-based Elo adjustment
-				delta := 0
-				if idx == 0 && e.score > 0 {
+				delta := 5
+				if winnerTeam == p.Team {
 					u.Wins++
-					delta = 25 + int(math.Min(15, float64(e.score)/500.0))
-				} else if idx == len(ranked)-1 {
+					delta = 25 + int(math.Min(15, float64(p.Score)/500.0))
+					if p.Username == mvp {
+						delta += 5
+					}
+				} else if winnerTeam != "DRAW" {
 					u.Losses++
 					delta = -15
-				} else {
-					delta = 5
 				}
 				u.Score += delta
 				if u.Score < 800 {
@@ -577,16 +709,37 @@ func (s *Store) RecordMultiplayerMatch(roomCode, mode, topic string, totalRounds
 				res.NewElo = u.Score
 			}
 		}
+
+		// Update PlayerActivity TotalScore & log
+		if p.Username != "" && p.Username != "admin" {
+			act, exists := s.data.Activities[p.Username]
+			if !exists {
+				act = &PlayerActivity{Username: p.Username, LastExitTime: "Chưa thoát", History: []ActivityLog{}}
+				s.data.Activities[p.Username] = act
+			}
+			act.TotalScore += p.Score
+			act.LastActive = nowStr
+			act.History = append([]ActivityLog{{
+				Time:   nowStr,
+				Action: fmt.Sprintf("Hoàn thành Đấu Trường %s (+%d PTS)", strings.ToUpper(mode), p.Score),
+				Status: fmt.Sprintf("Tổng điểm: %d PTS", act.TotalScore),
+			}}, act.History...)
+			if len(act.History) > 100 {
+				act.History = act.History[:100]
+			}
+		}
+
 		results = append(results, res)
 	}
 
 	rec := MatchRecord{
 		ID:         s.data.NextMatchID,
-		RoomCode:   roomCode,
+		RoomID:     roomID,
 		Mode:       mode,
-		Topic:      topic,
-		TotalRound: totalRounds,
-		Winner:     winner,
+		BlueScore:  blueScore,
+		RedScore:   redScore,
+		WinnerTeam: winnerTeam,
+		MVP:        mvp,
 		Players:    results,
 		PlayedAt:   time.Now().Format("15:04 02/01/2006"),
 	}
@@ -681,7 +834,7 @@ func (s *Store) ClearPracticeHistory(username string) {
 	s.mu.Unlock()
 }
 
-// ==================== QUESTION BANK (CRUD) ====================
+// ==================== QUESTION BANK CRUD ====================
 
 func (s *Store) ListQuestions(topic string) []QuestionItem {
 	s.mu.RLock()
@@ -701,15 +854,13 @@ func (s *Store) ListQuestions(topic string) []QuestionItem {
 
 func (s *Store) AddQuestion(q QuestionItem) (QuestionItem, error) {
 	if strings.TrimSpace(q.Question) == "" || len(q.Options) < 2 || q.Ans < 0 || q.Ans >= len(q.Options) {
-		return QuestionItem{}, errors.New("Câu hỏi cần có nội dung, ít nhất 2 đáp án và chỉ số đáp án đúng hợp lệ.")
+		return QuestionItem{}, errors.New("Dữ liệu câu hỏi không hợp lệ.")
 	}
 	if q.Topic == "" {
 		q.Topic = "basic"
 	}
-
 	s.mu.Lock()
 	defer s.mu.Unlock()
-
 	q.ID = s.data.NextQuestionID
 	s.data.NextQuestionID++
 	s.data.Questions = append(s.data.Questions, q)
@@ -723,10 +874,8 @@ func (s *Store) UpdateQuestion(q QuestionItem) error {
 	if strings.TrimSpace(q.Question) == "" || len(q.Options) < 2 || q.Ans < 0 || q.Ans >= len(q.Options) {
 		return errors.New("Dữ liệu câu hỏi không hợp lệ.")
 	}
-
 	s.mu.Lock()
 	defer s.mu.Unlock()
-
 	for i := range s.data.Questions {
 		if s.data.Questions[i].ID == q.ID {
 			if q.Topic == "" {
@@ -742,7 +891,6 @@ func (s *Store) UpdateQuestion(q QuestionItem) error {
 func (s *Store) DeleteQuestion(id int) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-
 	for i := range s.data.Questions {
 		if s.data.Questions[i].ID == id {
 			s.data.Questions = append(s.data.Questions[:i], s.data.Questions[i+1:]...)
@@ -752,14 +900,14 @@ func (s *Store) DeleteQuestion(id int) error {
 	return errors.New("Không tìm thấy câu hỏi.")
 }
 
-// ==================== ADMIN USER MANAGEMENT ====================
+// ==================== ADMIN USER OPS ====================
 
 func (s *Store) AdminResetUserScore(username string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	u, ok := s.data.Users[username]
 	if !ok {
-		return errors.New("Không tìm thấy người dùng.")
+		return errors.New("Không tìm thấy tài khoản.")
 	}
 	u.Score = 1000
 	u.Wins = 0
@@ -773,11 +921,11 @@ func (s *Store) AdminToggleRole(username string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if username == "admin" {
-		return errors.New("Không thể thay đổi quyền của tài khoản admin gốc.")
+		return errors.New("Không thể đổi quyền tài khoản admin gốc.")
 	}
 	u, ok := s.data.Users[username]
 	if !ok {
-		return errors.New("Không tìm thấy người dùng.")
+		return errors.New("Không tìm thấy tài khoản.")
 	}
 	u.IsAdmin = !u.IsAdmin
 	return s.saveLocked()
@@ -790,7 +938,7 @@ func (s *Store) AdminDeleteUser(username string) error {
 		return errors.New("Không thể xóa tài khoản admin gốc.")
 	}
 	if _, ok := s.data.Users[username]; !ok {
-		return errors.New("Không tìm thấy người dùng.")
+		return errors.New("Không tìm thấy tài khoản.")
 	}
 	delete(s.data.Users, username)
 	for tok, sess := range s.data.Sessions {
@@ -805,44 +953,35 @@ func (s *Store) AdminDeleteUser(username string) error {
 
 func defaultQuestionBank() []QuestionItem {
 	return []QuestionItem{
-		// BASIC
-		{ID: 1, Topic: "basic", Question: "Hàm type(10 / 2) trong Python trả về kiểu dữ liệu nào?", Code: "print(type(10 / 2))", Options: []string{"<class 'int'>", "<class 'float'>", "<class 'double'>", "<class 'number'>"}, Ans: 1, Exp: "Toán tử '/' trong Python 3 luôn trả về kiểu số thực float (10 / 2 = 5.0)."},
-		{ID: 2, Topic: "basic", Question: "Kết quả của phép toán 2 ** 3 ** 2 trong Python là bao nhiêu?", Code: "print(2 ** 3 ** 2)", Options: []string{"64", "512", "36", "256"}, Ans: 1, Exp: "Toán tử lũy thừa '**' kết hợp từ phải sang trái: 3 ** 2 = 9, sau đó 2 ** 9 = 512."},
-		{ID: 3, Topic: "basic", Question: "Giá trị nào sau đây được Python đánh giá là Falsy (tương đương False)?", Code: "# Kiểm tra bool(x)", Options: []string{"[] (List rỗng)", "[0]", "'False'", "1"}, Ans: 0, Exp: "Trong Python, tập hợp rỗng [], {}, (), chuỗi rỗng '', số 0 và None đều là Falsy."},
-		{ID: 4, Topic: "basic", Question: "Kết quả của phép chia lấy phần nguyên -7 // 2 trong Python là gì?", Code: "print(-7 // 2)", Options: []string{"-3", "-4", "-3.5", "3"}, Ans: 1, Exp: "Toán tử '//' luôn làm tròn xuống (floor division), nên -3.5 làm tròn xuống thành -4."},
-		{ID: 5, Topic: "basic", Question: "Biểu thức bool('0') trong Python cho kết quả nào?", Code: "print(bool('0'))", Options: []string{"False", "True", "0", "Lỗi TypeError"}, Ans: 1, Exp: "Chuỗi '0' khác rỗng (độ dài = 1) nên khi ép kiểu bool luôn trả về True."},
-		{ID: 6, Topic: "basic", Question: "Tên biến nào sau đây HỢP LỆ trong Python?", Code: "# Quy tắc đặt tên định danh", Options: []string{"2fast", "user-name", "_py_2026", "lambda"}, Ans: 2, Exp: "Tên biến được bắt đầu bằng chữ cái hoặc '_', không bắt đầu bằng số và không trùng từ khóa."},
-
-		// CONTROL FLOW
-		{ID: 7, Topic: "control", Question: "Khối lệnh nào luôn luôn được thực thi dù có xảy ra ngoại lệ hay không?", Code: "try:\n    x = 1 / 0\nexcept ZeroDivisionError:\n    pass", Options: []string{"else", "finally", "catch", "defer"}, Ans: 1, Exp: "Khối lệnh 'finally:' luôn được thực thi cuối cùng trong cấu trúc try-except."},
-		{ID: 8, Topic: "control", Question: "Đoạn mã dưới đây in ra bao nhiêu dòng?", Code: "for i in range(2, 10, 3):\n    print(i)", Options: []string{"2 dòng", "3 dòng", "4 dòng", "8 dòng"}, Ans: 1, Exp: "range(2, 10, 3) sinh ra 3 giá trị: 2, 5, 8 (vì 11 >= 10 nên dừng)."},
-		{ID: 9, Topic: "control", Question: "Khi nào khối 'else' đi kèm vòng lặp 'for' được thực thi?", Code: "for x in nums:\n    if x == 0:\n        break\nelse:\n    print('OK')", Options: []string{"Khi vòng lặp gặp lệnh break", "Khi vòng lặp kết thúc bình thường không gặp break", "Luôn luôn chạy", "Không bao giờ hợp lệ"}, Ans: 1, Exp: "Trong Python, khối else của for/while chạy khi vòng lặp kết thúc tự nhiên mà không bị ngắt bởi break."},
-		{ID: 10, Topic: "control", Question: "Từ khóa 'pass' trong Python có tác dụng gì?", Code: "def todo():\n    pass", Options: []string{"Thoát khỏi hàm", "Bỏ qua lần lặp", "Lệnh rỗng giữ chỗ cú pháp", "Bỏ qua ngoại lệ"}, Ans: 2, Exp: "'pass' là câu lệnh rỗng (no-op) dùng để giữ chỗ khi cú pháp yêu cầu có khối lệnh."},
-
-		// DATA STRUCTURES
+		{ID: 1, Topic: "basic", Question: "Hàm type(10 / 2) trong Python trả về kiểu dữ liệu nào?", Code: "print(type(10 / 2))", Options: []string{"<class 'int'>", "<class 'float'>", "<class 'double'>", "<class 'number'>"}, Ans: 1, Exp: "Toán tử '/' trong Python 3 luôn trả về số thực float (10 / 2 = 5.0)."},
+		{ID: 2, Topic: "basic", Question: "Kết quả của phép toán 2 ** 3 ** 2 trong Python là bao nhiêu?", Code: "print(2 ** 3 ** 2)", Options: []string{"64", "512", "36", "256"}, Ans: 1, Exp: "Toán tử lũy thừa '**' tính từ phải sang trái: 3 ** 2 = 9, sau đó 2 ** 9 = 512."},
+		{ID: 3, Topic: "basic", Question: "Giá trị nào sau đây được Python đánh giá là Falsy?", Code: "# Kiểm tra bool(x)", Options: []string{"[] (List rỗng)", "[0]", "'False'", "1"}, Ans: 0, Exp: "Trong Python, tập hợp rỗng [], {}, (), chuỗi rỗng '', số 0 và None đều là Falsy."},
+		{ID: 4, Topic: "basic", Question: "Kết quả của phép chia lấy phần nguyên -7 // 2 là gì?", Code: "print(-7 // 2)", Options: []string{"-3", "-4", "-3.5", "3"}, Ans: 1, Exp: "Toán tử '//' làm tròn xuống (floor division), nên -3.5 thành -4."},
+		{ID: 5, Topic: "basic", Question: "Biểu thức bool('0') trong Python cho kết quả nào?", Code: "print(bool('0'))", Options: []string{"False", "True", "0", "Lỗi TypeError"}, Ans: 1, Exp: "Chuỗi '0' khác rỗng nên bool('0') luôn trả về True."},
+		{ID: 6, Topic: "basic", Question: "Tên biến nào sau đây HỢP LỆ trong Python?", Code: "# Quy tắc đặt tên biến", Options: []string{"2fast", "user-name", "_py_2026", "lambda"}, Ans: 2, Exp: "Tên biến được bắt đầu bằng chữ cái hoặc '_', không bắt đầu bằng số và không trùng từ khóa."},
+		{ID: 7, Topic: "control", Question: "Khối lệnh nào luôn luôn được thực thi dù có ngoại lệ hay không?", Code: "try:\n    x = 1 / 0\nexcept ZeroDivisionError:\n    pass", Options: []string{"else", "finally", "catch", "defer"}, Ans: 1, Exp: "Khối lệnh 'finally:' luôn thực thi cuối cùng trong try-except."},
+		{ID: 8, Topic: "control", Question: "Đoạn mã dưới đây in ra bao nhiêu dòng?", Code: "for i in range(2, 10, 3):\n    print(i)", Options: []string{"2 dòng", "3 dòng", "4 dòng", "8 dòng"}, Ans: 1, Exp: "range(2, 10, 3) sinh ra 3 giá trị: 2, 5, 8."},
+		{ID: 9, Topic: "control", Question: "Khi nào khối 'else' đi kèm vòng lặp 'for' được chạy?", Code: "for x in nums:\n    if x == 0: break\nelse:\n    print('OK')", Options: []string{"Khi gặp break", "Khi vòng lặp kết thúc bình thường không gặp break", "Luôn luôn chạy", "Cú pháp sai"}, Ans: 1, Exp: "Khối else của for/while chạy khi vòng lặp kết thúc tự nhiên không bị ngắt bởi break."},
+		{ID: 10, Topic: "control", Question: "Từ khóa 'pass' trong Python có tác dụng gì?", Code: "def todo():\n    pass", Options: []string{"Thoát hàm", "Bỏ qua lần lặp", "Lệnh rỗng giữ chỗ cú pháp", "Bỏ qua lỗi"}, Ans: 2, Exp: "'pass' là lệnh rỗng (no-op) giữ chỗ cú pháp hợp lệ."},
 		{ID: 11, Topic: "data", Question: "Kết quả của cú pháp cắt lát (List Slicing) sau là gì?", Code: "arr = [10, 20, 30, 40, 50]\nprint(arr[1:4])", Options: []string{"[20, 30, 40]", "[10, 20, 30]", "[20, 30, 40, 50]", "[30, 40]"}, Ans: 0, Exp: "arr[1:4] lấy từ chỉ số 1 đến trước chỉ số 4, tức [20, 30, 40]."},
-		{ID: 12, Topic: "data", Question: "Cấu trúc dữ liệu nào sau đây là Immutable (Bất biến) trong Python?", Code: "# Không thể thay đổi phần tử sau khi tạo", Options: []string{"List", "Tuple", "Dictionary", "Set"}, Ans: 1, Exp: "Tuple là kiểu dữ liệu bất biến (immutable), không thể chỉnh sửa phần tử sau khi khởi tạo."},
-		{ID: 13, Topic: "data", Question: "Phương thức nào lấy giá trị theo Key an toàn không gây lỗi KeyError?", Code: "d = {'score': 100}", Options: []string{"d.fetch('score')", "d.find('score')", "d.get('score')", "d.search('score')"}, Ans: 2, Exp: "dict.get(key, default) trả về None (hoặc default) nếu không tìm thấy key thay vì báo KeyError."},
-		{ID: 14, Topic: "data", Question: "Phương thức nào dùng để thêm một phần tử vào cuối List?", Code: "nums = [1, 2, 3]\nnums.____(4)", Options: []string{"push(4)", "add(4)", "append(4)", "insert(4)"}, Ans: 2, Exp: "list.append(x) chèn phần tử x vào cuối danh sách trong O(1) trung bình."},
-		{ID: 15, Topic: "data", Question: "Kết quả in ra màn hình của đoạn mã dưới đây là gì?", Code: "s = {1, 2, 2, 3, 3, 3}\nprint(len(s))", Options: []string{"6", "3", "2", "Lỗi cú pháp"}, Ans: 1, Exp: "Set tự động loại bỏ phần tử trùng lặp, nên s còn {1, 2, 3} có độ dài bằng 3."},
-		{ID: 16, Topic: "data", Question: "Kết quả của đoạn code đảo ngược chuỗi sau là gì?", Code: "s = 'Python'\nprint(s[::-1])", Options: []string{"'Python'", "'nohtyP'", "'Pto'", "Lỗi IndexError"}, Ans: 1, Exp: "Bước nhảy -1 trong slicing s[::-1] duyệt chuỗi từ cuối về đầu, trả về 'nohtyP'."},
-		{ID: 17, Topic: "data", Question: "Kiểu dữ liệu của biến x trong câu lệnh x = {} là gì?", Code: "x = {}\nprint(type(x))", Options: []string{"<class 'set'>", "<class 'dict'>", "<class 'tuple'>", "<class 'list'>"}, Ans: 1, Exp: "Cặp ngoặc nhọn rỗng {} tạo ra Dictionary rỗng. Để tạo Set rỗng phải dùng set()."},
-		{ID: 18, Topic: "data", Question: "Đoạn code dưới đây in ra kết quả gì?", Code: "a = [1, 2]\nb = a\nb.append(3)\nprint(len(a))", Options: []string{"2", "3", "Lỗi", "None"}, Ans: 1, Exp: "b = a chỉ sao chép tham chiếu đến cùng một List trong bộ nhớ, nên sửa b cũng làm thay đổi a."},
-
-		// FUNCTIONS & OOP
-		{ID: 19, Topic: "functions", Question: "Từ khóa nào dùng để khai báo một hàm vô danh (Anonymous Function)?", Code: "f = ____ x: x * 2\nprint(f(5))", Options: []string{"def", "func", "lambda", "arrow"}, Ans: 2, Exp: "Từ khóa 'lambda' dùng để tạo hàm vô danh ngắn gọn trên một dòng."},
-		{ID: 20, Topic: "functions", Question: "Trong định nghĩa hàm def f(*args, **kwargs), kiểu dữ liệu của args và kwargs lần lượt là gì?", Code: "def f(*args, **kwargs):\n    return type(args), type(kwargs)", Options: []string{"list và dict", "tuple và dict", "tuple và set", "list và tuple"}, Ans: 1, Exp: "*args gom tham số vị trí thành tuple; **kwargs gom tham số từ khóa thành dict."},
-		{ID: 21, Topic: "functions", Question: "Nếu một hàm Python không có câu lệnh return, nó trả về giá trị gì?", Code: "def say_hi():\n    print('Hi')\nprint(say_hi())", Options: []string{"0", "False", "None", "''"}, Ans: 2, Exp: "Mọi hàm trong Python không có lệnh return rõ ràng đều mặc định trả về None."},
-		{ID: 22, Topic: "oop", Question: "Phương thức đặc biệt nào được gọi tự động khi khởi tạo một đối tượng từ Class?", Code: "class Hero:\n    def ____(self, name):\n        self.name = name", Options: []string{"__start__", "__init__", "__create__", "__constructor__"}, Ans: 1, Exp: "__init__ là phương thức khởi tạo thuộc tính cho đối tượng vừa được tạo ra."},
-		{ID: 23, Topic: "oop", Question: "Hàm tích hợp nào kiểm tra một đối tượng có thuộc một Class (hoặc lớp con của nó) hay không?", Code: "isinstance(obj, MyClass)", Options: []string{"typeof()", "isinstance()", "isclass()", "inherits()"}, Ans: 1, Exp: "isinstance(obj, cls) trả về True nếu obj là thể hiện của cls hoặc lớp kế thừa từ cls."},
-		{ID: 24, Topic: "oop", Question: "Phương thức dunder nào quyết định chuỗi hiển thị khi gọi print(obj)?", Code: "class Card:\n    def ____(self):\n        return 'Ace'", Options: []string{"__print__", "__text__", "__str__", "__show__"}, Ans: 2, Exp: "__str__ trả về biểu diễn chuỗi thân thiện với người dùng khi gọi str(obj) hoặc print(obj)."},
-
-		// ADVANCED (Pythonic, Asyncio, Big-O, Testing)
-		{ID: 25, Topic: "advanced", Question: "Kết quả của List Comprehension sau là gì?", Code: "res = [x * 2 for x in range(4) if x % 2 == 1]\nprint(res)", Options: []string{"[0, 2, 4, 6]", "[2, 6]", "[1, 3]", "[0, 4]"}, Ans: 1, Exp: "range(4) có các số lẻ là 1 và 3; nhân đôi thu được [2, 6]."},
-		{ID: 26, Topic: "advanced", Question: "Từ khóa nào biến một hàm Python thành Generator sinh giá trị lười (lazy)?", Code: "def gen():\n    ____ 1\n    ____ 2", Options: []string{"return", "async", "yield", "emit"}, Ans: 2, Exp: "Từ khóa 'yield' tạm dừng hàm và trả từng phần tử khi gọi next(), giúp tiết kiệm RAM tối đa."},
-		{ID: 27, Topic: "advanced", Question: "Độ phức tạp thời gian trung bình của phép kiểm tra 'x in my_set' là bao nhiêu?", Code: "my_set = {10, 20, 30, 40}\nprint(30 in my_set)", Options: []string{"O(1)", "O(log n)", "O(n)", "O(n²)"}, Ans: 0, Exp: "Set và Dictionary dùng bảng băm (Hash Table) nên tra cứu trung bình đạt O(1)."},
-		{ID: 28, Topic: "advanced", Question: "Lệnh nào nên dùng để tạm chờ 1 giây mà KHÔNG làm nghẽn Event Loop trong hàm async?", Code: "async def task():\n    await ____", Options: []string{"time.sleep(1)", "asyncio.sleep(1)", "thread.wait(1)", "os.pause(1)"}, Ans: 1, Exp: "asyncio.sleep(1) là coroutine bất đồng bộ nhường quyền điều khiển cho Event Loop, còn time.sleep chặn cả luồng."},
-		{ID: 29, Topic: "advanced", Question: "Chế độ mở file nào ghi nối tiếp nội dung mới vào cuối file mà không xóa dữ liệu cũ?", Code: "with open('log.txt', ____) as f:\n    f.write('new line\\n')", Options: []string{"'w'", "'r'", "'a'", "'x'"}, Ans: 2, Exp: "Chế độ 'a' (append) ghi thêm vào cuối file; chế độ 'w' sẽ ghi đè xóa sạch nội dung cũ."},
-		{ID: 30, Topic: "advanced", Question: "Decorator @staticmethod trong Python Class có đặc điểm gì?", Code: "class Math:\n    @staticmethod\n    def add(a, b): return a + b", Options: []string{"Bắt buộc nhận tham số self", "Bắt buộc nhận tham số cls", "Không nhận tự động self hay cls", "Không thể gọi qua tên Class"}, Ans: 2, Exp: "@staticmethod là hàm tiện ích nằm trong namespace của Class, không nhận tham số ẩn self hay cls."},
+		{ID: 12, Topic: "data", Question: "Cấu trúc dữ liệu nào là Immutable (Bất biến) trong Python?", Code: "# Không thể chỉnh sửa sau khi tạo", Options: []string{"List", "Tuple", "Dictionary", "Set"}, Ans: 1, Exp: "Tuple là kiểu bất biến (immutable), không thể sửa phần tử sau khi khởi tạo."},
+		{ID: 13, Topic: "data", Question: "Phương thức nào lấy giá trị theo Key an toàn không gây KeyError?", Code: "d = {'score': 100}", Options: []string{"d.fetch('score')", "d.find('score')", "d.get('score')", "d.search('score')"}, Ans: 2, Exp: "dict.get() trả về None (hoặc default) nếu không tìm thấy key."},
+		{ID: 14, Topic: "data", Question: "Phương thức nào thêm một phần tử vào cuối List?", Code: "nums = [1, 2, 3]\nnums.____(4)", Options: []string{"push(4)", "add(4)", "append(4)", "insert(4)"}, Ans: 2, Exp: "list.append(x) chèn phần tử x vào cuối danh sách."},
+		{ID: 15, Topic: "data", Question: "Kết quả in ra màn hình của đoạn mã dưới đây là gì?", Code: "s = {1, 2, 2, 3, 3, 3}\nprint(len(s))", Options: []string{"6", "3", "2", "Lỗi cú pháp"}, Ans: 1, Exp: "Set tự động loại bỏ phần tử trùng lặp nên s chỉ còn {1, 2, 3} có độ dài 3."},
+		{ID: 16, Topic: "data", Question: "Kết quả của đoạn code đảo ngược chuỗi sau là gì?", Code: "s = 'Python'\nprint(s[::-1])", Options: []string{"'Python'", "'nohtyP'", "'Pto'", "Lỗi IndexError"}, Ans: 1, Exp: "Bước nhảy -1 duyệt chuỗi từ cuối về đầu -> 'nohtyP'."},
+		{ID: 17, Topic: "data", Question: "Kiểu dữ liệu của biến x trong câu lệnh x = {} là gì?", Code: "x = {}\nprint(type(x))", Options: []string{"<class 'set'>", "<class 'dict'>", "<class 'tuple'>", "<class 'list'>"}, Ans: 1, Exp: "{} là Dictionary rỗng; tạo Set rỗng phải dùng set()."},
+		{ID: 18, Topic: "data", Question: "Đoạn code dưới đây in ra kết quả gì?", Code: "a = [1, 2]\nb = a\nb.append(3)\nprint(len(a))", Options: []string{"2", "3", "Lỗi", "None"}, Ans: 1, Exp: "b = a sao chép tham chiếu tới cùng List nên sửa b cũng đổi a."},
+		{ID: 19, Topic: "functions", Question: "Từ khóa nào khai báo hàm vô danh (Anonymous Function)?", Code: "f = ____ x: x * 2\nprint(f(5))", Options: []string{"def", "func", "lambda", "arrow"}, Ans: 2, Exp: "Từ khóa 'lambda' dùng để tạo hàm vô danh ngắn gọn trên 1 dòng."},
+		{ID: 20, Topic: "functions", Question: "Trong def f(*args, **kwargs), kiểu của args và kwargs là gì?", Code: "def f(*args, **kwargs):\n    return type(args), type(kwargs)", Options: []string{"list và dict", "tuple và dict", "tuple và set", "list và tuple"}, Ans: 1, Exp: "*args gom tham số vị trí thành tuple; **kwargs gom tham số từ khóa thành dict."},
+		{ID: 21, Topic: "functions", Question: "Hàm Python không có câu lệnh return sẽ trả về gì?", Code: "def say_hi():\n    print('Hi')\nprint(say_hi())", Options: []string{"0", "False", "None", "''"}, Ans: 2, Exp: "Hàm không có return rõ ràng luôn mặc định trả về None."},
+		{ID: 22, Topic: "oop", Question: "Phương thức đặc biệt nào chạy tự động khi khởi tạo đối tượng?", Code: "class Hero:\n    def ____(self, name):\n        self.name = name", Options: []string{"__start__", "__init__", "__create__", "__constructor__"}, Ans: 1, Exp: "__init__ là phương thức khởi tạo thuộc tính cho đối tượng mới."},
+		{ID: 23, Topic: "oop", Question: "Hàm nào kiểm tra đối tượng có thuộc một Class hay lớp con không?", Code: "isinstance(obj, MyClass)", Options: []string{"typeof()", "isinstance()", "isclass()", "inherits()"}, Ans: 1, Exp: "isinstance(obj, cls) trả về True nếu obj thuộc cls hoặc lớp con của cls."},
+		{ID: 24, Topic: "oop", Question: "Phương thức nào quyết định chuỗi hiển thị khi gọi print(obj)?", Code: "class Card:\n    def ____(self):\n        return 'Ace'", Options: []string{"__print__", "__text__", "__str__", "__show__"}, Ans: 2, Exp: "__str__ trả về chuỗi mô tả khi gọi str(obj) hoặc print(obj)."},
+		{ID: 25, Topic: "advanced", Question: "Kết quả của List Comprehension sau là gì?", Code: "res = [x * 2 for x in range(4) if x % 2 == 1]\nprint(res)", Options: []string{"[0, 2, 4, 6]", "[2, 6]", "[1, 3]", "[0, 4]"}, Ans: 1, Exp: "Các số lẻ trong range(4) là 1 và 3 -> nhân đôi được [2, 6]."},
+		{ID: 26, Topic: "advanced", Question: "Từ khóa nào biến hàm thành Generator sinh giá trị lười (lazy)?", Code: "def gen():\n    ____ 1\n    ____ 2", Options: []string{"return", "async", "yield", "emit"}, Ans: 2, Exp: "'yield' tạm dừng hàm và trả từng phần tử khi gọi next(), tiết kiệm RAM."},
+		{ID: 27, Topic: "advanced", Question: "Độ phức tạp trung bình của phép 'x in my_set' là bao nhiêu?", Code: "my_set = {10, 20, 30, 40}\nprint(30 in my_set)", Options: []string{"O(1)", "O(log n)", "O(n)", "O(n²)"}, Ans: 0, Exp: "Set và Dict dùng Hash Table nên tra cứu trung bình O(1)."},
+		{ID: 28, Topic: "advanced", Question: "Lệnh chờ 1s KHÔNG nghẽn Event Loop trong hàm async?", Code: "async def task():\n    await ____", Options: []string{"time.sleep(1)", "asyncio.sleep(1)", "thread.wait(1)", "os.pause(1)"}, Ans: 1, Exp: "asyncio.sleep(1) nhường điều khiển cho Event Loop thay vì chặn luồng."},
+		{ID: 29, Topic: "advanced", Question: "Chế độ mở file nào ghi nối tiếp vào cuối mà không xóa dữ liệu cũ?", Code: "with open('log.txt', ____) as f:\n    f.write('line\\n')", Options: []string{"'w'", "'r'", "'a'", "'x'"}, Ans: 2, Exp: "Chế độ 'a' (append) ghi nối tiếp vào cuối file."},
+		{ID: 30, Topic: "advanced", Question: "Decorator @staticmethod trong Python Class có đặc điểm gì?", Code: "class Math:\n    @staticmethod\n    def add(a, b): return a + b", Options: []string{"Bắt buộc nhận self", "Bắt buộc nhận cls", "Không nhận tự động self hay cls", "Không gọi được qua Class"}, Ans: 2, Exp: "@staticmethod là hàm tiện ích không nhận tham số ẩn self hay cls."},
 	}
 }

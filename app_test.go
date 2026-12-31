@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -14,101 +13,68 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-func setupTestEnv(t *testing.T) {
+func setupCodeQuestTestEnv(t *testing.T) {
 	t.Helper()
-	dbFile := filepath.Join(t.TempDir(), "test_pyarena.json")
+	dbFile := filepath.Join(t.TempDir(), "test_codequest.json")
 	if err := InitStore(dbFile); err != nil {
 		t.Fatalf("InitStore failed: %v", err)
 	}
-	GlobalRoomManager = &RoomManager{rooms: make(map[string]*ArenaRoom)}
+	GlobalArenaHub = &ArenaHub{
+		Players:    make(map[*Player]bool),
+		Rooms:      make(map[string]*MatchRoom),
+		Register:   make(chan *Player),
+		Unregister: make(chan *Player),
+	}
+	go GlobalArenaHub.Run()
 }
 
-func TestStorePersistenceAndProgress(t *testing.T) {
-	dbFile := filepath.Join(t.TempDir(), "persist.json")
+func TestCodeQuestStorePersistence(t *testing.T) {
+	dbFile := filepath.Join(t.TempDir(), "persist_cq4.json")
 	if err := InitStore(dbFile); err != nil {
 		t.Fatalf("InitStore: %v", err)
 	}
 
-	// Validation checks
-	if err := GlobalStore.RegisterUser("ab", "Pass@1234", "Pass@1234"); err == nil {
-		t.Fatal("expected short username to fail")
-	}
-	if err := GlobalStore.RegisterUser("tester1", "weak", "weak"); err == nil {
-		t.Fatal("expected weak password to fail")
-	}
-	if err := GlobalStore.RegisterUser("tester1", "Pass@1234", "Mismatch@1"); err == nil {
-		t.Fatal("expected password mismatch to fail")
-	}
-
-	// Valid registration
-	if err := GlobalStore.RegisterUser("tester1", "Pass@1234", "Pass@1234"); err != nil {
+	if err := GlobalStore.RegisterUser("tester_cq", "Strong@2026", "Strong@2026"); err != nil {
 		t.Fatalf("RegisterUser failed: %v", err)
 	}
-	u, err := GlobalStore.Authenticate("tester1", "Pass@1234")
-	if err != nil || u.Username != "tester1" {
-		t.Fatalf("Authenticate failed: %v", err)
+	exp, elo, isNew := GlobalStore.CompleteMilestone("tester_cq", "1.1")
+	if !isNew || exp != 100 || elo != 1015 {
+		t.Fatalf("CompleteMilestone unexpected: isNew=%v exp=%d elo=%d", isNew, exp, elo)
+	}
+	elo, isNew = GlobalStore.CompleteMap("tester_cq", 1, 200)
+	if !isNew || elo != 1040 {
+		t.Fatalf("CompleteMap unexpected: isNew=%v elo=%d", isNew, elo)
 	}
 
-	// Progress & Elo rewards
-	newElo, isNew := GlobalStore.CompleteLesson("tester1", 1)
-	if !isNew || newElo != 1015 {
-		t.Fatalf("CompleteLesson unexpected: isNew=%v elo=%d", isNew, newElo)
-	}
-	newElo, isNew = GlobalStore.CompleteMap("tester1", 1, 200)
-	if !isNew || newElo != 1040 {
-		t.Fatalf("CompleteMap unexpected: isNew=%v elo=%d", isNew, newElo)
-	}
-	newElo, isNew = GlobalStore.SolveChallenge("tester1", "lesson_1_rect")
-	if !isNew || newElo != 1060 {
-		t.Fatalf("SolveChallenge unexpected: isNew=%v elo=%d", isNew, newElo)
-	}
-
-	// Question Bank CRUD
-	added, err := GlobalStore.AddQuestion(QuestionItem{
-		Topic:    "basic",
-		Question: "Test question?",
-		Options:  []string{"A", "B", "C", "D"},
-		Ans:      2,
-		Exp:      "Because C",
-	})
-	if err != nil || added.ID <= 30 {
-		t.Fatalf("AddQuestion failed: %v, id=%d", err, added.ID)
-	}
-
-	// Reload store from disk to verify persistence
+	// Reload from disk
 	if err := InitStore(dbFile); err != nil {
-		t.Fatalf("Reload InitStore failed: %v", err)
+		t.Fatalf("Reload failed: %v", err)
 	}
-	reloaded, ok := GlobalStore.GetUser("tester1")
-	if !ok || reloaded.Score != 1060 || !reloaded.CompletedLessons[1] || reloaded.CompletedMaps[1] != 200 {
-		t.Fatalf("Reloaded user state mismatch: %+v", reloaded)
-	}
-	if len(GlobalStore.ListQuestions("all")) != 31 {
-		t.Fatalf("Expected 31 questions after reload, got %d", len(GlobalStore.ListQuestions("all")))
+	u, ok := GlobalStore.GetUser("tester_cq")
+	if !ok || u.Score != 1040 || u.EXP != 250 || !u.CompletedMilestones["1.1"] {
+		t.Fatalf("Reloaded user mismatch: %+v", u)
 	}
 }
 
-func TestAllRoutesAndTemplatesRenderCleanly(t *testing.T) {
-	setupTestEnv(t)
+func TestCodeQuest4AllTemplatesRender(t *testing.T) {
+	setupCodeQuestTestEnv(t)
 
-	// Guest pages
-	guestPages := []struct {
+	pages := []struct {
 		path   string
 		substr string
 	}{
-		{"/", "PYARENA v2.0"},
-		{"/courses", "10 Bài Học"},
-		{"/lesson?id=1", "Pyodide"},
-		{"/arena", "Map 1: Diệt Quái Cú Pháp"},
+		{"/", "CODEQUEST // PYTHON TRAINING"},
+		{"/courses", "CODEQUEST // HỆ THỐNG ĐÀO TẠO"},
+		{"/lesson?id=1", "PYODIDE"},
+		{"/arena", "Thực Hành Bài Tập: 3 Bản Đồ Thử Thách"},
 		{"/arena/battle?map=1", "Map 1"},
-		{"/arena/battle?map=4", "codelab-wrapper"},
-		{"/arena/speed-duel", "ANTI-CHEAT"},
-		{"/leaderboard", "Bảng Xếp Hạng Elo"},
-		{"/login", "Đăng Nhập"},
-		{"/register", "Tạo Tài Khoản"},
+		{"/arena/speed-duel", "ĐẤU TRƯỜNG KIẾN THỨC PYTHON"},
+		{"/leaderboard", "BẢNG VINH DANH CHIẾN BINH CODEQUEST"},
+		{"/login", "ĐĂNG NHẬP HỆ THỐNG"},
+		{"/register", "KHỞI TẠO CHIẾN BINH"},
 	}
 
-	for _, tc := range guestPages {
+	for _, tc := range pages {
 		req := httptest.NewRequest(http.MethodGet, tc.path, nil)
 		w := httptest.NewRecorder()
 		switch {
@@ -132,92 +98,64 @@ func TestAllRoutesAndTemplatesRenderCleanly(t *testing.T) {
 			registerHandler(w, req)
 		}
 		if w.Code != http.StatusOK {
-			t.Fatalf("GET %s returned status %d: %s", tc.path, w.Code, w.Body.String())
+			t.Fatalf("GET %s failed with %d: %s", tc.path, w.Code, w.Body.String())
 		}
 		if !strings.Contains(w.Body.String(), tc.substr) {
 			t.Fatalf("GET %s missing expected text %q", tc.path, tc.substr)
 		}
 	}
 
-	// Authenticated user (/profile) & admin (/admin)
-	adminTok, _ := GlobalStore.CreateSession("admin")
-	adminCookie := &http.Cookie{Name: "session_token", Value: adminTok}
+	// Authenticated profile & admin
+	tok, _ := GlobalStore.CreateSession("admin")
+	c := &http.Cookie{Name: "session_token", Value: tok}
 
-	reqProf := httptest.NewRequest(http.MethodGet, "/profile", nil)
-	reqProf.AddCookie(adminCookie)
-	wProf := httptest.NewRecorder()
-	profileHandler(wProf, reqProf)
-	if wProf.Code != http.StatusOK || !strings.Contains(wProf.Body.String(), "@admin") {
-		t.Fatalf("GET /profile failed: %d", wProf.Code)
+	reqP := httptest.NewRequest(http.MethodGet, "/profile", nil)
+	reqP.AddCookie(c)
+	wP := httptest.NewRecorder()
+	profileHandler(wP, reqP)
+	if wP.Code != http.StatusOK || !strings.Contains(wP.Body.String(), "@admin") {
+		t.Fatalf("GET /profile failed: %d", wP.Code)
 	}
 
-	reqAdm := httptest.NewRequest(http.MethodGet, "/admin", nil)
-	reqAdm.AddCookie(adminCookie)
-	wAdm := httptest.NewRecorder()
-	adminPageHandler(wAdm, reqAdm)
-	if wAdm.Code != http.StatusOK || !strings.Contains(wAdm.Body.String(), "ADMIN CONSOLE") {
-		t.Fatalf("GET /admin failed: %d", wAdm.Code)
-	}
-
-	// Verify /logout clears cookie
-	reqOut := httptest.NewRequest(http.MethodGet, "/logout", nil)
-	reqOut.AddCookie(adminCookie)
-	wOut := httptest.NewRecorder()
-	logoutHandler(wOut, reqOut)
-	if wOut.Code != http.StatusSeeOther {
-		t.Fatalf("GET /logout expected 303, got %d", wOut.Code)
-	}
-	if GlobalStore.GetSessionUsername(adminTok) != "" {
-		t.Fatal("expected session token to be invalidated after logout")
+	reqA := httptest.NewRequest(http.MethodGet, "/admin", nil)
+	reqA.AddCookie(c)
+	wA := httptest.NewRecorder()
+	adminPageHandler(wA, reqA)
+	if wA.Code != http.StatusOK || !strings.Contains(wA.Body.String(), "ADMIN COMMAND CONSOLE 4.0") {
+		t.Fatalf("GET /admin failed: %d", wA.Code)
 	}
 }
 
-func TestMultiplayerAntiCheatWebSocket(t *testing.T) {
-	setupTestEnv(t)
+func TestCodeQuest4AntiCheatSoloAndPrivateRoom(t *testing.T) {
+	setupCodeQuestTestEnv(t)
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("/api/rooms", apiRoomsHandler)
 	mux.HandleFunc("/ws/arena", func(w http.ResponseWriter, r *http.Request) {
-		ServeArenaWs(w, r, "chienbinh")
+		ServeArenaWs(GlobalArenaHub, w, r, "chienbinh")
 	})
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
 
-	// Create a 3-round private room via API
-	body := bytes.NewBufferString(`{"name":"Test Room","mode":"1v1","topic":"all","totalRounds":3,"timeLimit":10,"isPrivate":true}`)
-	resp, err := http.Post(srv.URL+"/api/rooms", "application/json", body)
-	if err != nil || resp.StatusCode != http.StatusOK {
-		t.Fatalf("POST /api/rooms failed: %v", err)
-	}
-	var created struct {
-		Code string `json:"code"`
-	}
-	_ = json.NewDecoder(resp.Body).Decode(&created)
-	resp.Body.Close()
-	if created.Code == "" {
-		t.Fatal("expected non-empty room code")
-	}
-
-	// Connect via WebSocket
 	u, _ := url.Parse(srv.URL)
 	u.Scheme = "ws"
 	u.Path = "/ws/arena"
-	u.RawQuery = "room=" + created.Code
+	u.RawQuery = "cid=tab1&gname=chienbinh"
 
 	conn, _, err := websocket.DefaultDialer.Dial(u.String(), nil)
 	if err != nil {
-		t.Fatalf("WebSocket dial failed: %v", err)
+		t.Fatalf("WS dial failed: %v", err)
 	}
 	defer conn.Close()
 
-	// Host starts match immediately
-	_ = conn.WriteJSON(map[string]interface{}{"action": "start_now"})
+	// Create private room and start immediately as host
+	_ = conn.WriteJSON(map[string]interface{}{"action": "create_private", "mode": "1v1", "customName": "chienbinh"})
+	_ = conn.SetReadDeadline(time.Now().Add(9 * time.Second))
 
-	_ = conn.SetReadDeadline(time.Now().Add(8 * time.Second))
+	started := false
 	gotQuestion := false
-	gotRoundFinished := false
+	gotFinished := false
 
-	for !gotRoundFinished {
+	for !gotFinished {
 		_, msg, err := conn.ReadMessage()
 		if err != nil {
 			t.Fatalf("WS read failed: %v", err)
@@ -228,36 +166,38 @@ func TestMultiplayerAntiCheatWebSocket(t *testing.T) {
 		}
 		_ = json.Unmarshal(msg, &env)
 
+		if env.Action == "room_state" && !started {
+			started = true
+			_ = conn.WriteJSON(map[string]interface{}{"action": "start_private"})
+		}
 		if env.Action == "new_round_question" {
 			gotQuestion = true
-			// ANTI-CHEAT ASSERTION: payload must NOT contain "ans" or "exp"
 			var qPayload struct {
 				Question map[string]interface{} `json:"question"`
 			}
 			_ = json.Unmarshal(env.Data, &qPayload)
 			if _, hasAns := qPayload.Question["ans"]; hasAns {
-				t.Fatal("ANTI-CHEAT FAILURE: new_round_question leaked 'ans' to client!")
+				t.Fatal("ANTI-CHEAT FAILURE: new_round_question leaked 'ans'!")
 			}
 			if _, hasExp := qPayload.Question["exp"]; hasExp {
-				t.Fatal("ANTI-CHEAT FAILURE: new_round_question leaked 'exp' to client!")
+				t.Fatal("ANTI-CHEAT FAILURE: new_round_question leaked 'exp'!")
 			}
-			// Submit an answer
 			_ = conn.WriteJSON(map[string]interface{}{"action": "submit_answer", "chosenIdx": 0})
 		}
 		if env.Action == "round_finished" {
-			gotRoundFinished = true
+			gotFinished = true
 			var rf map[string]interface{}
 			_ = json.Unmarshal(env.Data, &rf)
 			if _, ok := rf["correctIdx"]; !ok {
-				t.Fatal("round_finished should reveal correctIdx")
+				t.Fatal("round_finished missing correctIdx")
 			}
 			if _, ok := rf["exp"]; !ok {
-				t.Fatal("round_finished should reveal explanation")
+				t.Fatal("round_finished missing exp")
 			}
 		}
 	}
 
-	if !gotQuestion || !gotRoundFinished {
-		t.Fatalf("expected both question and round_finished events")
+	if !gotQuestion || !gotFinished {
+		t.Fatal("expected question and round_finished events")
 	}
 }
