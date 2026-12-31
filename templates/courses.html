@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Title}}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/app.css">
+    <style>
+        .roadmap-header {
+            background: linear-gradient(135deg, #101726 0%, #080c16 100%);
+            border: 1.5px solid #1e2c44; border-radius: 20px; padding: 26px 30px; margin-bottom: 28px;
+            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px;
+        }
+        .roadmap-header h1 { font-size: 24px; font-weight: 800; margin-bottom: 6px; }
+        .roadmap-header p { font-size: 13.5px; color: #94a3b8; }
+        .roadmap-progress-box {
+            background: #060a14; border: 1px solid #1e2d4a; border-radius: 14px; padding: 14px 18px; min-width: 240px;
+        }
+        .prog-track { width: 100%; height: 8px; background: #1e293b; border-radius: 99px; overflow: hidden; margin-top: 8px; }
+        .prog-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #4ade80); }
+
+        .level-badge { display: inline-block; padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 800; text-transform: uppercase; margin-bottom: 14px; }
+        .badge-1 { background: rgba(180, 83, 9, 0.25); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.4); }
+        .badge-2 { background: rgba(51, 65, 85, 0.5); color: #e2e8f0; border: 1px solid #475569; }
+        .badge-3 { background: rgba(161, 98, 7, 0.3); color: #fef08a; border: 1px solid rgba(234, 179, 8, 0.45); }
+        .badge-4 { background: rgba(30, 58, 138, 0.4); color: #93c5fd; border: 1px solid rgba(56, 189, 248, 0.45); }
+
+        .modules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-bottom: 28px; }
+        .module-card {
+            background: #0b1222; border: 1.5px solid #1e2c44; border-radius: 16px; padding: 20px;
+            display: flex; flex-direction: column; justify-content: space-between; gap: 14px; transition: all 0.22s;
+        }
+        .module-card:hover { border-color: #38bdf8; transform: translateY(-3px); }
+        .module-card.done { border-color: rgba(74, 222, 128, 0.45); background: linear-gradient(180deg, #0b191b 0%, #0b1222 100%); }
+        .module-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+        .module-title { font-size: 16px; font-weight: 800; color: #fff; }
+        .map-tag { font-family: 'Fira Code', monospace; font-size: 11px; background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
+        .done-pill { font-size: 11px; font-weight: 800; color: #4ade80; background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.4); padding: 2px 8px; border-radius: 99px; display: inline-block; margin-bottom: 8px; }
+        .module-desc { font-size: 13px; color: #94a3b8; line-height: 1.55; }
+        .card-actions { display: flex; gap: 10px; }
+        .btn-study {
+            flex: 1; text-align: center; background: #162138; color: #e2e8f0; text-decoration: none; padding: 9px 10px;
+            border-radius: 9px; font-size: 13px; font-weight: 700; border: 1px solid #283a5c; transition: 0.2s;
+        }
+        .btn-study:hover { background: #1e3154; color: #fff; border-color: #38bdf8; }
+        .btn-arena-map {
+            flex: 1; text-align: center; background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%); color: #fff;
+            text-decoration: none; padding: 9px 10px; border-radius: 9px; font-size: 13px; font-weight: 700; transition: 0.2s;
+        }
+        .btn-arena-map:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(234, 88, 12, 0.45); }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+    {{template "sidebar" .}}
+
+    <div class="main-content-shell">
+        <header class="top-bar">
+            <div class="top-bar-left">
+                <button class="mobile-menu-btn" onclick="toggleMobileSidebar()">☰</button>
+                <span style="font-weight:800; font-size:15px;">📚 Lộ Trình 10 Bài Học Python & Code Lab</span>
+            </div>
+            <div class="auth-actions">
+                {{if .IsLoggedIn}}
+                    <a href="/profile" class="user-pill">👤 {{.Username}}</a>
+                {{else}}
+                    <a href="/login" class="btn-login">Đăng nhập</a>
+                    <a href="/register" class="btn-register">Đăng ký</a>
+                {{end}}
+            </div>
+        </header>
+
+        <main class="page-body">
+            <div class="roadmap-header">
+                <div>
+                    <h1>10 Bài Học Tích Hợp Trình Chạy Python & 10 Map Thực Chiến 🗺️</h1>
+                    <p>Mỗi bài học gồm lý thuyết dễ hiểu, ví dụ chạy trực tiếp bằng Pyodide WebAssembly và thử thách chấm test-case tự động (+15 Elo/bài).</p>
+                </div>
+                <div class="roadmap-progress-box">
+                    {{if and .IsLoggedIn .User}}
+                        <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:700;">
+                            <span style="color:#94a3b8;">Tiến độ của bạn</span>
+                            <span style="color:#4ade80; font-family:'Fira Code';">{{countLessons .User.CompletedLessons}} / 10 bài</span>
+                        </div>
+                        <div class="prog-track">
+                            <div class="prog-fill" style="width: {{pct (countLessons .User.CompletedLessons) 10}}%;"></div>
+                        </div>
+                    {{else}}
+                        <div style="font-size:12.5px; color:#94a3b8;">Đăng nhập để lưu tiến độ hoàn thành và nhận thưởng Elo!</div>
+                    {{end}}
+                </div>
+            </div>
+
+            <!-- GIAI ĐOẠN 1 -->
+            <div class="level-badge badge-1">🌱 Giai đoạn 1: Nền tảng sơ cấp</div>
+            <div class="modules-grid">
+                <div class="module-card {{if and .User (hasLesson .User.CompletedLessons 1)}}done{{end}}">
+                    <div>
+                        {{if and .User (hasLesson .User.CompletedLessons 1)}}<span class="done-pill">✓ Đã hoàn thành</span>{{end}}
+                        <div class="module-header"><h3 class="module-title">Bài 1: Cú pháp & Biến</h3><span class="map-tag">MAP 1: Diệt Quái</span></div>
+                        <p class="module-desc">Làm quen với kiểu dữ liệu số, chuỗi, boolean và toán tử số học cơ bản + bài tập code tính toán.</p>
+                    </div>
+                    <div class="card-actions">
+                        <a href="/lesson?id=1" class="btn-study">🐍 Học & Code</a>
+                        <a href="/arena/battle?map=1" class="btn-arena-map">⚔️ Đấu Map 1</a>
+                    </div>
+                </div>
+
+                <div class="module-card {{if and .User (hasLesson .User.CompletedLessons 2)}}done{{end}}">
+                    <div>
+                        {{if and .User (hasLesson .User.CompletedLessons 2)}}<span class="done-pill">✓ Đã hoàn thành</span>{{end}}
+                        <div class="module-header"><h3 class="module-title">Bài 2: Luồng điều khiển</h3><span class="map-tag">MAP 2: Memory</span></div>
+                        <p class="module-desc">Rẽ nhánh điều kiện if/elif/else, vòng lặp for/while, break, continue và thử thách FizzBuzz / tổng số chẵn.</p>
+                    </div>
+                    <div class="card-actions">
+                        <a href="/lesson?id=2" class="btn-study">🐍 Học & Code</a>
+                        <a href="/arena/battle?map=2" class="btn-arena-map">🕹️ Đấu Map 2</a>
+                    </div>
+                </div>
+
+                <div class="module-card {{if and .User (hasLesson .User.CompletedLessons 3)}}done{{end}}">
+                    <div>
+                        {{if and .User (hasLesson .User.CompletedLessons 3)}}<span class="done-pill">✓ Đã hoàn thành</span>{{end}}
+                        <div class="module-header"><h3 class="module-title">Bài 3: Cấu trúc dữ liệu</h3><span class="map-tag">MAP 3: Gỡ Bom</span></div>
+                        <p class="module-desc">Bốn cấu trúc dữ liệu cốt lõi: List, Tuple, Dictionary và Set kèm bài tập đếm tần suất từ.</p>
+                    </div>
+                    <div class="card-actions">
+                        <a href="/lesson?id=3" class="btn-study">🐍 Học & Code</a>
+                        <a href="/arena/battle?map=3" class="btn-arena-map">💣 Đấu Map 3</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- GIAI ĐOẠN 2 -->
+            <div class="level-badge badge-2">⚡ Giai đoạn 2: Trung cấp & Hướng đối tượng</div>
+            <div class="modules-grid">
+                <div class="module-card {{if and .User (hasLesson .User.CompletedLessons 4)}}done{{end}}">
+                    <div>
+                        {{if and .User (hasLesson .User.CompletedLessons 4)}}<span class="done-pill">✓ Đã hoàn thành</span>{{end}}
+                        <div class="module-header"><h3 class="module-title">Bài 4: Hàm & Tổ chức mã</h3><span class="map-tag">MAP 4: Code Lab</span></div>
+                        <p class="module-desc">Định nghĩa hàm, tham số mặc định, *args, **kwargs, Lambda và Closures.</p>
+                    </div>
+                    <div class="card-actions">
+                        <a href="/lesson?id=4" class="btn-study">🐍 Học & Code</a>
+                        <a href="/arena/battle?map=4" class="btn-arena-map">💻 Thực hành Map 4</a>
+                    </div>
+                </div>
+
+                <div class="module-card {{if and .User (hasLesson .User.CompletedLessons 5)}}done{{end}}">
+                    <div>
+                        {{if and .User (hasLesson .User.CompletedLessons 5)}}<span class="done-pill">✓ Đã hoàn thành</span>{{end}}
+                        <div class="module-header"><h3 class="module-title">Bài 5: Hướng đối tượng OOP</h3><span class="map-tag">MAP 5: Code Lab</span></div>
+                        <p class="module-desc">Class, Object, Kế thừa, Đa hình, Đóng gói và Magic Methods (__init__, __str__).</p>
+                    </div>
+                    <div class="card-actions">
+                        <a href="/lesson?id=5" class="btn-study">🐍 Học & Code</a>
+                        <a href="/arena/battle?map=5" class="btn-arena-map">💻 Thực hành Map 5</a>
+                    </div>
+                </div>
+
+                <div class="module-card {{if and .User (hasLesson .User.CompletedLessons 6)}}done{{end}}">
+                    <div>
+                        {{if and .User (hasLesson .User.CompletedLessons 6)}}<span class="done-pill">✓ Đã hoàn thành</span>{{end}}
+                        <div class="module-header"><h3 class="module-title">Bài 6: Xử lý Tệp & JSON</h3><span class="map-tag">MAP 6: Code Lab</span></div>
+                        <p class="module-desc">Đọc ghi tệp tin an toàn with open, parse dữ liệu JSON, CSV và Regex.</p>
+                    </div>
+                    <div class="card-actions">
+                        <a href="/lesson?id=6" class="btn-study">🐍 Học & Code</a>
+                        <a href="/arena/battle?map=6" class="btn-arena-map">💻 Thực hành Map 6</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- GIAI ĐOẠN 3 -->
+            <div class="level-badge badge-3">🔥 Giai đoạn 3: Tính năng nâng cao</div>
+            <div class="modules-grid">
+                <div class="module-card {{if and .User (hasLesson .User.CompletedLessons 7)}}done{{end}}">
+                    <div>
+                        {{if and .User (hasLesson .User.CompletedLessons 7)}}<span class="done-pill">✓ Đã hoàn thành</span>{{end}}
+                        <div class="module-header"><h3 class="module-title">Bài 7: Pythonic & Generator</h3><span class="map-tag">MAP 7: Code Lab</span></div>
+                        <p class="module-desc">List comprehension, Generator yield, Decorator và các kỹ thuật viết code thanh lịch.</p>
+                    </div>
+                    <div class="card-actions">
+                        <a href="/lesson?id=7" class="btn-study">🐍 Học & Code</a>
+                        <a href="/arena/battle?map=7" class="btn-arena-map">💻 Thực hành Map 7</a>
+                    </div>
+                </div>
+
+                <div class="module-card {{if and .User (hasLesson .User.CompletedLessons 8)}}done{{end}}">
+                    <div>
+                        {{if and .User (hasLesson .User.CompletedLessons 8)}}<span class="done-pill">✓ Đã hoàn thành</span>{{end}}
+                        <div class="module-header"><h3 class="module-title">Bài 8: Bất đồng bộ Asyncio</h3><span class="map-tag">MAP 8: Code Lab</span></div>
+                        <p class="module-desc">Lập trình bất đồng bộ async/await, Event Loop, xử lý tác vụ song song không nghẽn I/O.</p>
+                    </div>
+                    <div class="card-actions">
+                        <a href="/lesson?id=8" class="btn-study">🐍 Học & Code</a>
+                        <a href="/arena/battle?map=8" class="btn-arena-map">💻 Thực hành Map 8</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- GIAI ĐOẠN 4 -->
+            <div class="level-badge badge-4">💎 Giai đoạn 4: Chuyên sâu & Thực chiến</div>
+            <div class="modules-grid">
+                <div class="module-card {{if and .User (hasLesson .User.CompletedLessons 9)}}done{{end}}">
+                    <div>
+                        {{if and .User (hasLesson .User.CompletedLessons 9)}}<span class="done-pill">✓ Đã hoàn thành</span>{{end}}
+                        <div class="module-header"><h3 class="module-title">Bài 9: Thuật toán & Big-O</h3><span class="map-tag">MAP 9: Code Lab</span></div>
+                        <p class="module-desc">Độ phức tạp Big-O, Two-Sum O(n) với Hash Map, tìm kiếm nhị phân và tối ưu bộ nhớ.</p>
+                    </div>
+                    <div class="card-actions">
+                        <a href="/lesson?id=9" class="btn-study">🐍 Học & Code</a>
+                        <a href="/arena/battle?map=9" class="btn-arena-map">💻 Thực hành Map 9</a>
+                    </div>
+                </div>
+
+                <div class="module-card {{if and .User (hasLesson .User.CompletedLessons 10)}}done{{end}}">
+                    <div>
+                        {{if and .User (hasLesson .User.CompletedLessons 10)}}<span class="done-pill">✓ Đã hoàn thành</span>{{end}}
+                        <div class="module-header"><h3 class="module-title">Bài 10: Kiến Trúc & Kiểm Thử</h3><span class="map-tag">MAP 10: Master</span></div>
+                        <p class="module-desc">Kiểm thử tự động bằng assert/pytest, Type Hints chuẩn sản phẩm và xử lý ngoại lệ chuyên nghiệp.</p>
+                    </div>
+                    <div class="card-actions">
+                        <a href="/lesson?id=10" class="btn-study">🐍 Học & Code</a>
+                        <a href="/arena/battle?map=10" class="btn-arena-map">🏆 Thực hành Map 10</a>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Title}}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at 50% 0%, #152447 0%, #060a14 60%, #040711 100%);
+            padding: 20px;
+            color: #f8fafc;
+        }
+        .login-card {
+            background: #0b1222;
+            border: 1.5px solid #1e2d4a;
+            width: 100%;
+            max-width: 420px;
+            padding: 36px 32px;
+            border-radius: 22px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+        }
+        .brand-top {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+        .brand-top a {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #38bdf8;
+            text-decoration: none;
+            font-weight: 800;
+            font-size: 16px;
+            margin-bottom: 12px;
+        }
+        .brand-top h2 { font-size: 26px; font-weight: 800; color: #fff; margin-bottom: 6px; }
+        .brand-top p { font-size: 13.5px; color: #94a3b8; }
+        .alert-error {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(239, 68, 68, 0.14);
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            color: #fca5a5;
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 13.5px;
+            font-weight: 600;
+            margin-bottom: 18px;
+        }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 700; color: #cbd5e1; margin-bottom: 7px; }
+        .input-wrap { position: relative; }
+        .input-wrap input {
+            width: 100%;
+            padding: 12px 14px;
+            font-size: 14px;
+            border: 1.5px solid #1e2d4a;
+            border-radius: 10px;
+            outline: none;
+            background: #050914;
+            color: #f8fafc;
+            transition: 0.2s;
+        }
+        .input-wrap input:focus {
+            border-color: #38bdf8;
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+        }
+        .toggle-pw {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #64748b;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .toggle-pw:hover { color: #38bdf8; }
+        .btn-submit {
+            width: 100%;
+            padding: 13px;
+            background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+            color: #fff;
+            border: none;
+            border-radius: 11px;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 6px 20px rgba(2, 132, 199, 0.4);
+            margin-top: 6px;
+        }
+        .btn-submit:hover { transform: translateY(-1px); box-shadow: 0 8px 26px rgba(14, 165, 233, 0.55); }
+        .demo-hint {
+            margin-top: 16px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: rgba(56, 189, 248, 0.08);
+            border: 1px dashed rgba(56, 189, 248, 0.3);
+            font-size: 12px;
+            color: #94a3b8;
+            font-family: 'Fira Code', monospace;
+            line-height: 1.6;
+        }
+        .footer { margin-top: 20px; text-align: center; font-size: 13.5px; color: #94a3b8; }
+        .footer a { color: #38bdf8; text-decoration: none; font-weight: 700; }
+        .footer a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <div class="brand-top">
+            <a href="/">⚔️ PyArena CodeColosseum</a>
+            <h2>Đăng Nhập</h2>
+            <p>Tiếp tục hành trình chinh phục Python và leo rank Elo.</p>
+        </div>
+
+        {{if .Error}}
+        <div class="alert-error">
+            <span>⚠️</span>
+            <span>{{.Error}}</span>
+        </div>
+        {{end}}
+
+        <form method="POST">
+            <div class="form-group">
+                <label for="username">Tên đăng nhập</label>
+                <div class="input-wrap">
+                    <input type="text" id="username" name="username" value="{{.FormUsername}}" placeholder="Nhập tên đăng nhập" required autocomplete="username" autofocus>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Mật khẩu</label>
+                <div class="input-wrap">
+                    <input type="password" id="password" name="password" placeholder="••••••••" required autocomplete="current-password">
+                    <button type="button" class="toggle-pw" onclick="togglePw('password', this)">Hiện</button>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-submit">Đăng Nhập Ngay</button>
+        </form>
+
+        <div class="demo-hint">
+            Tài khoản mẫu: <strong style="color:#38bdf8;">chienbinh</strong> / <strong style="color:#fbbf24;">123456</strong>
+        </div>
+
+        <div class="footer">
+            Chưa có tài khoản? <a href="/register">Đăng ký miễn phí</a> • <a href="/">Trang chủ</a>
+        </div>
+    </div>
+
+    <script>
+        function togglePw(id, btn) {
+            const inp = document.getElementById(id);
+            if (inp.type === 'password') { inp.type = 'text'; btn.innerText = 'Ẩn'; }
+            else { inp.type = 'password'; btn.innerText = 'Hiện'; }
+        }
+    </script>
+</body>
+</html>

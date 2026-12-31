@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Title}}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/app.css">
+    <style>
+        .lesson-layout { display: grid; grid-template-columns: 270px 1fr; gap: 22px; align-items: start; }
+        .lesson-nav-panel {
+            background: #0b1222; border: 1.5px solid #17233b; border-radius: 16px;
+            padding: 16px 12px; position: sticky; top: 76px; display: flex; flex-direction: column; gap: 5px;
+        }
+        .lesson-nav-title { font-size: 11.5px; font-weight: 800; text-transform: uppercase; color: #64748b; padding: 0 8px 8px 8px; letter-spacing: 0.5px; }
+        .lesson-nav-btn {
+            display: flex; align-items: center; justify-content: space-between; gap: 6px;
+            padding: 10px 12px; border-radius: 10px; background: transparent; border: 1px solid transparent;
+            color: #94a3b8; text-align: left; cursor: pointer; transition: 0.18s; font-size: 13px; font-weight: 600;
+        }
+        .lesson-nav-btn:hover { background: rgba(255,255,255,0.04); color: #fff; }
+        .lesson-nav-btn.active { background: rgba(2, 132, 199, 0.18); border-color: rgba(56, 189, 248, 0.45); color: #38bdf8; }
+        .lesson-nav-btn.completed .done-mark { color: #4ade80; font-weight: 800; }
+
+        .lesson-main { min-width: 0; }
+        .lesson-header-badge {
+            display: inline-flex; align-items: center; gap: 6px; font-family: 'Fira Code', monospace;
+            font-size: 12px; color: #38bdf8; background: rgba(2, 132, 199, 0.14);
+            border: 1px solid rgba(56, 189, 248, 0.35); padding: 4px 12px; border-radius: 99px; margin-bottom: 10px;
+        }
+        .lesson-h1 { font-size: 26px; font-weight: 800; margin-bottom: 10px; color: #fff; }
+        .lesson-lead { font-size: 14.5px; color: #94a3b8; line-height: 1.7; margin-bottom: 22px; }
+
+        .content-box { background: #0b1222; border: 1.5px solid #17233b; border-radius: 16px; padding: 22px; margin-bottom: 18px; }
+        .box-title { font-size: 16.5px; font-weight: 800; color: #fff; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .box-text { font-size: 14px; color: #cbd5e1; line-height: 1.75; margin-bottom: 12px; }
+        .code-container {
+            background: #040711; border: 1px solid #1a2842; border-radius: 10px;
+            padding: 14px 16px; font-family: 'Fira Code', monospace; font-size: 13px;
+            line-height: 1.65; color: #e2e8f0; overflow-x: auto; white-space: pre;
+        }
+        .btn-try-code {
+            background: rgba(52, 211, 153, 0.14); border: 1px solid #34d399; color: #34d399;
+            padding: 5px 11px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+        }
+        .btn-try-code:hover { background: #10b981; color: #04110c; }
+
+        .alert-warning {
+            background: rgba(245, 158, 11, 0.09); border-left: 4px solid #fbbf24;
+            padding: 14px 18px; border-radius: 0 12px 12px 0; margin-bottom: 22px;
+        }
+        .alert-warning strong { color: #fbbf24; display: block; margin-bottom: 4px; font-size: 13.5px; }
+        .alert-warning p { font-size: 13px; color: #cbd5e1; line-height: 1.6; }
+
+        /* PYODIDE PLAYGROUND & AUTO-GRADER */
+        .lab-card {
+            background: linear-gradient(180deg, #0a1624 0%, #070d19 100%);
+            border: 2px solid rgba(52, 211, 153, 0.45);
+            border-radius: 18px;
+            padding: 22px;
+            margin-bottom: 24px;
+        }
+        .lab-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+        .lab-status { font-family: 'Fira Code', monospace; font-size: 12px; color: #38bdf8; }
+        .challenge-desc {
+            background: rgba(15, 23, 42, 0.85); border: 1px solid #1e2d4a; border-radius: 12px;
+            padding: 14px 16px; font-size: 13.5px; color: #e2e8f0; line-height: 1.65; margin-bottom: 14px;
+        }
+        .py-editor {
+            width: 100%; min-height: 190px; background: #03060e; border: 1.5px solid #24375a;
+            border-radius: 12px; padding: 14px 16px; color: #e2e8f0; font-family: 'Fira Code', monospace;
+            font-size: 13.5px; line-height: 1.6; resize: vertical; outline: none; tab-size: 4;
+        }
+        .py-editor:focus { border-color: #34d399; box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.14); }
+        .lab-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; align-items: center; }
+        .btn-run-py { background: #1e293b; border: 1.5px solid #38bdf8; color: #38bdf8; padding: 9px 18px; border-radius: 9px; font-weight: 800; font-size: 13.5px; cursor: pointer; }
+        .btn-run-py:hover { background: rgba(56, 189, 248, 0.15); }
+        .btn-grade-py { background: linear-gradient(135deg, #10b981, #059669); border: none; color: #fff; padding: 10px 20px; border-radius: 9px; font-weight: 800; font-size: 13.5px; cursor: pointer; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35); }
+        .btn-grade-py:hover { transform: translateY(-1px); }
+        .btn-reset-py { background: #111a2e; border: 1px solid #24375a; color: #94a3b8; padding: 9px 14px; border-radius: 9px; font-weight: 700; font-size: 13px; cursor: pointer; }
+
+        .console-out {
+            background: #02050b; border: 1px solid #17233b; border-radius: 10px; padding: 12px 14px;
+            font-family: 'Fira Code', monospace; font-size: 12.5px; color: #a7f3d0; min-height: 64px;
+            max-height: 220px; overflow-y: auto; white-space: pre-wrap; margin-bottom: 12px;
+        }
+        .console-out.err { color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+
+        .tests-box { display: flex; flex-direction: column; gap: 8px; }
+        .test-row {
+            padding: 9px 13px; border-radius: 9px; font-size: 13px; font-family: 'Fira Code', monospace;
+            display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+        }
+        .test-pass { background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.4); color: #86efac; }
+        .test-fail { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; }
+
+        .lesson-footer-actions {
+            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+            padding-top: 20px; border-top: 1px solid #17233b;
+        }
+        .btn-battle-now {
+            background: linear-gradient(135deg, #ea580c, #c2410c); color: #fff; padding: 11px 22px;
+            border-radius: 10px; font-weight: 800; font-size: 13.5px; text-decoration: none;
+        }
+        .btn-nav-step {
+            background: #111c33; color: #fff; border: 1px solid #24375a; padding: 10px 16px;
+            border-radius: 9px; font-size: 13px; font-weight: 700; cursor: pointer;
+        }
+        .btn-nav-step:hover { border-color: #38bdf8; }
+
+        @media (max-width: 960px) {
+            .lesson-layout { grid-template-columns: 1fr; }
+            .lesson-nav-panel { position: static; flex-direction: row; overflow-x: auto; }
+            .lesson-nav-title { display: none; }
+            .lesson-nav-btn { white-space: nowrap; }
+        }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+    {{template "sidebar" .}}
+
+    <div class="main-content-shell">
+        <header class="top-bar">
+            <div class="top-bar-left">
+                <button class="mobile-menu-btn" onclick="toggleMobileSidebar()">☰</button>
+                <a href="/courses" style="color:#94a3b8; text-decoration:none; font-size:13px; font-weight:700;">← Lộ trình</a>
+                <span style="font-weight:800; font-size:15px;">🐍 Học & Chạy Python Trực Tiếp</span>
+            </div>
+            <div class="auth-actions">
+                {{if .IsLoggedIn}}
+                    <a href="/profile" class="user-pill">👤 {{.Username}}</a>
+                {{else}}
+                    <a href="/login" class="btn-login">Đăng nhập lưu tiến độ</a>
+                {{end}}
+            </div>
+        </header>
+
+        <main class="page-body">
+            <div class="lesson-layout">
+                <aside class="lesson-nav-panel" id="lesson-sidebar-list">
+                    <div class="lesson-nav-title">10 Bài Học Python</div>
+                    <button class="lesson-nav-btn" data-id="1" onclick="switchLesson(1)"><span>1. Cú pháp & Biến</span><span class="done-mark"></span></button>
+                    <button class="lesson-nav-btn" data-id="2" onclick="switchLesson(2)"><span>2. Luồng điều khiển</span><span class="done-mark"></span></button>
+                    <button class="lesson-nav-btn" data-id="3" onclick="switchLesson(3)"><span>3. Cấu trúc dữ liệu</span><span class="done-mark"></span></button>
+                    <button class="lesson-nav-btn" data-id="4" onclick="switchLesson(4)"><span>4. Hàm & *args</span><span class="done-mark"></span></button>
+                    <button class="lesson-nav-btn" data-id="5" onclick="switchLesson(5)"><span>5. Hướng đối tượng OOP</span><span class="done-mark"></span></button>
+                    <button class="lesson-nav-btn" data-id="6" onclick="switchLesson(6)"><span>6. Tệp tin & JSON</span><span class="done-mark"></span></button>
+                    <button class="lesson-nav-btn" data-id="7" onclick="switchLesson(7)"><span>7. Pythonic & Generator</span><span class="done-mark"></span></button>
+                    <button class="lesson-nav-btn" data-id="8" onclick="switchLesson(8)"><span>8. Bất đồng bộ Asyncio</span><span class="done-mark"></span></button>
+                    <button class="lesson-nav-btn" data-id="9" onclick="switchLesson(9)"><span>9. Thuật toán & Big-O</span><span class="done-mark"></span></button>
+                    <button class="lesson-nav-btn" data-id="10" onclick="switchLesson(10)"><span>10. Type Hints & Test</span><span class="done-mark"></span></button>
+                </aside>
+
+                <div class="lesson-main">
+                    <div id="lesson-content-area"></div>
+
+                    <!-- INTERACTIVE PYTHON RUNNER + AUTO-GRADER -->
+                    <section class="lab-card" id="python-lab-section">
+                        <div class="lab-head">
+                            <h3 style="font-size:17px; font-weight:800; color:#34d399;">🧪 Thực Hành Viết Code Python (Chấm Test Tự Động)</h3>
+                            <span class="lab-status" id="py-engine-status">⚡ Pyodide WebAssembly (nhấn Chạy để khởi động)</span>
+                        </div>
+                        <div class="challenge-desc" id="challenge-prompt"></div>
+
+                        <textarea id="py-code-editor" class="py-editor" spellcheck="false"></textarea>
+
+                        <div class="lab-actions">
+                            <button class="btn-grade-py" onclick="submitChallengeCode()">✅ Chấm Bài (Chạy Test-Case)</button>
+                            <button class="btn-run-py" onclick="runEditorCode()">▶ Chạy Thử (Ctrl+Enter)</button>
+                            <button class="btn-reset-py" onclick="resetStarterCode()">↺ Code Mẫu</button>
+                            <button class="btn-reset-py" onclick="markLessonManual()" style="margin-left:auto;">✓ Đánh dấu đã đọc</button>
+                        </div>
+
+                        <div style="font-size:12px; font-weight:700; color:#94a3b8; margin-bottom:6px;">OUTPUT CONSOLE:</div>
+                        <div id="py-console-output" class="console-out"># Kết quả print() và thông báo lỗi sẽ hiển thị tại đây...</div>
+
+                        <div id="py-tests-results" class="tests-box"></div>
+                    </section>
+
+                    <div class="lesson-footer-actions">
+                        <button class="btn-nav-step" id="btn-prev" onclick="prevLesson()">← Bài trước</button>
+                        <a href="#" id="btn-battle-link" class="btn-battle-now">⚔️ Khiêu Chiến Map Này Ngay</a>
+                        <button class="btn-nav-step" id="btn-next" onclick="nextLesson()">Bài tiếp theo →</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script src="/static/pyodide_runner.js"></script>
+<script>
+    const COMPLETED_LESSONS = {
+        {{if .User}}{{range $k, $v := .User.CompletedLessons}}{{if $v}}{{$k}}: true,{{end}}{{end}}{{end}}
+    };
+
+    const LESSON_DATABASE = {
+        1: {
+            id: 1, tag: "BÀI 01 • NỀN TẢNG CƠ BẢN",
+            title: "Cú Pháp Cơ Bản, Khai Báo Biến & Kiểu Dữ Liệu",
+            lead: "Python có cú pháp trong sáng như tiếng Anh. Bạn không cần khai báo kiểu phức tạp, Python tự nhận biết kiểu dữ liệu theo giá trị gán.",
+            sections: [
+                {
+                    title: "1. Biến (Variable) & Kiểu dữ liệu cơ bản",
+                    text: "Biến giống như chiếc hộp dán nhãn chứa giá trị: <code>str</code> (chuỗi), <code>int</code> (số nguyên), <code>float</code> (số thực), <code>bool</code> (đúng/sai).",
+                    rawCode: `ten = "PyArena"\ntuoi = 20\ndiem = 9.5\ndang_hoc = True\nprint(f"Chào {ten}, tuổi: {tuoi}, điểm: {diem}")`
+                },
+                {
+                    title: "2. Phép toán số học cần nhớ",
+                    text: "Toán tử chia <code>/</code> luôn trả về <code>float</code>. Chia lấy nguyên dùng <code>//</code>, lấy dư dùng <code>%</code>, lũy thừa dùng <code>**</code>.",
+                    rawCode: `print("10 / 3  =", 10 / 3)\nprint("10 // 3 =", 10 // 3)\nprint("10 % 3  =", 10 % 3)\nprint("2 ** 3  =", 2 ** 3)`
+                }
+            ],
+            pitfall: { title: "Bẫy lỗi phổ biến:", text: "Tên biến không được bắt đầu bằng chữ số (vd: <code>2name</code>) và không chứa dấu gạch ngang <code>-</code>." },
+            challenge: {
+                id: "lesson_1_rect",
+                desc: "<strong>Bài tập:</strong> Viết hàm <code>tinh_chu_vi_dien_tich(rong, dai)</code> trả về một tuple <code>(chu_vi, dien_tich)</code> của hình chữ nhật.",
+                starter: `def tinh_chu_vi_dien_tich(rong, dai):\n    # Viết code của bạn tại đây\n    chu_vi = 0\n    dien_tich = 0\n    return (chu_vi, dien_tich)\n\nprint(tinh_chu_vi_dien_tich(3, 5))`,
+                tests: [
+                    { name: "Test 1: rong=3, dai=5 -> (16, 15)", check: "assert tinh_chu_vi_dien_tich(3, 5) == (16, 15), f'Nhận được {tinh_chu_vi_dien_tich(3, 5)}'" },
+                    { name: "Test 2: rong=10, dai=4 -> (28, 40)", check: "assert tinh_chu_vi_dien_tich(10, 4) == (28, 40)" },
+                    { name: "Test 3: rong=2.5, dai=4 -> (13.0, 10.0)", check: "assert tinh_chu_vi_dien_tich(2.5, 4) == (13.0, 10.0)" }
+                ]
+            }
+        },
+        2: {
+            id: 2, tag: "BÀI 02 • ĐIỀU KHIỂN CHƯƠNG TRÌNH",
+            title: "Câu Lệnh Rẽ Nhánh If-Else & Vòng Lặp For/While",
+            lead: "Python dùng thụt đầu dòng (4 dấu cách) để phân chia khối lệnh rẽ nhánh và vòng lặp.",
+            sections: [
+                {
+                    title: "1. Rẽ nhánh If - Elif - Else",
+                    text: "Kiểm tra các điều kiện theo thứ tự từ trên xuống dưới.",
+                    rawCode: `diem = 8.5\nif diem >= 9.0:\n    print("Chiến binh xuất sắc!")\nelif diem >= 7.0:\n    print("Đạt loại Khá!")\nelse:\n    print("Cần rèn luyện thêm!")`
+                },
+                {
+                    title: "2. Vòng lặp For với range()",
+                    text: "<code>range(start, stop)</code> lặp từ <code>start</code> đến <code>stop - 1</code>.",
+                    rawCode: `tong = 0\nfor i in range(1, 6):\n    tong += i\nprint("Tổng 1..5 =", tong)`
+                }
+            ],
+            pitfall: { title: "Bẫy lỗi phổ biến:", text: "Quên dấu hai chấm <code>:</code> sau <code>if/for/while</code> hoặc thụt dòng không đều gây <code>IndentationError</code>." },
+            challenge: {
+                id: "lesson_2_evensum",
+                desc: "<strong>Bài tập:</strong> Viết hàm <code>tong_so_chan(n)</code> tính tổng tất cả các số nguyên dương chẵn từ <code>1</code> đến <code>n</code> (bao gồm cả <code>n</code> nếu chẵn).",
+                starter: `def tong_so_chan(n):\n    tong = 0\n    # Dùng vòng lặp for và if kiểm tra số chẵn\n    return tong\n\nprint(tong_so_chan(10))`,
+                tests: [
+                    { name: "Test 1: n=10 -> 30 (2+4+6+8+10)", check: "assert tong_so_chan(10) == 30, f'Nhận được {tong_so_chan(10)}'" },
+                    { name: "Test 2: n=5 -> 6 (2+4)", check: "assert tong_so_chan(5) == 6" },
+                    { name: "Test 3: n=1 -> 0", check: "assert tong_so_chan(1) == 0" }
+                ]
+            }
+        },
+        3: {
+            id: 3, tag: "BÀI 03 • CẤU TRÚC DỮ LIỆU",
+            title: "Bộ Tứ Cốt Lõi: List, Tuple, Dictionary & Set",
+            lead: "Chọn đúng cấu trúc dữ liệu giúp code ngắn gọn và đạt tốc độ tra cứu tối ưu.",
+            sections: [
+                {
+                    title: "1. List, Tuple, Dict & Set",
+                    text: "• <strong>List []</strong>: sửa được, có thứ tự.<br>• <strong>Tuple ()</strong>: bất biến.<br>• <strong>Dict {}</strong>: cặp Key: Value tra cứu O(1).<br>• <strong>Set {}</strong>: loại bỏ phần tử trùng lặp.",
+                    rawCode: `mon = ["Python", "Go"]\nmon.append("AI")\nplayer = {"name": "Chiến Binh", "elo": 1250}\nuniq = {1, 2, 2, 3, 3}\nprint(mon, player.get("elo"), uniq)`
+                }
+            ],
+            pitfall: { title: "Bẫy lỗi phổ biến:", text: "Không thể gán sửa phần tử của Tuple (<code>t[0] = 5</code> gây <code>TypeError</code>). Dùng <code>dict.get(k, 0)</code> để tránh <code>KeyError</code>." },
+            challenge: {
+                id: "lesson_3_freq",
+                desc: "<strong>Bài tập:</strong> Viết hàm <code>dem_tan_suat(items)</code> nhận vào một List và trả về một Dictionary đếm số lần xuất hiện của từng phần tử.",
+                starter: `def dem_tan_suat(items):\n    ket_qua = {}\n    # Duyệt qua items và cập nhật ket_qua\n    return ket_qua\n\nprint(dem_tan_suat(["py", "go", "py", "ai"]))`,
+                tests: [
+                    { name: 'Test 1: ["py", "go", "py"] -> {"py": 2, "go": 1}', check: 'assert dem_tan_suat(["py", "go", "py"]) == {"py": 2, "go": 1}' },
+                    { name: "Test 2: [1, 1, 2, 3, 1] -> {1: 3, 2: 1, 3: 1}", check: "assert dem_tan_suat([1, 1, 2, 3, 1]) == {1: 3, 2: 1, 3: 1}" },
+                    { name: "Test 3: [] -> {}", check: "assert dem_tan_suat([]) == {}" }
+                ]
+            }
+        },
+        4: {
+            id: 4, tag: "BÀI 04 • HÀM & TÁI SỬ DỤNG MÃ",
+            title: "Định Nghĩa Hàm, Tham Số *args, **kwargs & Lambda",
+            lead: "Gói gọn logic thành hàm giúp code sạch, dễ kiểm thử và tái sử dụng nhiều nơi.",
+            sections: [
+                {
+                    title: "1. Tham số mặc định, *args & Lambda",
+                    text: "<code>*args</code> nhận vô hạn tham số vị trí dưới dạng Tuple. <code>lambda</code> viết hàm ngắn gọn 1 dòng.",
+                    rawCode: `def tinh_tong(*args):\n    return sum(args)\n\nnhan_doi = lambda x: x * 2\nprint(tinh_tong(1, 2, 3, 4), nhan_doi(7))`
+                }
+            ],
+            pitfall: { title: "Bẫy lỗi phổ biến:", text: "Đừng nhầm lẫn <code>print()</code> với <code>return</code>. Hàm không có <code>return</code> sẽ trả về <code>None</code>." },
+            challenge: {
+                id: "lesson_4_avg",
+                desc: "<strong>Bài tập:</strong> Viết hàm <code>tinh_trung_binh(*args)</code> trả về giá trị trung bình cộng của tất cả các số truyền vào (nếu không truyền số nào thì trả về <code>0</code>).",
+                starter: `def tinh_trung_binh(*args):\n    # Trả về 0 nếu args rỗng, ngược lại trả về sum(args)/len(args)\n    pass\n\nprint(tinh_trung_binh(10, 20, 30))`,
+                tests: [
+                    { name: "Test 1: (10, 20, 30) -> 20.0", check: "assert tinh_trung_binh(10, 20, 30) == 20.0" },
+                    { name: "Test 2: (5, 6) -> 5.5", check: "assert tinh_trung_binh(5, 6) == 5.5" },
+                    { name: "Test 3: không tham số -> 0", check: "assert tinh_trung_binh() == 0" }
+                ]
+            }
+        },
+        5: {
+            id: 5, tag: "BÀI 05 • HƯỚNG ĐỐI TƯỢNG (OOP)",
+            title: "Lập Trình Hướng Đối Tượng: Class, __init__ & Method",
+            lead: "Mô hình hóa thực thể game/hệ thống thành Class có thuộc tính và phương thức riêng.",
+            sections: [
+                {
+                    title: "1. Class & Phương thức khởi tạo __init__",
+                    text: "<code>self</code> đại diện cho chính đối tượng đang thao tác.",
+                    rawCode: `class Hero:\n    def __init__(self, name, hp):\n        self.name = name\n        self.hp = hp\n    def info(self):\n        return f"{self.name} ({self.hp} HP)"\n\nh = Hero("Warrior", 100)\nprint(h.info())`
+                }
+            ],
+            pitfall: { title: "Bẫy lỗi phổ biến:", text: "Quên tham số <code>self</code> đầu tiên ở phương thức trong Class sẽ gây lỗi <code>TypeError</code>." },
+            challenge: {
+                id: "lesson_5_fighter",
+                desc: "<strong>Bài tập:</strong> Hoàn thiện class <code>Fighter(name, hp)</code> với 2 phương thức: <code>take_damage(dmg)</code> trừ máu (không giảm xuống dưới 0) và <code>is_alive()</code> trả về <code>True</code> nếu <code>hp > 0</code>.",
+                starter: `class Fighter:\n    def __init__(self, name, hp):\n        self.name = name\n        self.hp = hp\n\n    def take_damage(self, dmg):\n        # Trừ máu, đảm bảo self.hp >= 0\n        pass\n\n    def is_alive(self):\n        return False\n\nf = Fighter("KiemSi", 100)\nf.take_damage(40)\nprint(f.hp, f.is_alive())`,
+                tests: [
+                    { name: "Test 1: Trừ 40 từ 100 còn 60 và còn sống", check: "f = Fighter('A', 100); f.take_damage(40); assert f.hp == 60 and f.is_alive() is True" },
+                    { name: "Test 2: Sát thương vượt HP thì HP = 0 và không còn sống", check: "f = Fighter('B', 50); f.take_damage(90); assert f.hp == 0 and f.is_alive() is False" }
+                ]
+            }
+        },
+        6: {
+            id: 6, tag: "BÀI 06 • XỬ LÝ TỆP & JSON",
+            title: "Đọc Ghi Tệp With Open & Xử Lý Dữ Liệu JSON",
+            lead: "Module chuẩn <code>json</code> giúp chuyển đổi qua lại giữa chuỗi JSON API và Dictionary/List Python cực nhanh.",
+            sections: [
+                {
+                    title: "1. Parse JSON với json.loads & json.dumps",
+                    text: "Dùng <code>json.loads(s)</code> để đọc chuỗi JSON thành cấu trúc Python.",
+                    rawCode: `import json\nraw = '[{"name": "An", "score": 95}, {"name": "Binh", "score": 70}]'\nplayers = json.loads(raw)\nfor p in players:\n    print(p["name"], "->", p["score"])`
+                }
+            ],
+            pitfall: { title: "Bẫy lỗi phổ biến:", text: "Mở file bằng <code>'w'</code> sẽ xóa toàn bộ nội dung cũ; hãy dùng <code>'a'</code> nếu muốn ghi nối tiếp." },
+            challenge: {
+                id: "lesson_6_json",
+                desc: "<strong>Bài tập:</strong> Viết hàm <code>loc_diem_cao(json_str, min_score)</code> parse chuỗi JSON (danh sách dict có <code>name</code> và <code>score</code>) và trả về List tên những người có <code>score >= min_score</code>.",
+                starter: `import json\n\ndef loc_diem_cao(json_str, min_score):\n    data = json.loads(json_str)\n    # Trả về danh sách tên có score >= min_score\n    return []\n\ns = '[{"name":"A","score":90},{"name":"B","score":50},{"name":"C","score":80}]'\nprint(loc_diem_cao(s, 80))`,
+                tests: [
+                    { name: "Test 1: Lọc >= 80 -> ['A', 'C']", check: `assert loc_diem_cao('[{"name":"A","score":90},{"name":"B","score":50},{"name":"C","score":80}]', 80) == ["A", "C"]` },
+                    { name: "Test 2: Lọc >= 100 -> []", check: `assert loc_diem_cao('[{"name":"A","score":90}]', 100) == []` }
+                ]
+            }
+        },
+        7: {
+            id: 7, tag: "BÀI 07 • PYTHONIC & GENERATOR",
+            title: "List Comprehension, Generator Yield & Decorator",
+            lead: "Viết code ngắn gọn, rõ ràng và tối ưu bộ nhớ theo chuẩn Pythonic.",
+            sections: [
+                {
+                    title: "1. List Comprehension & Generator",
+                    text: "Comprehension tạo List chỉ trong 1 dòng; Generator <code>yield</code> sinh dữ liệu lười tiết kiệm RAM.",
+                    rawCode: `squares = [x**2 for x in range(10) if x % 2 == 0]\nprint("Bình phương số chẵn:", squares)\n\ndef gen_up(n):\n    for i in range(1, n+1):\n        yield i * 10\nprint("Generator:", list(gen_up(4)))`
+                }
+            ],
+            pitfall: { title: "Bẫy lỗi phổ biến:", text: "Generator chỉ duyệt được 1 lần; sau khi duyệt hết sẽ rỗng nếu không khởi tạo lại." },
+            challenge: {
+                id: "lesson_7_comp",
+                desc: "<strong>Bài tập:</strong> Viết hàm <code>binh_phuong_so_chan(nums)</code> trả về List chứa bình phương của các số chẵn có trong <code>nums</code>.",
+                starter: `def binh_phuong_so_chan(nums):\n    # Gợi ý: dùng List Comprehension [x**2 for x in nums if ...]\n    return []\n\nprint(binh_phuong_so_chan([1, 2, 3, 4, 5, 6]))`,
+                tests: [
+                    { name: "Test 1: [1,2,3,4,5,6] -> [4, 16, 36]", check: "assert binh_phuong_so_chan([1, 2, 3, 4, 5, 6]) == [4, 16, 36]" },
+                    { name: "Test 2: [1, 3, 5] -> []", check: "assert binh_phuong_so_chan([1, 3, 5]) == []" },
+                    { name: "Test 3: [-2, 0, 3] -> [4, 0]", check: "assert binh_phuong_so_chan([-2, 0, 3]) == [4, 0]" }
+                ]
+            }
+        },
+        8: {
+            id: 8, tag: "BÀI 08 • BẤT ĐỒNG BỘ ASYNCIO",
+            title: "Lập Trình Bất Đồng Bộ Với Asyncio, Async & Await",
+            lead: "Xử lý nhiều tác vụ I/O song song mà không làm nghẽn luồng chính bằng <code>async def</code> và <code>await</code>.",
+            sections: [
+                {
+                    title: "1. Coroutine & asyncio.gather",
+                    text: "Hàm khai báo với <code>async def</code> trả về một Coroutine Object; dùng <code>await</code> để chờ kết quả không chặn Event Loop.",
+                    rawCode: `import inspect\n\nasync def chao(ten):\n    return f"Xin chào async {ten}!"\n\nprint("Là coroutine function?", inspect.iscoroutinefunction(chao))`
+                }
+            ],
+            pitfall: { title: "Bẫy lỗi phổ biến:", text: "Gọi <code>time.sleep()</code> trong hàm <code>async</code> sẽ chặn toàn bộ Event Loop — luôn dùng <code>await asyncio.sleep()</code>." },
+            challenge: {
+                id: "lesson_8_async",
+                desc: "<strong>Bài tập:</strong> Viết một hàm bất đồng bộ (<code>async def</code>) tên <code>tinh_binh_phuong_async(x)</code> trả về <code>x * x</code>.",
+                starter: `async def tinh_binh_phuong_async(x):\n    # Trả về x * x trong coroutine\n    pass`,
+                tests: [
+                    { name: "Test 1: Phải là async def (coroutine function)", check: "import inspect; assert inspect.iscoroutinefunction(tinh_binh_phuong_async), 'Hàm phải khai báo bằng async def'" },
+                    { name: "Test 2: Kết quả trả về của x=7 là 49", check: "coro = tinh_binh_phuong_async(7)\ntry:\n    coro.send(None)\n    assert False\nexcept StopIteration as e:\n    assert e.value == 49, f'Nhận được {e.value}'" },
+                    { name: "Test 3: Kết quả trả về của x=-5 là 25", check: "coro = tinh_binh_phuong_async(-5)\ntry:\n    coro.send(None)\n    assert False\nexcept StopIteration as e:\n    assert e.value == 25" }
+                ]
+            }
+        },
+        9: {
+            id: 9, tag: "BÀI 09 • THUẬT TOÁN & BIG-O",
+            title: "Độ Phức Tạp Big-O & Kỹ Thuật Hash Map O(n)",
+            lead: "Tối ưu từ <code>O(n²)</code> xuống <code>O(n)</code> bằng cách dùng Dictionary/Set để tra cứu phần bù trong <code>O(1)</code>.",
+            sections: [
+                {
+                    title: "1. So sánh O(1) vs O(n)",
+                    text: "Kiểm tra <code>x in my_set</code> hoặc <code>x in my_dict</code> chỉ tốn O(1) trung bình thay vì duyệt hết List O(n).",
+                    rawCode: `nums = [2, 7, 11, 15]\ntarget = 9\nseen = {}\nfor i, n in enumerate(nums):\n    if target - n in seen:\n        print("Tìm thấy cặp chỉ số:", [seen[target - n], i])\n    seen[n] = i`
+                }
+            ],
+            pitfall: { title: "Bẫy lỗi phổ biến:", text: "Dùng <code>x in list</code> bên trong vòng lặp <code>for</code> sẽ tạo thành độ phức tạp O(n²)." },
+            challenge: {
+                id: "lesson_9_twosum",
+                desc: "<strong>Bài tập kinh điển Two Sum:</strong> Viết hàm <code>two_sum(nums, target)</code> trả về list gồm 2 chỉ số <code>[i, j]</code> (<code>i < j</code>) sao cho <code>nums[i] + nums[j] == target</code>.",
+                starter: `def two_sum(nums, target):\n    seen = {}\n    # Dùng dict seen để tìm chỉ số trong O(n)\n    return []\n\nprint(two_sum([2, 7, 11, 15], 9))`,
+                tests: [
+                    { name: "Test 1: [2,7,11,15], target=9 -> [0, 1]", check: "assert two_sum([2, 7, 11, 15], 9) == [0, 1]" },
+                    { name: "Test 2: [3,2,4], target=6 -> [1, 2]", check: "assert two_sum([3, 2, 4], 6) == [1, 2]" },
+                    { name: "Test 3: [3,3], target=6 -> [0, 1]", check: "assert two_sum([3, 3], 6) == [0, 1]" }
+                ]
+            }
+        },
+        10: {
+            id: 10, tag: "BÀI 10 • KIẾN TRÚC & KIỂM THỬ",
+            title: "Type Hints, Xử Lý Ngoại Lệ & Kiểm Thử Với Assert",
+            lead: "Code đạt chuẩn Production luôn rõ ràng về kiểu dữ liệu (Type Hints), xử lý ngoại lệ an toàn và có unit test tự động.",
+            sections: [
+                {
+                    title: "1. Type Hints & Assert Unit Test",
+                    text: "Khai báo kiểu đầu vào và đầu ra giúp IDE và đội nhóm đọc hiểu ngay lập tức.",
+                    rawCode: `def cong(a: int, b: int) -> int:\n    return a + b\n\nassert cong(2, 3) == 5\nassert cong(-1, 1) == 0\nprint("Tất cả unit tests đều PASS!")`
+                }
+            ],
+            pitfall: { title: "Bẫy lỗi phổ biến:", text: "Bắt ngoại lệ quá rộng (<code>except:</code> trần) dễ che giấu lỗi logic; hãy bắt đúng lớp lỗi như <code>ZeroDivisionError</code> hoặc <code>ValueError</code>." },
+            challenge: {
+                id: "lesson_10_safediv",
+                desc: "<strong>Bài tập:</strong> Viết hàm <code>chia_an_toan(a: float, b: float)</code> trả về <code>a / b</code> (làm tròn 2 chữ số thập phân bằng <code>round(..., 2)</code>). Nếu <code>b == 0</code>, bắt lỗi và trả về <code>None</code> thay vì crash.",
+                starter: `def chia_an_toan(a: float, b: float):\n    try:\n        # Trả về round(a / b, 2)\n        pass\n    except ZeroDivisionError:\n        return None\n\nprint(chia_an_toan(10, 3), chia_an_toan(5, 0))`,
+                tests: [
+                    { name: "Test 1: chia_an_toan(10, 3) -> 3.33", check: "assert chia_an_toan(10, 3) == 3.33" },
+                    { name: "Test 2: chia_an_toan(8, 2) -> 4.0", check: "assert chia_an_toan(8, 2) == 4.0" },
+                    { name: "Test 3: chia_an_toan(5, 0) -> None (không crash)", check: "assert chia_an_toan(5, 0) is None" }
+                ]
+            }
+        }
+    };
+
+    let currentLessonId = parseInt(new URLSearchParams(window.location.search).get('id')) || 1;
+    if (!LESSON_DATABASE[currentLessonId]) currentLessonId = 1;
+
+    function esc(s) {
+        return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function updateSidebarMarks() {
+        document.querySelectorAll('#lesson-sidebar-list .lesson-nav-btn').forEach(btn => {
+            const id = parseInt(btn.getAttribute('data-id'));
+            btn.classList.toggle('active', id === currentLessonId);
+            const done = !!COMPLETED_LESSONS[id];
+            btn.classList.toggle('completed', done);
+            btn.querySelector('.done-mark').innerText = done ? '✓' : `B${id}`;
+        });
+    }
+
+    function renderLesson(lessonId) {
+        const data = LESSON_DATABASE[lessonId];
+        if (!data) return;
+        currentLessonId = lessonId;
+        updateSidebarMarks();
+
+        let html = `
+            <div class="lesson-header-badge">${data.tag}${COMPLETED_LESSONS[lessonId] ? ' • ✓ ĐÃ HOÀN THÀNH' : ''}</div>
+            <h1 class="lesson-h1">${data.title}</h1>
+            <p class="lesson-lead">${data.lead}</p>
+        `;
+
+        data.sections.forEach((sec, idx) => {
+            html += `
+                <div class="content-box">
+                    <div class="box-title">
+                        <span>💡 ${sec.title}</span>
+                        ${sec.rawCode ? `<button class="btn-try-code" onclick="loadExampleToEditor(${lessonId}, ${idx})">▶ Nạp vào Playground</button>` : ''}
+                    </div>
+                    <p class="box-text">${sec.text}</p>
+                    ${sec.rawCode ? `<div class="code-container">${esc(sec.rawCode)}</div>` : ''}
+                </div>
+            `;
+        });
+
+        if (data.pitfall) {
+            html += `
+                <div class="alert-warning">
+                    <strong>⚠️ ${data.pitfall.title}</strong>
+                    <p>${data.pitfall.text}</p>
+                </div>
+            `;
+        }
+
+        document.getElementById('lesson-content-area').innerHTML = html;
+
+        // Setup Python Challenge Lab
+        document.getElementById('challenge-prompt').innerHTML = data.challenge.desc;
+        document.getElementById('py-code-editor').value = data.challenge.starter;
+        document.getElementById('py-console-output').className = 'console-out';
+        document.getElementById('py-console-output').innerText = '# Nhấn "Chạy Thử" hoặc "Chấm Bài" để thực thi code Python ngay trên trình duyệt...';
+        document.getElementById('py-tests-results').innerHTML = '';
+
+        const battleBtn = document.getElementById('btn-battle-link');
+        battleBtn.href = `/arena/battle?map=${lessonId}`;
+        battleBtn.innerText = `⚔️ Thực Hành Map ${lessonId} Ngay`;
+
+        document.getElementById('btn-prev').style.visibility = lessonId > 1 ? 'visible' : 'hidden';
+        document.getElementById('btn-next').style.visibility = lessonId < 10 ? 'visible' : 'hidden';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function loadExampleToEditor(lessonId, secIdx) {
+        const sec = LESSON_DATABASE[lessonId]?.sections[secIdx];
+        if (!sec || !sec.rawCode) return;
+        document.getElementById('py-code-editor').value = sec.rawCode;
+        document.getElementById('python-lab-section').scrollIntoView({ behavior: 'smooth' });
+        runEditorCode();
+    }
+
+    function resetStarterCode() {
+        document.getElementById('py-code-editor').value = LESSON_DATABASE[currentLessonId].challenge.starter;
+    }
+
+    async function runEditorCode() {
+        const code = document.getElementById('py-code-editor').value;
+        const outEl = document.getElementById('py-console-output');
+        const statusEl = document.getElementById('py-engine-status');
+        outEl.className = 'console-out';
+        outEl.innerText = '⏳ Đang chạy Python...';
+        try {
+            const res = await PyArenaRunner.runPythonCode(code, msg => statusEl.innerText = msg);
+            if (res.ok) {
+                outEl.innerText = (res.stdout || '(Không có output print)') + `\n\n--- Thực thi trong ${res.ms}ms ---`;
+            } else {
+                outEl.className = 'console-out err';
+                outEl.innerText = (res.stdout ? res.stdout + '\n' : '') + res.stderr;
+            }
+        } catch (err) {
+            outEl.className = 'console-out err';
+            outEl.innerText = '❌ ' + err.message;
+        }
+    }
+
+    async function submitChallengeCode() {
+        const lesson = LESSON_DATABASE[currentLessonId];
+        const code = document.getElementById('py-code-editor').value;
+        const outEl = document.getElementById('py-console-output');
+        const testsEl = document.getElementById('py-tests-results');
+        const statusEl = document.getElementById('py-engine-status');
+
+        outEl.className = 'console-out';
+        outEl.innerText = '⏳ Đang biên dịch và chấm test-case tự động...';
+        testsEl.innerHTML = '';
+
+        try {
+            const res = await PyArenaRunner.gradePythonChallenge(code, lesson.challenge.tests, msg => statusEl.innerText = msg);
+            if (res.compileError) {
+                outEl.className = 'console-out err';
+                outEl.innerText = res.compileError;
+                return;
+            }
+            outEl.innerText = (res.stdout || '(Chạy thành công không có lỗi cú pháp)') + `\n--- Chấm xong trong ${res.ms}ms ---`;
+
+            testsEl.innerHTML = res.results.map(r => `
+                <div class="test-row ${r.passed ? 'test-pass' : 'test-fail'}">
+                    <span>${r.passed ? '✅ PASS' : '❌ FAIL'} — ${esc(r.name)}</span>
+                    ${r.error ? `<span style="font-size:12px;">${esc(r.error)}</span>` : ''}
+                </div>
+            `).join('');
+
+            if (res.allPassed) {
+                COMPLETED_LESSONS[currentLessonId] = true;
+                updateSidebarMarks();
+                const banner = document.createElement('div');
+                banner.className = 'test-row test-pass';
+                banner.style.fontWeight = '800';
+                banner.innerText = '🏆 CHÍNH XÁC 100%! Bạn đã vượt qua thử thách Python và hoàn thành Bài ' + currentLessonId + '!';
+                testsEl.prepend(banner);
+
+                fetch('/api/progress/challenge', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ challengeId: lesson.challenge.id, lessonId: currentLessonId })
+                }).then(r => r.json()).then(d => {
+                    if (d.saved && d.isNew) {
+                        banner.innerText += ` (+Elo thưởng -> ${d.newElo} Elo!)`;
+                    }
+                }).catch(() => {});
+            }
+        } catch (err) {
+            outEl.className = 'console-out err';
+            outEl.innerText = '❌ ' + err.message;
+        }
+    }
+
+    async function markLessonManual() {
+        COMPLETED_LESSONS[currentLessonId] = true;
+        updateSidebarMarks();
+        const res = await fetch('/api/progress/lesson', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ lessonId: currentLessonId })
+        }).then(r => r.json()).catch(() => ({}));
+        const outEl = document.getElementById('py-console-output');
+        outEl.className = 'console-out';
+        outEl.innerText = res.saved
+            ? `✅ Đã lưu tiến độ hoàn thành Bài ${currentLessonId}! (Elo hiện tại: ${res.newElo})`
+            : `✅ Đã đánh dấu hoàn thành Bài ${currentLessonId} trên phiên này (đăng nhập để lưu vĩnh viễn).`;
+    }
+
+    function switchLesson(id) {
+        history.pushState(null, '', `/lesson?id=${id}`);
+        renderLesson(id);
+    }
+    function prevLesson() { if (currentLessonId > 1) switchLesson(currentLessonId - 1); }
+    function nextLesson() { if (currentLessonId < 10) switchLesson(currentLessonId + 1); }
+
+    PyArenaRunner.enhanceEditorTextarea(document.getElementById('py-code-editor'), runEditorCode);
+    renderLesson(currentLessonId);
+</script>
+</body>
+</html>
