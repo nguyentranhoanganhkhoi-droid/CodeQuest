@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Title}}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&family=Orbitron:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/app.css">
+    <style>
+        .hero-cd {
+            background: radial-gradient(circle at 18% 20%, rgba(0, 242, 254, 0.16), transparent 50%), radial-gradient(circle at 82% 80%, rgba(255, 107, 0, 0.18), transparent 50%), #070e20;
+            border: 1.5px solid rgba(255, 107, 0, 0.42); border-radius: 20px; padding: 24px 28px;
+            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+        }
+        .hero-cd h1 { font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif; font-size: 24px; font-weight: 900; background: linear-gradient(90deg, #00f2fe, #fff, #ff6b00); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        .lobby-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px; }
+        .btn-main-fire {
+            width: 100%; background: linear-gradient(135deg, #ff6b00, #e11d48); color: #fff; border: none;
+            padding: 13px 20px; border-radius: 12px; font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif;
+            font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 8px 24px rgba(255, 107, 0, 0.35);
+        }
+        .btn-cyan {
+            background: linear-gradient(135deg, #00d2ff, #0284c7); color: #fff; border: none;
+            padding: 10px 18px; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer;
+        }
+        .btn-outline { background: rgba(0, 242, 254, 0.1); border: 1.5px solid rgba(0, 242, 254, 0.4); color: #00f2fe; padding: 9px 15px; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer; }
+        .btn-danger { background: rgba(244, 63, 94, 0.16); border: 1.5px solid rgba(244, 63, 94, 0.45); color: #fda4af; padding: 9px 15px; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer; }
+
+        .inp-dark, .sel-dark {
+            background: #040814; border: 1.5px solid rgba(0, 242, 254, 0.3); color: #fff;
+            padding: 10px 12px; border-radius: 10px; font-size: 13.5px; outline: none; width: 100%;
+        }
+        .room-row { background: #040814; border: 1px solid rgba(0, 242, 254, 0.22); border-radius: 12px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+
+        /* BATTLE HUD */
+        .duel-topbar {
+            background: #070e20; border: 1.5px solid rgba(255, 107, 0, 0.45); border-radius: 16px;
+            padding: 14px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+        }
+        .clock-box {
+            font-family: 'Orbitron', monospace; font-size: 26px; font-weight: 900; color: #00f2fe;
+            background: #030611; border: 1.5px solid rgba(0, 242, 254, 0.45); padding: 6px 18px; border-radius: 12px;
+        }
+        .clock-box.low { color: #fb7185; border-color: #f43f5e; animation: cqPulse 1s infinite; }
+
+        .players-bar { display: flex; flex-wrap: wrap; gap: 10px; }
+        .p-chip { background: #040814; border: 1.5px solid rgba(0, 242, 254, 0.3); border-radius: 11px; padding: 8px 14px; font-size: 12.5px; }
+        .p-chip.solved { border-color: #4ade80; background: rgba(74, 222, 128, 0.14); }
+
+        .battle-split { display: grid; grid-template-columns: 1fr 1.2fr; gap: 18px; align-items: start; }
+        .py-editor {
+            width: 100%; min-height: 310px; background: #030611; border: 1.5px solid rgba(0, 242, 254, 0.35);
+            border-radius: 14px; padding: 14px 16px; color: #f8fafc; font-family: 'Fira Code', monospace;
+            font-size: 13.5px; line-height: 1.65; outline: none; resize: vertical; tab-size: 4;
+        }
+        .console-out { background: #02050c; border: 1px solid rgba(0, 242, 254, 0.22); border-radius: 10px; padding: 10px 13px; font-family: 'Fira Code', monospace; font-size: 12px; color: #86efac; min-height: 54px; max-height: 160px; overflow: auto; white-space: pre-wrap; }
+        .test-row { padding: 8px 11px; border-radius: 8px; font-family: 'Fira Code', monospace; font-size: 12px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+        .t-pass { background: rgba(74, 222, 128, 0.14); border: 1px solid rgba(74, 222, 128, 0.45); color: #86efac; }
+        .t-fail { background: rgba(244, 63, 94, 0.15); border: 1px solid rgba(244, 63, 94, 0.45); color: #fda4af; }
+
+        /* POST-MATCH ANALYSIS TABS */
+        .ana-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+        .ana-tab-btn { background: #040814; border: 1.5px solid rgba(0, 242, 254, 0.25); color: #94a3b8; padding: 9px 16px; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer; }
+        .ana-tab-btn.active { background: rgba(0, 242, 254, 0.16); border-color: #00f2fe; color: #00f2fe; }
+
+        @media (max-width: 980px) { .lobby-grid, .battle-split { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    {{template "sidebar" .}}
+
+    <main class="main-container">
+        <div class="top-bar">
+            <div style="display:flex; align-items:center; gap:10px;">
+                <button class="cq-mobile-menu-btn" onclick="toggleCqSidebar()">☰</button>
+                <div class="sys-ready" style="color:#fb923c;"><span class="pulse-dot"></span><span>CODEQUEST // THI ĐẤU CODE SOLO 1V1 (15 PHÚT)</span></div>
+            </div>
+            <div class="auth-btns">
+                <a href="/code-practice" class="btn-outline" style="text-decoration:none;">💻 Luyện Code</a>
+                {{if .IsLoggedIn}}<a href="/profile" class="user-pill-box">👤 {{.Username}}</a>{{else}}<a href="/login" class="btn-login">Đăng nhập tính Elo</a>{{end}}
+            </div>
+        </div>
+
+        <!-- ==================== VIEW 1: SẢNH THI ĐẤU CODE 1V1 ==================== -->
+        <div id="cd-lobby-view" style="display:flex; flex-direction:column; gap:20px;">
+            <section class="hero-cd">
+                <div>
+                    <h1>⚔️ THI ĐẤU CODE SOLO 1V1 — THỜI GIAN 15 PHÚT</h1>
+                    <p style="font-size:13.5px; color:#94a3b8; margin-top:6px; max-width:740px;">
+                        <strong>Thể lệ:</strong> Hệ thống ra chung <strong>1 bài toán Python</strong>, thời gian đếm ngược <strong>15 phút</strong>. Ai vượt qua <strong>100% test-case nhanh nhất</strong> (hoặc pass nhiều test hơn khi hết giờ) sẽ thắng (+30 Elo). Sau trận có <strong>Phân tích từng dòng code</strong> cho cả 2 đấu thủ!
+                    </p>
+                </div>
+                <span id="ws-conn-badge" style="font-family:'Fira Code'; font-size:12px; color:#4ade80;">● Kết nối Server sẵn sàng</span>
+            </section>
+
+            <div class="lobby-grid">
+                <div style="display:flex; flex-direction:column; gap:18px;">
+                    <!-- GHÉP NHANH 1V1 -->
+                    <div class="cq-hud-card">
+                        <h3 style="font-family:'Orbitron',sans-serif; font-size:15px; color:#fb923c; margin-bottom:12px;">⚡ GHÉP TRẬN NGẪU NHIÊN 1V1 (15 PHÚT)</h3>
+                        <div style="margin-bottom:12px;">
+                            <label style="display:block; font-size:12px; color:#94a3b8; margin-bottom:6px; font-weight:700;">Độ khó bài toán:</label>
+                            <select id="qm-diff" class="sel-dark">
+                                <option value="any">🎲 Ngẫu nhiên (Mọi độ khó)</option>
+                                <option value="easy">🌱 Dễ (Cơ bản & Chuỗi)</option>
+                                <option value="medium">🔥 Trung bình (Dict, Hash Map, Số học)</option>
+                                <option value="hard">💎 Khó (Binary Search, Stack, Intervals)</option>
+                            </select>
+                        </div>
+                        <button id="btn-qm" class="btn-main-fire" onclick="startQuickMatch()">⚔️ TÌM ĐỐI THỦ SOLO CODE 1V1</button>
+                        <div id="qm-wait-box" style="display:none; margin-top:12px; background:#040814; border:1px dashed #fb923c; border-radius:10px; padding:12px; text-align:center;">
+                            <div style="color:#fb923c; font-weight:800; font-size:13.5px; margin-bottom:8px;">📡 Đang tìm đối thủ Solo Code 1v1...</div>
+                            <button class="btn-danger" onclick="cancelQuickMatch()">✕ Hủy tìm trận</button>
+                        </div>
+                    </div>
+
+                    <!-- TẠO PHÒNG CÓ ID PHÒNG -->
+                    <div class="cq-hud-card">
+                        <h3 style="font-family:'Orbitron',sans-serif; font-size:15px; color:#00f2fe; margin-bottom:12px;">🔑 TẠO PHÒNG CÓ ID MỜI BẠN BÈ</h3>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+                            <div>
+                                <label style="display:block; font-size:12px; color:#94a3b8; margin-bottom:5px; font-weight:700;">Độ khó bài:</label>
+                                <select id="cr-diff" class="sel-dark">
+                                    <option value="any">🎲 Ngẫu nhiên</option>
+                                    <option value="easy">🌱 Dễ</option>
+                                    <option value="medium">🔥 Trung bình</option>
+                                    <option value="hard">💎 Khó</option>
+                                </select>
+                            </div>
+                            <div style="display:flex; align-items:flex-end;">
+                                <label style="display:flex; align-items:center; gap:7px; font-size:13px; color:#cbd5e1; padding-bottom:8px; cursor:pointer;">
+                                    <input type="checkbox" id="cr-public" checked> 🌐 Hiện ở phòng công khai
+                                </label>
+                            </div>
+                        </div>
+                        <button class="btn-cyan" style="width:100%;" onclick="createCodeRoom()">🚀 Tạo Phòng & Lấy ID Phòng 6 Ký Tự</button>
+                    </div>
+                </div>
+
+                <!-- VÀO BẰNG ID + DANH SÁCH PHÒNG CÔNG KHAI -->
+                <div style="display:flex; flex-direction:column; gap:18px;">
+                    <div class="cq-hud-card">
+                        <h3 style="font-family:'Orbitron',sans-serif; font-size:15px; color:#4ade80; margin-bottom:10px;">🚪 VÀO PHÒNG BẰNG ID PHÒNG</h3>
+                        <div style="display:flex; gap:8px;">
+                            <input type="text" id="join-room-inp" class="inp-dark" placeholder="Nhập ID phòng (VD: C4K8PQ)" maxlength="8" style="font-family:'Fira Code'; text-transform:uppercase;">
+                            <button class="btn-cyan" onclick="joinRoomByCode()">Vào</button>
+                        </div>
+                    </div>
+
+                    <div class="cq-hud-card" style="flex:1;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                            <h3 style="font-family:'Orbitron',sans-serif; font-size:14.5px; color:#00f2fe;">🌐 PHÒNG CODE 1V1 ĐANG MỞ</h3>
+                            <button class="btn-outline" style="padding:5px 10px; font-size:12px;" onclick="loadPublicCodeRooms()">🔄 Làm mới</button>
+                        </div>
+                        <div id="public-rooms-box">
+                            <div style="color:#94a3b8; font-size:13px; text-align:center; padding:22px 0;">Chưa có phòng công khai nào. Hãy tạo phòng mới nhé!</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== VIEW 2: PHÒNG CHỜ CÓ ID PHÒNG ==================== -->
+        <div id="cd-wait-view" class="cq-hud-card" style="display:none; text-align:center; flex-direction:column; align-items:center; gap:16px; padding:34px 24px;">
+            <div style="font-size:44px;">🔑</div>
+            <h2 style="font-family:'Orbitron',sans-serif; font-size:24px; color:#00f2fe;">ID PHÒNG: <span id="wait-room-id" style="color:#fb923c;">------</span></h2>
+            <p id="wait-room-desc" style="color:#cbd5e1; font-size:14px; max-width:520px;">Chia sẻ ID phòng hoặc Link mời bên dưới cho đối thủ — ngay khi đủ 2 người, trận đấu Code 1v1 (15 phút) sẽ tự động bắt đầu!</p>
+            <div id="wait-players-list" style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;"></div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+                <button class="btn-outline" onclick="copyCodeRoomLink()">📋 Sao chép ID & Link Mời</button>
+                <button id="btn-start-solo-host" class="btn-main-fire" style="width:auto; display:none;" onclick="hostStartNow()">⚡ Bắt Đầu Ngay (Luyện 15p)</button>
+                <button class="btn-danger" onclick="location.href='/code-duel'">← Rời phòng</button>
+            </div>
+            {{if .IsLoggedIn}}
+            <div style="width:100%; max-width:500px; background:#040814; border:1px solid rgba(0,242,254,0.28); border-radius:14px; padding:14px; text-align:left;">
+                <div style="font-size:12px; color:#00f2fe; font-weight:800; margin-bottom:8px;">🤝 MỜI BẠN BÈ VÀO SOLO CODE 1V1:</div>
+                <div id="cd-friends-invite-box" style="display:flex; flex-wrap:wrap; gap:8px; font-size:12.5px; color:#94a3b8;">Đang tải danh sách bạn bè...</div>
+            </div>
+            {{end}}
+        </div>
+
+        <!-- ==================== VIEW 3: ĐANG THI ĐẤU 15 PHÚT ==================== -->
+        <div id="cd-battle-view" style="display:none; flex-direction:column; gap:16px;">
+            <div class="duel-topbar">
+                <div>
+                    <div style="font-family:'Fira Code'; font-size:11.5px; color:#fb923c;">PHÒNG <strong id="bt-room-code">------</strong> • THỂ LỆ 1 BÀI • 15 PHÚT</div>
+                    <h2 id="bt-prob-title" style="font-family:'Orbitron','Plus Jakarta Sans',sans-serif; font-size:19px; color:#fff; margin-top:3px;">Bài toán Python</h2>
+                </div>
+                <div id="bt-clock" class="clock-box">15:00</div>
+                <div id="bt-players-bar" class="players-bar"></div>
+            </div>
+
+            <div class="battle-split">
+                <div class="cq-hud-card" style="display:flex; flex-direction:column; gap:12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <strong style="color:#00f2fe; font-size:14px;">📄 ĐỀ BÀI & TEST-CASE</strong>
+                        <span id="bt-py-status" style="font-family:'Fira Code'; font-size:11px; color:#fb923c;">⚡ Pyodide sẵn sàng</span>
+                    </div>
+                    <div id="bt-prob-desc" style="font-size:14px; color:#e2e8f0; line-height:1.65;"></div>
+                    <pre id="bt-prob-ex" style="background:#030611; border:1px dashed rgba(255,107,0,0.35); border-radius:10px; padding:10px 12px; font-family:'Fira Code'; font-size:12px; color:#7dd3fc; white-space:pre-wrap;"></pre>
+                    <div style="font-size:11.5px; font-weight:800; color:#94a3b8;">OUTPUT CONSOLE:</div>
+                    <div id="bt-console" class="console-out"># Nhấn "Chạy Thử" hoặc "Nộp Bài Chấm Test"...</div>
+                    <div id="bt-tests-box" style="display:flex; flex-direction:column; gap:6px;"></div>
+                </div>
+
+                <div class="cq-hud-card" style="display:flex; flex-direction:column; gap:12px;">
+                    <strong style="color:#4ade80; font-size:14px;">💻 TRÌNH SOẠN THẢO PYTHON 3.12</strong>
+                    <textarea id="bt-editor" class="py-editor" spellcheck="false"></textarea>
+                    <div style="display:flex; flex-wrap:wrap; gap:10px;">
+                        <button class="btn-main-fire" style="width:auto; flex:1;" onclick="submitDuelCode()">🚀 NỘP BÀI & CHẤM TEST</button>
+                        <button class="btn-outline" onclick="runDuelCodeOnly()">▶ Chạy Thử (Ctrl+Enter)</button>
+                        <button class="btn-danger" onclick="finishDuelEarly()">🏁 Chốt Bài</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== VIEW 4: KẾT THÚC & PHÂN TÍCH BÀI CODE SAU TRẬN ==================== -->
+        <div id="cd-result-view" style="display:none; flex-direction:column; gap:18px;">
+            <section class="hero-cd" style="border-color:rgba(74,222,128,0.55);">
+                <div>
+                    <div id="res-reason" style="font-family:'Fira Code'; font-size:12.5px; color:#fb923c;"></div>
+                    <h1 id="res-winner-title" style="margin-top:4px;">🏆 KẾT QUẢ TRẬN ĐẤU CODE 1V1</h1>
+                </div>
+                <div style="display:flex; gap:10px;">
+                    <button class="btn-main-fire" style="width:auto;" onclick="location.href='/code-duel'">⚔️ Thi Đấu Trận Mới</button>
+                    <a href="/code-practice" class="btn-outline" style="text-decoration:none;">💻 Luyện Code</a>
+                </div>
+            </section>
+
+            <div id="res-scoreboard" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px;"></div>
+
+            <div class="cq-hud-card">
+                <h2 style="font-family:'Orbitron','Plus Jakarta Sans',sans-serif; font-size:16px; color:#00f2fe; margin-bottom:14px;">🔍 PHÂN TÍCH BÀI CODE SAU TRẬN (TỪNG DÒNG + BIG-O)</h2>
+                <div class="ana-tabs" id="post-ana-tabs"></div>
+                <div id="post-ana-content">
+                    <div style="color:#00f2fe; padding:16px;">⏳ Đang phân tích từng dòng code của các đấu thủ bằng Python AST...</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/static/pyodide_runner.js"></script>
+    <script>
+        const MY_USER = "{{.Username}}" || ("Khách_" + Math.floor(100 + Math.random() * 899));
+        let ws = null;
+        let currentRoomCode = "";
+        let activeProblem = null;
+        let remainingSec = 900;
+        let localClockTimer = null;
+        let postMatchData = null;
+        let postAnalysisCache = {};
+        let autoInviteTarget = new URLSearchParams(window.location.search).get('invite') || "";
+
+        function esc(s) { return String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+        function fmtTime(sec) {
+            sec = Math.max(0, sec || 0);
+            return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+        }
+
+        function connectWs() {
+            const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${proto}//${window.location.host}/ws/code-duel?gname=${encodeURIComponent(MY_USER)}`);
+
+            ws.onopen = () => {
+                document.getElementById('ws-conn-badge').innerText = '● Đã kết nối Server 1v1';
+                const joinCode = new URLSearchParams(window.location.search).get('room');
+                if (joinCode) {
+                    ws.send(JSON.stringify({ action: 'join_room', roomCode: joinCode.toUpperCase() }));
+                } else if (autoInviteTarget) {
+                    createCodeRoom();
+                }
+            };
+
+            ws.onmessage = (e) => {
+                const msg = JSON.parse(e.data);
+                handleWs(msg.action, msg.data);
+            };
+        }
+
+        function handleWs(action, data) {
+            if (action === 'room_error') {
+                alert(data.msg || 'Lỗi phòng đấu.');
+                return;
+            }
+            if (action === 'queue_waiting') {
+                document.getElementById('qm-wait-box').style.display = 'block';
+                document.getElementById('btn-qm').disabled = true;
+            }
+            if (action === 'queue_cancelled') {
+                document.getElementById('qm-wait-box').style.display = 'none';
+                document.getElementById('btn-qm').disabled = false;
+            }
+            if (action === 'room_state') {
+                currentRoomCode = data.roomCode;
+                remainingSec = data.remainingSec;
+                updateClockUI();
+
+                if (!data.started && !data.ended) {
+                    showView('wait');
+                    document.getElementById('wait-room-id').innerText = data.roomCode;
+                    document.getElementById('wait-players-list').innerHTML = (data.players || []).map(p =>
+                        `<span class="p-chip">👤 <strong>${esc(p.username)}</strong> ${p.isHost ? '👑' : ''}</span>`
+                    ).join('');
+                    const isHost = (data.host === MY_USER) || (data.players && data.players.length === 1 && data.players[0].isHost);
+                    document.getElementById('btn-start-solo-host').style.display = isHost ? 'inline-block' : 'none';
+                    history.replaceState(null, '', '/code-duel?room=' + encodeURIComponent(data.roomCode));
+                    loadFriendsForInvite();
+
+                    if (autoInviteTarget) {
+                        const target = autoInviteTarget;
+                        autoInviteTarget = "";
+                        inviteFriendCode(target);
+                    }
+                } else if (data.started && !data.ended) {
+                    renderBattlePlayers(data.players || []);
+                }
+            }
+            if (action === 'match_started') {
+                activeProblem = data.problem;
+                currentRoomCode = data.roomCode;
+                remainingSec = data.durationSec || 900;
+                showView('battle');
+
+                document.getElementById('bt-room-code').innerText = data.roomCode;
+                document.getElementById('bt-prob-title').innerText = activeProblem.title;
+                document.getElementById('bt-prob-desc').innerHTML = activeProblem.description;
+                document.getElementById('bt-prob-ex').innerText = 'Ví dụ:\n' + activeProblem.examples;
+                document.getElementById('bt-editor').value = activeProblem.starterCode;
+                document.getElementById('bt-console').innerText = '# Thời gian 15:00 đã bắt đầu! Viết code Python và bấm Nộp Bài...';
+                document.getElementById('bt-tests-box').innerHTML = '';
+
+                clearInterval(localClockTimer);
+                updateClockUI();
+                localClockTimer = setInterval(() => {
+                    if (remainingSec > 0) remainingSec--;
+                    updateClockUI();
+                }, 1000);
+            }
+            if (action === 'player_solved') {
+                // Sync our latest editor code immediately so post-match analysis has our up-to-date code!
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send(JSON.stringify({ action: 'code_sync', code: document.getElementById('bt-editor').value }));
+                }
+            }
+            if (action === 'match_finished') {
+                clearInterval(localClockTimer);
+                showPostMatchResult(data);
+            }
+        }
+
+        function showView(v) {
+            document.getElementById('cd-lobby-view').style.display = v === 'lobby' ? 'flex' : 'none';
+            document.getElementById('cd-wait-view').style.display = v === 'wait' ? 'flex' : 'none';
+            document.getElementById('cd-battle-view').style.display = v === 'battle' ? 'flex' : 'none';
+            document.getElementById('cd-result-view').style.display = v === 'result' ? 'flex' : 'none';
+        }
+
+        function updateClockUI() {
+            const el = document.getElementById('bt-clock');
+            if (!el) return;
+            el.innerText = fmtTime(remainingSec);
+            el.classList.toggle('low', remainingSec <= 120);
+        }
+
+        function renderBattlePlayers(players) {
+            document.getElementById('bt-players-bar').innerHTML = players.map(p => `
+                <div class="p-chip ${p.solved ? 'solved' : ''}">
+                    <strong style="color:${p.username === MY_USER ? '#00f2fe' : '#fb923c'};">👤 ${esc(p.username)}</strong>
+                    <div style="font-family:'Fira Code'; font-size:11.5px; color:${p.solved ? '#4ade80' : '#cbd5e1'}; margin-top:2px;">
+                        ${p.solved ? `✅ AC (${fmtTime(p.elapsedSec)})` : `Pass ${p.passedTests}/${p.totalTests} test`}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function startQuickMatch() {
+            ws.send(JSON.stringify({ action: 'quick_match', difficulty: document.getElementById('qm-diff').value }));
+        }
+        function cancelQuickMatch() { ws.send(JSON.stringify({ action: 'cancel_queue' })); }
+        function createCodeRoom() {
+            ws.send(JSON.stringify({
+                action: 'create_room',
+                difficulty: document.getElementById('cr-diff').value,
+                isPublic: document.getElementById('cr-public').checked
+            }));
+        }
+        function joinRoomByCode(codeOverride) {
+            const code = (codeOverride || document.getElementById('join-room-inp').value).trim().toUpperCase();
+            if (!code) return alert('Nhập ID phòng trước nhé!');
+            ws.send(JSON.stringify({ action: 'join_room', roomCode: code }));
+        }
+        function hostStartNow() { ws.send(JSON.stringify({ action: 'start_now' })); }
+
+        function copyCodeRoomLink() {
+            const link = `${window.location.origin}/code-duel?room=${currentRoomCode}`;
+            navigator.clipboard.writeText(link).then(() => alert(`Đã copy ID phòng ${currentRoomCode} & link mời:\n${link}`)).catch(() => prompt('Link mời phòng:', link));
+        }
+
+        async function loadPublicCodeRooms() {
+            try {
+                const d = await fetch('/api/code-duel/rooms').then(r => r.json());
+                const rooms = d.rooms || [];
+                const box = document.getElementById('public-rooms-box');
+                if (rooms.length === 0) {
+                    box.innerHTML = `<div style="color:#94a3b8; font-size:13px; text-align:center; padding:22px 0;">Chưa có phòng công khai nào. Tạo phòng mới hoặc bấm Ghép nhanh nhé!</div>`;
+                    return;
+                }
+                box.innerHTML = rooms.map(r => `
+                    <div class="room-row">
+                        <div>
+                            <div style="font-family:'Fira Code'; font-weight:800; color:#00f2fe;">ID: ${esc(r.code)} • <span style="color:#fb923c;">${esc(r.difficulty).toUpperCase()}</span></div>
+                            <div style="font-size:12px; color:#94a3b8;">Chủ phòng: ${esc(r.host)} • ${r.playerCount}/2 đấu thủ</div>
+                        </div>
+                        <button class="btn-cyan" ${r.started || r.playerCount >= 2 ? 'disabled' : ''} onclick="joinRoomByCode('${esc(r.code)}')">${r.started ? 'Đang đấu' : 'Vào Solo'}</button>
+                    </div>
+                `).join('');
+            } catch (e) {}
+        }
+
+        async function loadFriendsForInvite() {
+            const box = document.getElementById('cd-friends-invite-box');
+            if (!box || !window.CQ_IS_LOGGED_IN) return;
+            try {
+                const d = await fetch('/api/friends').then(r => r.json());
+                const friends = d.friends || [];
+                if (friends.length === 0) {
+                    box.innerHTML = `Chưa có bạn bè. <a href="/friends" style="color:#fb923c;">Đi kết bạn ngay →</a>`;
+                    return;
+                }
+                box.innerHTML = friends.map(f => `
+                    <button type="button" onclick="inviteFriendCode('${esc(f.username)}', this)" style="background:rgba(0,242,254,0.12); border:1px solid rgba(0,242,254,0.35); color:#e2e8f0; padding:6px 11px; border-radius:8px; cursor:pointer; font-size:12px; font-weight:700;">
+                        ${f.isOnline ? '🟢' : '⚫'} ${esc(f.username)} • Mời vào phòng
+                    </button>
+                `).join('');
+            } catch (e) {}
+        }
+
+        async function inviteFriendCode(target, btn) {
+            if (!currentRoomCode) return;
+            if (btn) btn.disabled = true;
+            await fetch('/api/friends/action', {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ action: 'invite_room', target, roomType: 'code', roomCode: currentRoomCode, mode: '1v1 (15p)' })
+            });
+            if (btn) { btn.innerText = `✓ Đã gửi lời mời tới ${target}`; btn.style.borderColor = '#4ade80'; btn.style.color = '#4ade80'; }
+        }
+
+        async function runDuelCodeOnly() {
+            const out = document.getElementById('bt-console');
+            const st = document.getElementById('bt-py-status');
+            out.style.color = '#86efac';
+            out.innerText = '⏳ Đang chạy Python...';
+            try {
+                const res = await PyArenaRunner.runPythonCode(document.getElementById('bt-editor').value, m => st.innerText = m);
+                if (res.ok) out.innerText = (res.stdout || '(Không có output)') + `\n--- ${res.ms}ms ---`;
+                else { out.style.color = '#fda4af'; out.innerText = res.stderr; }
+            } catch (e) { out.style.color = '#fda4af'; out.innerText = '❌ ' + e.message; }
+        }
+
+        async function submitDuelCode() {
+            if (!activeProblem) return;
+            const code = document.getElementById('bt-editor').value;
+            const out = document.getElementById('bt-console');
+            const tBox = document.getElementById('bt-tests-box');
+            const st = document.getElementById('bt-py-status');
+            out.style.color = '#86efac';
+            out.innerText = '⏳ Đang chấm test-case 1v1...';
+            tBox.innerHTML = '';
+
+            try {
+                const res = await PyArenaRunner.gradePythonChallenge(code, activeProblem.tests, m => st.innerText = m);
+                if (res.compileError) {
+                    out.style.color = '#fda4af';
+                    out.innerText = res.compileError;
+                    ws.send(JSON.stringify({ action: 'submit_code', code, passedTests: 0, totalTests: activeProblem.tests.length }));
+                    return;
+                }
+                out.innerText = `Kết quả chấm: ${res.passedCount}/${res.totalCount} test (${res.ms}ms)\n` + (res.stdout || '');
+                tBox.innerHTML = res.results.map(r => `
+                    <div class="test-row ${r.passed ? 't-pass' : 't-fail'}">
+                        <span>${r.passed ? '✅ PASS' : '❌ FAIL'} — ${esc(r.name)}</span>
+                        ${r.error ? `<span>${esc(r.error)}</span>` : ''}
+                    </div>
+                `).join('');
+
+                ws.send(JSON.stringify({
+                    action: 'submit_code',
+                    code: code,
+                    passedTests: res.passedCount,
+                    totalTests: res.totalCount
+                }));
+            } catch (e) { out.style.color = '#fda4af'; out.innerText = '❌ ' + e.message; }
+        }
+
+        function finishDuelEarly() {
+            if (!confirm('Chốt bài code hiện tại và chuyển sang màn hình Phân tích sau trận?')) return;
+            ws.send(JSON.stringify({ action: 'finish_early', code: document.getElementById('bt-editor').value }));
+        }
+
+        async function showPostMatchResult(data) {
+            postMatchData = data;
+            postAnalysisCache = {};
+            showView('result');
+
+            document.getElementById('res-reason').innerText = data.reason || 'Trận đấu đã kết thúc!';
+            document.getElementById('res-winner-title').innerText = data.winner === 'DRAW'
+                ? '⚖️ HAI ĐẤU THỦ HÒA NHAU!'
+                : `🏆 CHIẾN THẮNG: ${data.winner}`;
+
+            document.getElementById('res-scoreboard').innerHTML = (data.players || []).map(p => `
+                <div class="cq-hud-card" style="padding:18px; border-color:${p.username === data.winner ? '#4ade80' : 'rgba(0,242,254,0.3)'};">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <strong style="font-size:17px; color:#fff;">${p.username === data.winner ? '🏆 ' : '👤 '}${esc(p.username)}</strong>
+                        ${p.eloDelta ? `<span style="font-family:'Fira Code'; font-weight:800; color:${p.eloDelta > 0 ? '#4ade80' : '#fb7185'};">${p.eloDelta > 0 ? '+' : ''}${p.eloDelta} Elo</span>` : ''}
+                    </div>
+                    <div style="font-family:'Fira Code'; font-size:13px; color:#00f2fe; margin-top:8px;">
+                        Test đạt: <strong>${p.passedTests} / ${p.totalTests}</strong> • Thời gian: <strong>${fmtTime(p.elapsedSec)}</strong>
+                    </div>
+                </div>
+            `).join('');
+
+            // Build Post-Match Code Analysis Tabs (each player + Optimal Reference Solution)
+            const tabsBox = document.getElementById('post-ana-tabs');
+            const tabs = [];
+            (data.players || []).forEach((p, idx) => {
+                tabs.push({ key: 'p_' + idx, label: `👤 Bài code của ${p.username}`, code: p.code || '# (Chưa nộp code)' });
+            });
+            tabs.push({ key: 'ref', label: `🏆 Lời giải mẫu (${data.problem?.complexity || 'Tối ưu'})`, code: data.solution || '' });
+
+            tabsBox.innerHTML = tabs.map((t, i) => `
+                <button class="ana-tab-btn ${i === 0 ? 'active' : ''}" onclick="showPostAnalysisTab('${t.key}', this)">${esc(t.label)}</button>
+            `).join('');
+
+            tabs.forEach(t => { postAnalysisCache[t.key] = { label: t.label, code: t.code, html: null }; });
+            if (tabs.length > 0) showPostAnalysisTab(tabs[0].key, tabsBox.querySelector('.ana-tab-btn'));
+        }
+
+        async function showPostAnalysisTab(key, btnEl) {
+            document.querySelectorAll('#post-ana-tabs .ana-tab-btn').forEach(b => b.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+            const slot = document.getElementById('post-ana-content');
+            const entry = postAnalysisCache[key];
+            if (!entry) return;
+            if (entry.html) {
+                slot.innerHTML = entry.html;
+                return;
+            }
+            slot.innerHTML = `<div style="color:#00f2fe; padding:16px;">⏳ Đang phân tích từng dòng code cho "${esc(entry.label)}" bằng Python AST...</div>`;
+            try {
+                const ana = await PyArenaRunner.analyzePythonCode(entry.code);
+                entry.html = PyArenaRunner.renderAnalysisHTML(ana, entry.label);
+                slot.innerHTML = entry.html;
+            } catch (e) {
+                slot.innerHTML = `<pre style="background:#030611; padding:14px; border-radius:10px; color:#e2e8f0; overflow:auto;">${esc(entry.code)}</pre>`;
+            }
+        }
+
+        PyArenaRunner.enhanceEditorTextarea(document.getElementById('bt-editor'), runDuelCodeOnly);
+        connectWs();
+        loadPublicCodeRooms();
+        setInterval(() => {
+            if (document.getElementById('cd-lobby-view').style.display !== 'none') loadPublicCodeRooms();
+        }, 4000);
+    </script>
+</body>
+</html>

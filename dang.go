@@ -14,17 +14,19 @@ import (
 )
 
 type TemplateData struct {
-	Title        string
-	ActiveNav    string
-	Username     string
-	IsLoggedIn   bool
-	IsAdmin      bool
-	User         *User
-	Users        []User
-	Matches      []MatchRecord
-	UserRank     int
-	Error        string
-	FormUsername string
+	Title          string
+	ActiveNav      string
+	Username       string
+	IsLoggedIn     bool
+	IsAdmin        bool
+	User           *User
+	Users          []User
+	Matches        []MatchRecord
+	UserRank       int
+	PendingFriends int
+	PendingInvites int
+	Error          string
+	FormUsername   string
 }
 
 var templateFuncs = template.FuncMap{
@@ -119,6 +121,8 @@ func buildBaseData(r *http.Request, activeNav, title string) TemplateData {
 			u.Password = ""
 			td.User = &u
 			td.IsAdmin = u.IsAdmin
+			td.PendingFriends = len(u.FriendRequestsIn)
+			td.PendingInvites = len(u.RoomInvites)
 		}
 	}
 	return td
@@ -229,6 +233,32 @@ func speedDuelHandler(w http.ResponseWriter, r *http.Request) {
 	data := buildBaseData(r, "speed_duel", "Đấu Trường Kiến Thức Python 4.0 - CodeQuest")
 	GlobalStore.TrackPlayer(data.Username, "Vào Đấu Trường Kiến Thức Python", "Đang ở sảnh đấu trường")
 	renderTemplate(w, "speed_duel.html", data)
+}
+
+func codePracticeHandler(w http.ResponseWriter, r *http.Request) {
+	data := buildBaseData(r, "code_practice", "Luyện Viết Code Python & Phân Tích Từng Dòng - CodeQuest 4.0")
+	if data.Username != "" {
+		GlobalStore.TrackPlayer(data.Username, "Đang Luyện Code Python", "Đang giải bài code")
+	}
+	renderTemplate(w, "code_practice.html", data)
+}
+
+func codeDuelHandler(w http.ResponseWriter, r *http.Request) {
+	data := buildBaseData(r, "code_duel", "Thi Đấu Code Solo 1v1 (15 Phút) - CodeQuest 4.0")
+	if data.Username != "" {
+		GlobalStore.TrackPlayer(data.Username, "Vào Đấu Trường Code Solo 1v1 (15p)", "Đang thi đấu code")
+	}
+	renderTemplate(w, "code_duel.html", data)
+}
+
+func friendsHandler(w http.ResponseWriter, r *http.Request) {
+	data := buildBaseData(r, "friends", "Bạn Bè & Lời Mời Phòng - CodeQuest 4.0")
+	if !data.IsLoggedIn {
+		http.Redirect(w, r, "/login?next=/friends", http.StatusSeeOther)
+		return
+	}
+	GlobalStore.TrackPlayer(data.Username, "Đang quản lý danh sách Bạn bè", "Đang Online")
+	renderTemplate(w, "friends.html", data)
 }
 
 func leaderboardHandler(w http.ResponseWriter, r *http.Request) {
@@ -526,6 +556,100 @@ func apiChangePasswordHandler(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"message": "Đổi mật khẩu thành công!"})
 }
 
+// ==================== FRIENDS, ROOMS & CODE PROBLEMS APIs ====================
+
+func apiFriendsHandler(w http.ResponseWriter, r *http.Request) {
+	username := getSessionUsername(r)
+	if username == "" {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Vui lòng đăng nhập để dùng tính năng Kết bạn."})
+		return
+	}
+	friends, incoming, outgoing, invites := GlobalStore.GetFriendsOverview(username)
+	writeJSON(w, http.StatusOK, map[string]interface{}{
+		"friends":  friends,
+		"incoming": incoming,
+		"outgoing": outgoing,
+		"invites":  invites,
+	})
+}
+
+func apiFriendsSearchHandler(w http.ResponseWriter, r *http.Request) {
+	username := getSessionUsername(r)
+	if username == "" {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Vui lòng đăng nhập."})
+		return
+	}
+	q := r.URL.Query().Get("q")
+	writeJSON(w, http.StatusOK, map[string]interface{}{
+		"users": GlobalStore.SearchUsersForFriend(username, q),
+	})
+}
+
+func apiFriendsActionHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "Method not allowed"})
+		return
+	}
+	username := getSessionUsername(r)
+	if username == "" {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Vui lòng đăng nhập."})
+		return
+	}
+	var req struct {
+		Action   string `json:"action"` // "request", "accept", "reject", "remove", "invite_room", "dismiss_invite"
+		Target   string `json:"target"`
+		RoomType string `json:"roomType"`
+		RoomCode string `json:"roomCode"`
+		Mode     string `json:"mode"`
+		InviteID string `json:"inviteId"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Dữ liệu không hợp lệ."})
+		return
+	}
+	var err error
+	switch req.Action {
+	case "request":
+		err = GlobalStore.SendFriendRequest(username, req.Target)
+	case "accept":
+		err = GlobalStore.RespondFriendRequest(username, req.Target, true)
+	case "reject":
+		err = GlobalStore.RespondFriendRequest(username, req.Target, false)
+	case "remove":
+		err = GlobalStore.RemoveFriend(username, req.Target)
+	case "invite_room":
+		err = GlobalStore.SendRoomInvite(username, req.Target, req.RoomType, req.RoomCode, req.Mode)
+	case "dismiss_invite":
+		GlobalStore.DismissRoomInvite(username, req.InviteID)
+	default:
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Hành động không hỗ trợ."})
+		return
+	}
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func apiCodeProblemsHandler(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]interface{}{
+		"problems": DefaultCodeProblems(),
+	})
+}
+
+func apiCodeDuelRoomsHandler(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]interface{}{
+		"rooms": GlobalCodeDuelHub.ListPublicRooms(),
+	})
+}
+
+func apiQuizRoomsHandler(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]interface{}{
+		"rooms": GlobalArenaHub.ListActiveRooms(),
+	})
+}
+
 // ==================== ADMIN APIs ====================
 
 func adminDataHandler(w http.ResponseWriter, r *http.Request) {
@@ -656,6 +780,9 @@ func main() {
 	mux.HandleFunc("/", homeHandler)
 	mux.HandleFunc("/courses", coursesHandler)
 	mux.HandleFunc("/lesson", lessonHandler)
+	mux.HandleFunc("/code-practice", codePracticeHandler)
+	mux.HandleFunc("/code-duel", codeDuelHandler)
+	mux.HandleFunc("/friends", friendsHandler)
 	mux.HandleFunc("/arena", arenaSelectHandler)
 	mux.HandleFunc("/arena/battle", arenaBattleHandler)
 	mux.HandleFunc("/arena/speed-duel", speedDuelHandler)
@@ -668,7 +795,7 @@ func main() {
 	mux.HandleFunc("/register", registerHandler)
 	mux.HandleFunc("/logout", logoutHandler)
 
-	// WebSocket Arena
+	// WebSocket Arenas
 	mux.HandleFunc("/ws/arena", func(w http.ResponseWriter, r *http.Request) {
 		username := getSessionUsername(r)
 		if username == "" {
@@ -676,14 +803,32 @@ func main() {
 		}
 		ServeArenaWs(GlobalArenaHub, w, r, username)
 	})
+	mux.HandleFunc("/ws/code-duel", func(w http.ResponseWriter, r *http.Request) {
+		username := getSessionUsername(r)
+		if username == "" {
+			g := strings.TrimSpace(r.URL.Query().Get("gname"))
+			if g != "" && len([]rune(g)) <= 20 {
+				username = g
+			} else {
+				username = fmt.Sprintf("Khách #%d", time.Now().UnixNano()%900+100)
+			}
+		}
+		ServeCodeDuelWs(GlobalCodeDuelHub, w, r, username)
+	})
 
-	// Gameplay & User APIs
+	// Gameplay, Friends & User APIs
 	mux.HandleFunc("/api/track-activity", trackActivityHandler)
 	mux.HandleFunc("/api/progress/milestone", apiProgressMilestoneHandler)
 	mux.HandleFunc("/api/progress/map", apiProgressMapHandler)
 	mux.HandleFunc("/api/progress/challenge", apiProgressChallengeHandler)
 	mux.HandleFunc("/api/history", apiHistoryHandler)
 	mux.HandleFunc("/api/profile/password", apiChangePasswordHandler)
+	mux.HandleFunc("/api/friends", apiFriendsHandler)
+	mux.HandleFunc("/api/friends/search", apiFriendsSearchHandler)
+	mux.HandleFunc("/api/friends/action", apiFriendsActionHandler)
+	mux.HandleFunc("/api/code-problems", apiCodeProblemsHandler)
+	mux.HandleFunc("/api/code-duel/rooms", apiCodeDuelRoomsHandler)
+	mux.HandleFunc("/api/arena/rooms", apiQuizRoomsHandler)
 
 	// Admin APIs
 	mux.HandleFunc("/api/admin/active-players", adminDataHandler)

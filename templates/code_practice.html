@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Title}}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&family=Orbitron:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/app.css">
+    <style>
+        .practice-layout { display: grid; grid-template-columns: 300px 1fr; gap: 20px; align-items: start; }
+        .prob-list-box { background: #070e20; border: 1.5px solid rgba(0, 242, 254, 0.25); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px; position: sticky; top: 18px; max-height: calc(100vh - 110px); overflow-y: auto; }
+        .prob-item {
+            background: #040814; border: 1.5px solid rgba(30, 48, 84, 0.85); border-radius: 12px;
+            padding: 11px 12px; text-align: left; cursor: pointer; color: #e2e8f0; transition: 0.2s;
+        }
+        .prob-item:hover { border-color: #00f2fe; }
+        .prob-item.active { background: rgba(0, 242, 254, 0.14); border-color: #00f2fe; box-shadow: 0 0 18px rgba(0, 242, 254, 0.16); }
+        .prob-item.solved { border-color: rgba(74, 222, 128, 0.5); }
+
+        .diff-pill { font-family: 'Fira Code'; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 6px; text-transform: uppercase; }
+        .diff-easy { background: rgba(74, 222, 128, 0.16); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.4); }
+        .diff-medium { background: rgba(255, 107, 0, 0.18); color: #fb923c; border: 1px solid rgba(255, 107, 0, 0.45); }
+        .diff-hard { background: rgba(244, 63, 94, 0.18); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.45); }
+
+        .workspace-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+        .prob-desc-box { background: #040814; border: 1px solid rgba(0, 242, 254, 0.22); border-radius: 12px; padding: 14px 16px; font-size: 14px; color: #e2e8f0; line-height: 1.65; }
+        .prob-ex-box { background: #030611; border: 1px dashed rgba(255, 107, 0, 0.35); border-radius: 10px; padding: 10px 14px; font-family: 'Fira Code', monospace; font-size: 12.5px; color: #7dd3fc; white-space: pre-wrap; margin-top: 10px; }
+
+        .py-editor {
+            width: 100%; min-height: 240px; background: #030611; border: 1.5px solid rgba(0, 242, 254, 0.32);
+            border-radius: 14px; padding: 14px 16px; color: #f8fafc; font-family: 'Fira Code', monospace;
+            font-size: 13.5px; line-height: 1.65; outline: none; resize: vertical; tab-size: 4;
+        }
+        .py-editor:focus { border-color: #00f2fe; box-shadow: 0 0 0 3px rgba(0, 242, 254, 0.15); }
+
+        .actions-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+        .btn-grade { background: linear-gradient(135deg, #00d2ff, #10b981); color: #030611; border: none; padding: 10px 20px; border-radius: 10px; font-weight: 800; font-size: 13.5px; cursor: pointer; }
+        .btn-run { background: rgba(0, 242, 254, 0.12); border: 1.5px solid #00f2fe; color: #00f2fe; padding: 9px 16px; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer; }
+        .btn-analyze { background: linear-gradient(135deg, #ff6b00, #e11d48); color: #fff; border: none; padding: 10px 18px; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer; }
+        .btn-ghost { background: #0b1429; border: 1px solid rgba(56, 189, 248, 0.3); color: #94a3b8; padding: 9px 14px; border-radius: 10px; font-weight: 700; font-size: 12.5px; cursor: pointer; }
+
+        .console-out { background: #02050c; border: 1px solid rgba(0, 242, 254, 0.22); border-radius: 10px; padding: 12px 14px; font-family: 'Fira Code', monospace; font-size: 12.5px; color: #86efac; min-height: 60px; max-height: 200px; overflow: auto; white-space: pre-wrap; }
+        .test-row { padding: 9px 13px; border-radius: 9px; font-family: 'Fira Code', monospace; font-size: 12.5px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+        .t-pass { background: rgba(74, 222, 128, 0.14); border: 1px solid rgba(74, 222, 128, 0.45); color: #86efac; }
+        .t-fail { background: rgba(244, 63, 94, 0.15); border: 1px solid rgba(244, 63, 94, 0.45); color: #fda4af; }
+
+        @media (max-width: 960px) { .practice-layout { grid-template-columns: 1fr; } .prob-list-box { position: static; max-height: 260px; } }
+    </style>
+</head>
+<body>
+    {{template "sidebar" .}}
+
+    <main class="main-container">
+        <div class="top-bar">
+            <div style="display:flex; align-items:center; gap:10px;">
+                <button class="cq-mobile-menu-btn" onclick="toggleCqSidebar()">☰</button>
+                <div class="sys-ready"><span class="pulse-dot"></span><span>CODEQUEST // LUYỆN CODE PYTHON & PHÂN TÍCH TỪNG DÒNG</span></div>
+            </div>
+            <div class="auth-btns">
+                <a href="/code-duel" class="btn-register" style="background:linear-gradient(135deg,#ff6b00,#e11d48);">⚔️ Thi Đấu Code 1v1 (15p)</a>
+                {{if .IsLoggedIn}}<a href="/profile" class="user-pill-box">👤 {{.Username}}</a>{{else}}<a href="/login" class="btn-login">Đăng nhập</a>{{end}}
+            </div>
+        </div>
+
+        <div class="practice-layout">
+            <aside class="prob-list-box">
+                <div style="font-family:'Orbitron',sans-serif; font-size:12px; color:#00f2fe; font-weight:800; padding:4px 4px 6px 4px;">
+                    💻 10 BÀI LUYỆN CODE PYTHON
+                </div>
+                <div id="prob-list-items" style="display:flex; flex-direction:column; gap:8px;"></div>
+            </aside>
+
+            <div class="workspace-col">
+                <div class="cq-hud-card" style="display:flex; flex-direction:column; gap:12px;">
+                    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+                        <div>
+                            <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                                <span id="p-diff-pill" class="diff-pill diff-easy">EASY</span>
+                                <span id="p-topic" style="font-family:'Fira Code'; font-size:11.5px; color:#fb923c;"></span>
+                            </div>
+                            <h1 id="p-title" style="font-family:'Orbitron','Plus Jakarta Sans',sans-serif; font-size:21px; font-weight:900; color:#fff;">Đang tải bài tập...</h1>
+                        </div>
+                        <span id="py-status" style="font-family:'Fira Code'; font-size:11.5px; color:#00f2fe;">⚡ Pyodide Python 3.12 sẵn sàng</span>
+                    </div>
+
+                    <div class="prob-desc-box">
+                        <div id="p-desc"></div>
+                        <div id="p-examples" class="prob-ex-box"></div>
+                        <div id="p-hint-box" style="display:none; margin-top:10px; font-size:12.5px; color:#fed7aa; background:rgba(255,107,0,0.12); padding:8px 12px; border-radius:8px; border-left:3px solid #ff6b00;"></div>
+                    </div>
+
+                    <textarea id="code-editor" class="py-editor" spellcheck="false"></textarea>
+
+                    <div class="actions-bar">
+                        <button class="btn-grade" onclick="submitAndGrade()">✅ Nộp & Chấm Test-Case</button>
+                        <button class="btn-run" onclick="runCodeOnly()">▶ Chạy Thử (Ctrl+Enter)</button>
+                        <button class="btn-analyze" onclick="analyzeCurrentCode()">🔍 Phân Tích Từng Dòng Code</button>
+                        <button class="btn-ghost" onclick="toggleHint()">💡 Gợi ý</button>
+                        <button class="btn-ghost" onclick="resetEditor()">↺ Code mẫu</button>
+                    </div>
+
+                    <div style="font-size:11.5px; font-weight:800; color:#94a3b8;">OUTPUT CONSOLE:</div>
+                    <div id="code-console" class="console-out"># Nhấn "Chạy Thử" hoặc "Nộp & Chấm Test-Case" — sau khi làm xong hệ thống sẽ tự động phân tích từng dòng code của bạn!</div>
+                    <div id="tests-list" style="display:flex; flex-direction:column; gap:7px;"></div>
+                </div>
+
+                <!-- KHU VỰC PHÂN TÍCH TỪNG DÒNG CODE + SO SÁNH LỜI GIẢI MẪU -->
+                <div id="analysis-container" style="display:none; flex-direction:column; gap:16px;">
+                    <div id="user-analysis-slot"></div>
+                    <div id="ref-solution-box" class="cq-hud-card" style="display:none; border-color:rgba(74,222,128,0.45);">
+                        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+                            <strong style="font-family:'Orbitron',sans-serif; font-size:14px; color:#4ade80;">🏆 LỜI GIẢI MẪU TỐI ƯU & PHÂN TÍCH</strong>
+                            <span id="ref-complexity" style="font-family:'Fira Code'; font-size:12px; color:#fb923c;"></span>
+                        </div>
+                        <div id="ref-analysis-slot"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/static/pyodide_runner.js"></script>
+    <script>
+        const SOLVED_MAP = {
+            {{if .User}}{{range $k, $v := .User.SolvedChallenges}}{{if $v}}"{{$k}}": true,{{end}}{{end}}{{end}}
+        };
+        let PROBLEMS = [];
+        let activeProb = null;
+
+        function esc(s) { return String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+        async function initProblems() {
+            const d = await fetch('/api/code-problems').then(r => r.json());
+            PROBLEMS = d.problems || [];
+            renderProblemList();
+            if (PROBLEMS.length > 0) selectProblem(PROBLEMS[0].id);
+        }
+
+        function renderProblemList() {
+            const box = document.getElementById('prob-list-items');
+            box.innerHTML = PROBLEMS.map((p, idx) => {
+                const solved = !!SOLVED_MAP['code_' + p.id];
+                const isAct = activeProb && activeProb.id === p.id;
+                const dCls = p.difficulty === 'hard' ? 'diff-hard' : (p.difficulty === 'medium' ? 'diff-medium' : 'diff-easy');
+                const dLbl = p.difficulty === 'hard' ? 'KHÓ' : (p.difficulty === 'medium' ? 'TB' : 'DỄ');
+                return `
+                    <button class="prob-item ${isAct ? 'active' : ''} ${solved ? 'solved' : ''}" onclick="selectProblem('${p.id}')">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
+                            <span class="diff-pill ${dCls}">${dLbl}</span>
+                            <span style="font-size:11px; color:${solved ? '#4ade80' : '#64748b'}; font-weight:800;">${solved ? '✓ ĐÃ GIẢI' : '#' + (idx + 1)}</span>
+                        </div>
+                        <div style="font-size:13.5px; font-weight:800; color:#fff;">${esc(p.title)}</div>
+                        <div style="font-size:11px; color:#94a3b8; margin-top:2px;">${esc(p.topic)}</div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectProblem(id) {
+            activeProb = PROBLEMS.find(p => p.id === id) || PROBLEMS[0];
+            if (!activeProb) return;
+            renderProblemList();
+
+            const dCls = activeProb.difficulty === 'hard' ? 'diff-hard' : (activeProb.difficulty === 'medium' ? 'diff-medium' : 'diff-easy');
+            const dLbl = activeProb.difficulty === 'hard' ? 'KHÓ' : (activeProb.difficulty === 'medium' ? 'TRUNG BÌNH' : 'DỄ');
+            const pill = document.getElementById('p-diff-pill');
+            pill.className = 'diff-pill ' + dCls;
+            pill.innerText = dLbl;
+
+            document.getElementById('p-topic').innerText = '⚡ ' + activeProb.topic;
+            document.getElementById('p-title').innerText = activeProb.title;
+            document.getElementById('p-desc').innerHTML = activeProb.description;
+            document.getElementById('p-examples').innerText = "Ví dụ:\n" + activeProb.examples;
+            document.getElementById('p-hint-box').innerHTML = "💡 <strong>Gợi ý:</strong> " + esc(activeProb.hint);
+            document.getElementById('p-hint-box').style.display = 'none';
+
+            document.getElementById('code-editor').value = activeProb.starterCode;
+            document.getElementById('code-console').style.color = '#86efac';
+            document.getElementById('code-console').innerText = '# Viết lời giải Python rồi bấm "Nộp & Chấm Test-Case" hoặc "Phân Tích Từng Dòng Code"...';
+            document.getElementById('tests-list').innerHTML = '';
+            document.getElementById('analysis-container').style.display = 'none';
+            document.getElementById('ref-solution-box').style.display = 'none';
+        }
+
+        function toggleHint() {
+            const b = document.getElementById('p-hint-box');
+            b.style.display = b.style.display === 'none' ? 'block' : 'none';
+        }
+        function resetEditor() { if (activeProb) document.getElementById('code-editor').value = activeProb.starterCode; }
+
+        async function runCodeOnly() {
+            const out = document.getElementById('code-console');
+            const st = document.getElementById('py-status');
+            out.style.color = '#86efac';
+            out.innerText = '⏳ Đang chạy Python...';
+            try {
+                const res = await PyArenaRunner.runPythonCode(document.getElementById('code-editor').value, m => st.innerText = m);
+                if (res.ok) out.innerText = (res.stdout || '(Không có output print)') + `\n--- ${res.ms}ms ---`;
+                else { out.style.color = '#fda4af'; out.innerText = (res.stdout ? res.stdout + '\n' : '') + res.stderr; }
+            } catch (e) { out.style.color = '#fda4af'; out.innerText = '❌ ' + e.message; }
+        }
+
+        async function submitAndGrade() {
+            if (!activeProb) return;
+            const code = document.getElementById('code-editor').value;
+            const out = document.getElementById('code-console');
+            const tBox = document.getElementById('tests-list');
+            const st = document.getElementById('py-status');
+            out.style.color = '#86efac';
+            out.innerText = '⏳ Đang chấm test-case tự động...';
+            tBox.innerHTML = '';
+
+            try {
+                const res = await PyArenaRunner.gradePythonChallenge(code, activeProb.tests, m => st.innerText = m);
+                if (res.compileError) {
+                    out.style.color = '#fda4af';
+                    out.innerText = res.compileError;
+                    await analyzeCurrentCode(false);
+                    return;
+                }
+                out.innerText = (res.stdout || '(Biên dịch & chạy thành công)') + `\n--- Kết quả: ${res.passedCount}/${res.totalCount} test (${res.ms}ms) ---`;
+                tBox.innerHTML = res.results.map(r => `
+                    <div class="test-row ${r.passed ? 't-pass' : 't-fail'}">
+                        <span>${r.passed ? '✅ PASS' : '❌ FAIL'} — ${esc(r.name)}</span>
+                        ${r.error ? `<span>${esc(r.error)}</span>` : ''}
+                    </div>
+                `).join('');
+
+                if (res.allPassed) {
+                    SOLVED_MAP['code_' + activeProb.id] = true;
+                    renderProblemList();
+                    const win = document.createElement('div');
+                    win.className = 'test-row t-pass';
+                    win.style.fontWeight = '800';
+                    win.innerText = '🏆 CHÍNH XÁC 100%! Đang tự động phân tích từng dòng code & so sánh với lời giải mẫu tối ưu bên dưới...';
+                    tBox.prepend(win);
+
+                    if (window.CQ_IS_LOGGED_IN) {
+                        fetch('/api/progress/challenge', {
+                            method: 'POST', headers: {'Content-Type':'application/json'},
+                            body: JSON.stringify({ challengeId: 'code_' + activeProb.id })
+                        }).catch(() => {});
+                    }
+                    await analyzeCurrentCode(true);
+                } else {
+                    await analyzeCurrentCode(false);
+                }
+            } catch (e) { out.style.color = '#fda4af'; out.innerText = '❌ ' + e.message; }
+        }
+
+        async function analyzeCurrentCode(showRefSolution = false) {
+            if (!activeProb) return;
+            const code = document.getElementById('code-editor').value;
+            const st = document.getElementById('py-status');
+            const wrap = document.getElementById('analysis-container');
+            wrap.style.display = 'flex';
+            document.getElementById('user-analysis-slot').innerHTML = `<div class="cq-hud-card" style="color:#00f2fe;">⏳ Đang phân tích từng dòng code bằng Python AST...</div>`;
+
+            try {
+                const userAna = await PyArenaRunner.analyzePythonCode(code, m => st.innerText = m);
+                document.getElementById('user-analysis-slot').innerHTML = PyArenaRunner.renderAnalysisHTML(userAna, 'PHÂN TÍCH TỪNG DÒNG CODE CỦA BẠN');
+
+                const refBox = document.getElementById('ref-solution-box');
+                if (showRefSolution || SOLVED_MAP['code_' + activeProb.id]) {
+                    refBox.style.display = 'block';
+                    document.getElementById('ref-complexity').innerText = '⚡ Độ phức tạp chuẩn: ' + activeProb.complexity;
+                    const refAna = await PyArenaRunner.analyzePythonCode(activeProb.solution, m => st.innerText = m);
+                    document.getElementById('ref-analysis-slot').innerHTML = PyArenaRunner.renderAnalysisHTML(refAna, 'PHÂN TÍCH TỪNG DÒNG — LỜI GIẢI MẪU TỐI ƯU');
+                }
+                wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            } catch (e) {
+                document.getElementById('user-analysis-slot').innerHTML = `<div class="cq-hud-card" style="color:#fda4af;">❌ Lỗi phân tích: ${esc(e.message)}</div>`;
+            }
+        }
+
+        PyArenaRunner.enhanceEditorTextarea(document.getElementById('code-editor'), runCodeOnly);
+        initProblems();
+    </script>
+</body>
+</html>

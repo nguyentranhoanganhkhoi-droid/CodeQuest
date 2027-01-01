@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Title}}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;700&family=Orbitron:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/app.css">
+    <style>
+        .hero-fr {
+            background: radial-gradient(circle at 15% 20%, rgba(0, 242, 254, 0.16), transparent 50%), radial-gradient(circle at 85% 80%, rgba(255, 107, 0, 0.16), transparent 50%), #070e20;
+            border: 1.5px solid rgba(0, 242, 254, 0.35); border-radius: 20px; padding: 24px 28px;
+            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+        }
+        .hero-fr h1 { font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif; font-size: 23px; font-weight: 900; background: linear-gradient(90deg, #00f2fe, #fff, #fb923c); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        .fr-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
+        .panel-title { font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif; font-size: 14px; font-weight: 800; color: #00f2fe; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+
+        .search-bar { display: flex; gap: 8px; margin-bottom: 14px; }
+        .search-bar input {
+            flex: 1; background: #040814; border: 1.5px solid rgba(0, 242, 254, 0.3); color: #fff;
+            padding: 10px 14px; border-radius: 10px; font-size: 13.5px; outline: none;
+        }
+        .search-bar input:focus { border-color: #00f2fe; }
+        .btn-cyber {
+            background: linear-gradient(135deg, #00d2ff, #0284c7); color: #fff; border: none;
+            padding: 9px 16px; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer;
+        }
+        .btn-orange { background: linear-gradient(135deg, #ff6b00, #e11d48); color: #fff; border: none; padding: 7px 13px; border-radius: 8px; font-weight: 800; font-size: 12px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
+        .btn-outline { background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.4); color: #00f2fe; padding: 6px 12px; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; text-decoration: none; }
+        .btn-danger { background: rgba(244, 63, 94, 0.14); border: 1px solid rgba(244, 63, 94, 0.45); color: #fda4af; padding: 6px 11px; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; }
+
+        .user-row {
+            background: #040814; border: 1px solid rgba(0, 242, 254, 0.2); border-radius: 13px;
+            padding: 12px 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px;
+        }
+        .invite-card {
+            background: linear-gradient(135deg, rgba(255, 107, 0, 0.14), rgba(244, 63, 94, 0.1));
+            border: 1.5px solid rgba(255, 107, 0, 0.5); border-radius: 13px; padding: 13px 15px;
+            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px;
+        }
+        .status-on { color: #4ade80; font-size: 11.5px; font-weight: 800; }
+        .status-off { color: #64748b; font-size: 11.5px; font-weight: 700; }
+
+        @media (max-width: 960px) { .fr-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    {{template "sidebar" .}}
+
+    <main class="main-container">
+        <div class="top-bar">
+            <div style="display:flex; align-items:center; gap:10px;">
+                <button class="cq-mobile-menu-btn" onclick="toggleCqSidebar()">☰</button>
+                <div class="sys-ready"><span class="pulse-dot"></span><span>CODEQUEST // HỆ THỐNG BẠN BÈ & MỜI PHÒNG 4.0</span></div>
+            </div>
+            <div class="auth-btns">
+                <a href="/code-duel" class="btn-orange">💻 Tạo Phòng Đấu Code 1v1</a>
+                <a href="/arena/speed-duel" class="btn-outline">⚔️ Tạo Phòng Quiz</a>
+                <a href="/profile" class="user-pill-box">👤 {{.Username}}</a>
+            </div>
+        </div>
+
+        <section class="hero-fr">
+            <div>
+                <h1>🤝 BẠN BÈ & LỜI MỜI CHIẾN ĐẤU</h1>
+                <p style="font-size:13.5px; color:#94a3b8; margin-top:5px;">Kết bạn với các chiến binh Python, xem trạng thái Online và nhận lời mời vào phòng bằng ID chỉ trong 1 click.</p>
+            </div>
+            <button class="btn-outline" onclick="loadAll()">🔄 Làm mới trạng thái</button>
+        </section>
+
+        <!-- LỜI MỜI VÀO PHÒNG TRỰC TIẾP -->
+        <section class="cq-hud-card" id="invites-panel" style="display:none; border-color:rgba(255,107,0,0.55);">
+            <div class="panel-title" style="color:#fb923c;">📨 LỜI MỜI VÀO PHÒNG ĐẤU TỪ BẠN BÈ</div>
+            <div id="invites-list"></div>
+        </section>
+
+        <div class="fr-grid">
+            <div style="display:flex; flex-direction:column; gap:18px;">
+                <!-- LỜI MỜI KẾT BẠN ĐẾN -->
+                <section class="cq-hud-card" id="incoming-panel" style="display:none; border-color:rgba(244,63,94,0.45);">
+                    <div class="panel-title" style="color:#fb7185;">🔔 LỜI MỜI KẾT BẠN ĐANG CHỜ (<span id="inc-count">0</span>)</div>
+                    <div id="incoming-list"></div>
+                </section>
+
+                <!-- DANH SÁCH BẠN BÈ -->
+                <section class="cq-hud-card">
+                    <div class="panel-title">
+                        <span>👥 DANH SÁCH BẠN BÈ (<span id="fr-count">0</span>)</span>
+                    </div>
+                    <div id="friends-list">
+                        <div style="color:#94a3b8; font-size:13px;">Đang tải danh sách bạn bè...</div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- TÌM KIẾM & KẾT BẠN -->
+            <section class="cq-hud-card">
+                <div class="panel-title">🔍 TÌM CHIẾN BINH & GỬI KẾT BẠN</div>
+                <div class="search-bar">
+                    <input type="text" id="friend-search-inp" placeholder="Nhập tên tài khoản cần tìm..." oninput="searchPlayers()">
+                    <button class="btn-cyber" onclick="searchPlayers()">Tìm</button>
+                </div>
+                <div id="search-results"></div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        function esc(s) { return String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+        async function loadAll() {
+            const res = await fetch('/api/friends');
+            if (!res.ok) return;
+            const d = await res.json();
+
+            const invites = d.invites || [];
+            const invPanel = document.getElementById('invites-panel');
+            invPanel.style.display = invites.length > 0 ? 'block' : 'none';
+            document.getElementById('invites-list').innerHTML = invites.map(inv => {
+                const targetUrl = inv.roomType === 'code'
+                    ? `/code-duel?room=${encodeURIComponent(inv.roomCode)}`
+                    : `/arena/speed-duel?room=${encodeURIComponent(inv.roomCode)}`;
+                const typeLabel = inv.roomType === 'code' ? '💻 Thi Đấu Code 1v1 (15p)' : `⚔️ Đấu Trường Quiz (${inv.mode || '1v1'})`;
+                return `
+                    <div class="invite-card">
+                        <div>
+                            <div style="font-weight:800; color:#fff;">👤 <span style="color:#00f2fe;">${esc(inv.from)}</span> mời bạn vào ${typeLabel}</div>
+                            <div style="font-size:12px; color:#cbd5e1; font-family:'Fira Code'; margin-top:3px;">ID Phòng: <strong style="color:#fb923c;">${esc(inv.roomCode)}</strong> • ${esc(inv.createdAt)}</div>
+                        </div>
+                        <div style="display:flex; gap:8px;">
+                            <a href="${targetUrl}" onclick="dismissInvite('${esc(inv.id)}')" class="btn-orange">⚡ Vào Phòng Ngay</a>
+                            <button class="btn-danger" onclick="dismissInvite('${esc(inv.id)}')">Bỏ qua</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const incoming = d.incoming || [];
+            document.getElementById('incoming-panel').style.display = incoming.length > 0 ? 'block' : 'none';
+            document.getElementById('inc-count').innerText = incoming.length;
+            document.getElementById('incoming-list').innerHTML = incoming.map(u => `
+                <div class="user-row">
+                    <div>
+                        <strong style="color:#fff;">👤 ${esc(u.username)}</strong>
+                        <div style="font-size:12px; color:#94a3b8; font-family:'Fira Code';">${u.score} Elo • ${u.exp} EXP</div>
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                        <button class="btn-cyber" onclick="frAction('accept','${esc(u.username)}')">✓ Chấp nhận</button>
+                        <button class="btn-danger" onclick="frAction('reject','${esc(u.username)}')">✕ Từ chối</button>
+                    </div>
+                </div>
+            `).join('');
+
+            const friends = d.friends || [];
+            document.getElementById('fr-count').innerText = friends.length;
+            document.getElementById('friends-list').innerHTML = friends.length === 0
+                ? `<div style="color:#94a3b8; font-size:13.5px; padding:14px 0;">Bạn chưa có người bạn nào. Hãy tìm kiếm ở cột bên phải để kết bạn nhé!</div>`
+                : friends.map(f => `
+                    <div class="user-row">
+                        <div>
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <strong style="color:#fff;">👤 ${esc(f.username)}</strong>
+                                <span class="${f.isOnline ? 'status-on' : 'status-off'}">${f.isOnline ? '● Online' : '● Offline'}</span>
+                            </div>
+                            <div style="font-size:12px; color:#94a3b8; font-family:'Fira Code'; margin-top:2px;">${f.score} Elo • ${f.wins} thắng • ${esc(f.currentAction || 'Offline')}</div>
+                        </div>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button class="btn-orange" onclick="quickInviteCodeDuel('${esc(f.username)}')">💻 Rủ Code 1v1</button>
+                            <button class="btn-danger" onclick="if(confirm('Hủy kết bạn với ${esc(f.username)}?')) frAction('remove','${esc(f.username)}')">Hủy bạn</button>
+                        </div>
+                    </div>
+                `).join('');
+
+            searchPlayers();
+        }
+
+        async function searchPlayers() {
+            const q = document.getElementById('friend-search-inp').value.trim();
+            const d = await fetch('/api/friends/search?q=' + encodeURIComponent(q)).then(r => r.json());
+            const list = d.users || [];
+            document.getElementById('search-results').innerHTML = list.length === 0
+                ? `<div style="color:#94a3b8; font-size:13px; text-align:center; padding:16px;">Không tìm thấy chiến binh nào.</div>`
+                : list.map(u => {
+                    let btn = `<button class="btn-cyber" onclick="frAction('request','${esc(u.username)}')">➕ Kết bạn</button>`;
+                    if (u.relation === 'friend') btn = `<span style="color:#4ade80; font-size:12px; font-weight:800;">✓ Bạn bè</span>`;
+                    else if (u.relation === 'sent') btn = `<span style="color:#fb923c; font-size:12px; font-weight:700;">⏳ Đã gửi mời</span>`;
+                    else if (u.relation === 'incoming') btn = `<button class="btn-cyber" onclick="frAction('accept','${esc(u.username)}')">✓ Chấp nhận</button>`;
+                    return `
+                        <div class="user-row">
+                            <div>
+                                <div style="display:flex; align-items:center; gap:7px;">
+                                    <strong style="color:#fff;">👤 ${esc(u.username)}</strong>
+                                    <span class="${u.isOnline ? 'status-on' : 'status-off'}">${u.isOnline ? '● Online' : '● Offline'}</span>
+                                </div>
+                                <div style="font-size:12px; color:#94a3b8; font-family:'Fira Code';">${u.score} Elo • ${u.exp} EXP</div>
+                            </div>
+                            <div>${btn}</div>
+                        </div>
+                    `;
+                }).join('');
+        }
+
+        async function frAction(action, target) {
+            const res = await fetch('/api/friends/action', {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ action, target })
+            });
+            if (!res.ok) { const d = await res.json(); alert(d.error || 'Lỗi'); }
+            loadAll();
+        }
+
+        async function dismissInvite(inviteId) {
+            await fetch('/api/friends/action', {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ action: 'dismiss_invite', inviteId })
+            });
+            loadAll();
+        }
+
+        function quickInviteCodeDuel(target) {
+            window.location.href = `/code-duel?invite=${encodeURIComponent(target)}`;
+        }
+
+        loadAll();
+        setInterval(loadAll, 6000);
+    </script>
+</body>
+</html>

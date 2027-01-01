@@ -18,6 +18,15 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+type RoomInvite struct {
+	ID        string `json:"id"`
+	From      string `json:"from"`
+	RoomType  string `json:"roomType"` // "quiz" or "code"
+	RoomCode  string `json:"roomCode"`
+	Mode      string `json:"mode"`
+	CreatedAt string `json:"createdAt"`
+}
+
 type User struct {
 	Username            string          `json:"username"`
 	Password            string          `json:"password"`
@@ -31,6 +40,10 @@ type User struct {
 	CompletedMilestones map[string]bool `json:"completedMilestones"` // e.g. "1.1", "2.3"
 	CompletedMaps       map[int]int     `json:"completedMaps"`       // mapID -> best score
 	SolvedChallenges    map[string]bool `json:"solvedChallenges"`
+	Friends             []string        `json:"friends"`
+	FriendRequestsIn    []string        `json:"friendRequestsIn"`
+	FriendRequestsOut   []string        `json:"friendRequestsOut"`
+	RoomInvites         []RoomInvite    `json:"roomInvites"`
 	CreatedAt           string          `json:"createdAt"`
 	LastLoginAt         string          `json:"lastLoginAt"`
 }
@@ -100,6 +113,27 @@ type PracticeRecord struct {
 	TimestampRaw  int64  `json:"timestampRaw"`
 }
 
+type CodeDuelPlayerRecord struct {
+	Username     string `json:"username"`
+	PassedTests  int    `json:"passedTests"`
+	TotalTests   int    `json:"totalTests"`
+	ElapsedSec   int    `json:"elapsedSec"`
+	Solved       bool   `json:"solved"`
+	Code         string `json:"code"`
+	EloDelta     int    `json:"eloDelta"`
+	NewElo       int    `json:"newElo"`
+}
+
+type CodeDuelRecord struct {
+	ID           int                    `json:"id"`
+	RoomCode     string                 `json:"roomCode"`
+	ProblemID    string                 `json:"problemId"`
+	ProblemTitle string                 `json:"problemTitle"`
+	Winner       string                 `json:"winner"`
+	Players      []CodeDuelPlayerRecord `json:"players"`
+	PlayedAt     string                 `json:"playedAt"`
+}
+
 type DBData struct {
 	Users           map[string]*User                     `json:"users"`
 	Sessions        map[string]*Session                  `json:"sessions"`
@@ -108,6 +142,8 @@ type DBData struct {
 	NextQuestionID  int                                  `json:"nextQuestionId"`
 	Matches         []MatchRecord                        `json:"matches"`
 	NextMatchID     int                                  `json:"nextMatchId"`
+	CodeDuels       []CodeDuelRecord                     `json:"codeDuels"`
+	NextCodeDuelID  int                                  `json:"nextCodeDuelId"`
 	PracticeHistory map[string]map[string]PracticeRecord `json:"practiceHistory"`
 }
 
@@ -133,6 +169,8 @@ func InitStore(filePath string) error {
 			NextQuestionID:  1,
 			Matches:         []MatchRecord{},
 			NextMatchID:     1,
+			CodeDuels:       []CodeDuelRecord{},
+			NextCodeDuelID:  1,
 			PracticeHistory: make(map[string]map[string]PracticeRecord),
 		},
 	}
@@ -203,6 +241,10 @@ func InitStore(filePath string) error {
 		s.data.NextMatchID = len(s.data.Matches) + 1
 		changed = true
 	}
+	if s.data.NextCodeDuelID <= len(s.data.CodeDuels) {
+		s.data.NextCodeDuelID = len(s.data.CodeDuels) + 1
+		changed = true
+	}
 
 	now := time.Now()
 	for tok, sess := range s.data.Sessions {
@@ -253,6 +295,18 @@ func ensureUserMaps(u *User) {
 	if u.SolvedChallenges == nil {
 		u.SolvedChallenges = make(map[string]bool)
 	}
+	if u.Friends == nil {
+		u.Friends = []string{}
+	}
+	if u.FriendRequestsIn == nil {
+		u.FriendRequestsIn = []string{}
+	}
+	if u.FriendRequestsOut == nil {
+		u.FriendRequestsOut = []string{}
+	}
+	if u.RoomInvites == nil {
+		u.RoomInvites = []RoomInvite{}
+	}
 	if u.Score == 0 {
 		u.Score = 1000
 	}
@@ -272,6 +326,10 @@ func cloneUser(u *User) User {
 	for k, v := range u.SolvedChallenges {
 		cp.SolvedChallenges[k] = v
 	}
+	cp.Friends = append([]string(nil), u.Friends...)
+	cp.FriendRequestsIn = append([]string(nil), u.FriendRequestsIn...)
+	cp.FriendRequestsOut = append([]string(nil), u.FriendRequestsOut...)
+	cp.RoomInvites = append([]RoomInvite(nil), u.RoomInvites...)
 	return cp
 }
 
@@ -947,6 +1005,336 @@ func (s *Store) AdminDeleteUser(username string) error {
 		}
 	}
 	return s.saveLocked()
+}
+
+// ==================== FRIENDS & ROOM INVITES ====================
+
+func sliceContains(arr []string, target string) bool {
+	for _, v := range arr {
+		if v == target {
+			return true
+		}
+	}
+	return false
+}
+
+func sliceRemove(arr []string, target string) []string {
+	out := make([]string, 0, len(arr))
+	for _, v := range arr {
+		if v != target {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+type FriendCard struct {
+	Username      string `json:"username"`
+	Score         int    `json:"score"`
+	EXP           int    `json:"exp"`
+	Wins          int    `json:"wins"`
+	IsOnline      bool   `json:"isOnline"`
+	CurrentAction string `json:"currentAction"`
+	Relation      string `json:"relation"` // "friend", "sent", "incoming", "none"
+}
+
+func (s *Store) buildFriendCardLocked(viewer, target string) FriendCard {
+	u := s.data.Users[target]
+	act := s.data.Activities[target]
+	isOn := false
+	action := "Offline"
+	if act != nil {
+		isOn = act.IsOnline
+		action = act.CurrentAction
+	}
+	rel := "none"
+	if vu, ok := s.data.Users[viewer]; ok {
+		if sliceContains(vu.Friends, target) {
+			rel = "friend"
+		} else if sliceContains(vu.FriendRequestsOut, target) {
+			rel = "sent"
+		} else if sliceContains(vu.FriendRequestsIn, target) {
+			rel = "incoming"
+		}
+	}
+	return FriendCard{
+		Username:      u.Username,
+		Score:         u.Score,
+		EXP:           u.EXP,
+		Wins:          u.Wins,
+		IsOnline:      isOn,
+		CurrentAction: action,
+		Relation:      rel,
+	}
+}
+
+func (s *Store) SearchUsersForFriend(viewer, query string) []FriendCard {
+	query = strings.ToLower(strings.TrimSpace(query))
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	res := []FriendCard{}
+	for name := range s.data.Users {
+		if name == viewer {
+			continue
+		}
+		if query == "" || strings.Contains(strings.ToLower(name), query) {
+			res = append(res, s.buildFriendCardLocked(viewer, name))
+		}
+	}
+	sort.Slice(res, func(i, j int) bool {
+		if res[i].IsOnline != res[j].IsOnline {
+			return res[i].IsOnline
+		}
+		return res[i].Score > res[j].Score
+	})
+	if len(res) > 30 {
+		res = res[:30]
+	}
+	return res
+}
+
+func (s *Store) GetFriendsOverview(username string) (friends []FriendCard, incoming []FriendCard, outgoing []FriendCard, invites []RoomInvite) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	u, ok := s.data.Users[username]
+	if !ok {
+		return []FriendCard{}, []FriendCard{}, []FriendCard{}, []RoomInvite{}
+	}
+	friends = make([]FriendCard, 0, len(u.Friends))
+	for _, fn := range u.Friends {
+		if _, exists := s.data.Users[fn]; exists {
+			friends = append(friends, s.buildFriendCardLocked(username, fn))
+		}
+	}
+	sort.Slice(friends, func(i, j int) bool {
+		if friends[i].IsOnline != friends[j].IsOnline {
+			return friends[i].IsOnline
+		}
+		return friends[i].Score > friends[j].Score
+	})
+
+	incoming = make([]FriendCard, 0, len(u.FriendRequestsIn))
+	for _, fn := range u.FriendRequestsIn {
+		if _, exists := s.data.Users[fn]; exists {
+			incoming = append(incoming, s.buildFriendCardLocked(username, fn))
+		}
+	}
+	outgoing = make([]FriendCard, 0, len(u.FriendRequestsOut))
+	for _, fn := range u.FriendRequestsOut {
+		if _, exists := s.data.Users[fn]; exists {
+			outgoing = append(outgoing, s.buildFriendCardLocked(username, fn))
+		}
+	}
+	invites = append([]RoomInvite(nil), u.RoomInvites...)
+	return
+}
+
+func (s *Store) SendFriendRequest(from, to string) error {
+	from = strings.TrimSpace(from)
+	to = strings.TrimSpace(to)
+	if from == "" || to == "" || from == to {
+		return errors.New("Không thể tự kết bạn với chính mình.")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	uFrom, ok1 := s.data.Users[from]
+	uTo, ok2 := s.data.Users[to]
+	if !ok1 || !ok2 {
+		return errors.New("Không tìm thấy người chơi này.")
+	}
+	ensureUserMaps(uFrom)
+	ensureUserMaps(uTo)
+
+	if sliceContains(uFrom.Friends, to) {
+		return errors.New("Hai bạn đã là bạn bè rồi.")
+	}
+	// If target already sent us a request, auto-accept!
+	if sliceContains(uFrom.FriendRequestsIn, to) {
+		uFrom.FriendRequestsIn = sliceRemove(uFrom.FriendRequestsIn, to)
+		uTo.FriendRequestsOut = sliceRemove(uTo.FriendRequestsOut, from)
+		uFrom.Friends = append(uFrom.Friends, to)
+		uTo.Friends = append(uTo.Friends, from)
+		return s.saveLocked()
+	}
+	if sliceContains(uFrom.FriendRequestsOut, to) {
+		return errors.New("Bạn đã gửi lời mời kết bạn cho người này rồi.")
+	}
+	uFrom.FriendRequestsOut = append(uFrom.FriendRequestsOut, to)
+	uTo.FriendRequestsIn = append(uTo.FriendRequestsIn, from)
+	return s.saveLocked()
+}
+
+func (s *Store) RespondFriendRequest(username, requester string, accept bool) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	uMe, ok1 := s.data.Users[username]
+	uReq, ok2 := s.data.Users[requester]
+	if !ok1 || !ok2 {
+		return errors.New("Không tìm thấy người dùng.")
+	}
+	ensureUserMaps(uMe)
+	ensureUserMaps(uReq)
+
+	if !sliceContains(uMe.FriendRequestsIn, requester) {
+		return errors.New("Lời mời kết bạn không còn tồn tại.")
+	}
+	uMe.FriendRequestsIn = sliceRemove(uMe.FriendRequestsIn, requester)
+	uReq.FriendRequestsOut = sliceRemove(uReq.FriendRequestsOut, username)
+	if accept {
+		if !sliceContains(uMe.Friends, requester) {
+			uMe.Friends = append(uMe.Friends, requester)
+		}
+		if !sliceContains(uReq.Friends, username) {
+			uReq.Friends = append(uReq.Friends, username)
+		}
+	}
+	return s.saveLocked()
+}
+
+func (s *Store) RemoveFriend(username, target string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	uMe, ok1 := s.data.Users[username]
+	uOther, ok2 := s.data.Users[target]
+	if !ok1 || !ok2 {
+		return errors.New("Không tìm thấy người dùng.")
+	}
+	uMe.Friends = sliceRemove(uMe.Friends, target)
+	uOther.Friends = sliceRemove(uOther.Friends, username)
+	uMe.FriendRequestsOut = sliceRemove(uMe.FriendRequestsOut, target)
+	uOther.FriendRequestsIn = sliceRemove(uOther.FriendRequestsIn, username)
+	return s.saveLocked()
+}
+
+func (s *Store) SendRoomInvite(from, to, roomType, roomCode, mode string) error {
+	if from == "" || to == "" || roomCode == "" {
+		return errors.New("Thiếu thông tin lời mời phòng.")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	uTo, ok := s.data.Users[to]
+	if !ok {
+		return errors.New("Không tìm thấy người nhận.")
+	}
+	ensureUserMaps(uTo)
+	inv := RoomInvite{
+		ID:        generateSecureToken(6),
+		From:      from,
+		RoomType:  roomType,
+		RoomCode:  strings.ToUpper(strings.TrimSpace(roomCode)),
+		Mode:      mode,
+		CreatedAt: time.Now().Format("15:04 02/01"),
+	}
+	// Replace previous invite from same sender to same room
+	filtered := make([]RoomInvite, 0, len(uTo.RoomInvites)+1)
+	filtered = append(filtered, inv)
+	for _, old := range uTo.RoomInvites {
+		if !(old.From == from && old.RoomCode == inv.RoomCode) {
+			filtered = append(filtered, old)
+		}
+	}
+	if len(filtered) > 15 {
+		filtered = filtered[:15]
+	}
+	uTo.RoomInvites = filtered
+	return s.saveLocked()
+}
+
+func (s *Store) DismissRoomInvite(username, inviteID string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	u, ok := s.data.Users[username]
+	if !ok {
+		return
+	}
+	out := make([]RoomInvite, 0, len(u.RoomInvites))
+	for _, inv := range u.RoomInvites {
+		if inv.ID != inviteID {
+			out = append(out, inv)
+		}
+	}
+	u.RoomInvites = out
+	_ = s.saveLocked()
+}
+
+// ==================== 1v1 CODE DUEL HISTORY ====================
+
+func (s *Store) RecordCodeDuelMatch(roomCode, problemID, problemTitle, winner string, players []CodeDuelPlayerRecord) CodeDuelRecord {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	isRanked := len(players) >= 2
+	for i := range players {
+		p := &players[i]
+		if u, ok := s.data.Users[p.Username]; ok {
+			ensureUserMaps(u)
+			if isRanked {
+				u.MatchesPlayed++
+				delta := 0
+				if winner == p.Username {
+					u.Wins++
+					delta = 30
+					u.EXP += 150
+				} else if winner != "DRAW" && winner != "" {
+					u.Losses++
+					delta = -15
+					u.EXP += 50
+				} else {
+					delta = 5
+					u.EXP += 80
+				}
+				u.Score += delta
+				if u.Score < 800 {
+					u.Score = 800
+				}
+				p.EloDelta = delta
+				p.NewElo = u.Score
+			} else {
+				p.NewElo = u.Score
+			}
+		}
+	}
+
+	rec := CodeDuelRecord{
+		ID:           s.data.NextCodeDuelID,
+		RoomCode:     roomCode,
+		ProblemID:    problemID,
+		ProblemTitle: problemTitle,
+		Winner:       winner,
+		Players:      players,
+		PlayedAt:     time.Now().Format("15:04 02/01/2006"),
+	}
+	s.data.NextCodeDuelID++
+	s.data.CodeDuels = append([]CodeDuelRecord{rec}, s.data.CodeDuels...)
+	if len(s.data.CodeDuels) > 50 {
+		s.data.CodeDuels = s.data.CodeDuels[:50]
+	}
+	_ = s.saveLocked()
+	return rec
+}
+
+func (s *Store) GetUserCodeDuels(username string, limit int) []CodeDuelRecord {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	out := []CodeDuelRecord{}
+	for _, m := range s.data.CodeDuels {
+		for _, p := range m.Players {
+			if p.Username == username {
+				out = append(out, m)
+				break
+			}
+		}
+		if len(out) >= limit {
+			break
+		}
+	}
+	return out
 }
 
 // ==================== DEFAULT 30 PYTHON QUESTIONS ====================

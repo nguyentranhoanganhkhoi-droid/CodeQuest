@@ -788,28 +788,6 @@
     <script>
         let currentFilter = 'all';
 
-        function loadHistoryAndSidebarStats() {
-            const doneMap = JSON.parse(localStorage.getItem("colosseum_milestones_done") || "{}");
-            const historyMap = JSON.parse(localStorage.getItem("colosseum_unique_history") || "{}");
-
-            const msCount = Object.keys(doneMap).length;
-            const hCount = Object.keys(historyMap).length;
-            const exp = msCount * 100;
-            const pct = Math.max(12, Math.round((msCount / 9) * 100));
-
-            document.getElementById("history-count-badge").innerText = hCount;
-            document.getElementById("sb-exp-pill").innerText = `${exp} EXP`;
-            document.getElementById("sb-exp-bar").style.width = `${pct}%`;
-            document.getElementById("sb-ms-done").innerText = `${msCount} / 9`;
-            document.getElementById("sb-history-done").innerText = `${hCount} Câu`;
-
-            if (msCount >= 9) {
-                document.getElementById("sb-rank-title").innerText = "🏆 BẬC THẦY PYTHON";
-            } else if (msCount >= 3) {
-                document.getElementById("sb-rank-title").innerText = "🐂 CHIẾN BINH CYBER";
-            }
-        }
-
         function filterHistory(filter) {
             currentFilter = filter;
             document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
@@ -821,11 +799,39 @@
             renderHistoryList();
         }
 
+        function loadHistoryAndSidebarStats() {
+            const loggedIn = !!window.CQ_IS_LOGGED_IN;
+            const historyMap = loggedIn ? JSON.parse(localStorage.getItem(window.CQ_HISTORY_KEY) || "{}") : {};
+            const hCount = loggedIn ? Object.keys(historyMap).length : 0;
+            const badge = document.getElementById("history-count-badge");
+            if (badge) badge.innerText = hCount;
+
+            const sbH = document.getElementById("sb-history-done");
+            if (sbH) sbH.innerText = loggedIn ? `${hCount} Câu` : "Chưa lưu";
+        }
+
         function renderHistoryList() {
-            const historyMap = JSON.parse(localStorage.getItem("colosseum_unique_history") || "{}");
             const container = document.getElementById("history-list-container");
             container.innerHTML = "";
 
+            if (!window.CQ_IS_LOGGED_IN) {
+                container.innerHTML = `
+                    <div style="text-align:center; padding: 36px 20px; color:#94a3b8;">
+                        <div style="font-size:40px; margin-bottom:10px;">🔒</div>
+                        <div style="font-size:16px; font-weight:800; color:#fb923c; margin-bottom:8px;">Tài khoản Khách chưa đăng nhập không lưu lịch sử lỗi sai!</div>
+                        <p style="font-size:13.5px; max-width:460px; margin:0 auto 18px auto; line-height:1.6;">
+                            Hãy đăng nhập hoặc tạo tài khoản miễn phí để hệ thống tự động lưu lại các câu hỏi bạn làm sai, rút kinh nghiệm và đồng bộ trên mọi thiết bị.
+                        </p>
+                        <div style="display:flex; gap:10px; justify-content:center;">
+                            <a href="/login" style="background:linear-gradient(135deg,#00d2ff,#0284c7); color:#fff; padding:9px 20px; border-radius:9px; font-weight:800; text-decoration:none;">⚡ Đăng nhập ngay</a>
+                            <a href="/register" style="background:rgba(255,107,0,0.16); border:1.5px solid #ff6b00; color:#fb923c; padding:9px 20px; border-radius:9px; font-weight:800; text-decoration:none;">Đăng ký</a>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const historyMap = JSON.parse(localStorage.getItem(window.CQ_HISTORY_KEY) || "{}");
             let items = Object.values(historyMap);
             if (currentFilter !== 'all') {
                 items = items.filter(it => it.mapName.includes(currentFilter));
@@ -871,8 +877,9 @@
         }
 
         function clearAllHistory() {
+            if (!window.CQ_IS_LOGGED_IN) return;
             if (confirm("Xóa toàn bộ lịch sử học tập?")) {
-                localStorage.removeItem("colosseum_unique_history");
+                localStorage.removeItem(window.CQ_HISTORY_KEY);
                 fetch('/api/history', { method: 'DELETE' }).catch(() => {});
                 loadHistoryAndSidebarStats();
                 renderHistoryList();
@@ -884,20 +891,22 @@
             window.location.href = "/logout";
         }
 
-        // Đồng bộ lịch sử từ server nếu đã đăng nhập
-        fetch('/api/history').then(r => r.json()).then(d => {
-            if (d.loggedIn && Array.isArray(d.items) && d.items.length > 0) {
-                const localMap = JSON.parse(localStorage.getItem("colosseum_unique_history") || "{}");
-                d.items.forEach(item => {
-                    const key = (item.key || item.question || '').trim().toLowerCase();
-                    if (key && (!localMap[key] || (item.timestampRaw || 0) >= (localMap[key].timestampRaw || 0))) {
-                        localMap[key] = item;
-                    }
-                });
-                localStorage.setItem("colosseum_unique_history", JSON.stringify(localMap));
-                loadHistoryAndSidebarStats();
-            }
-        }).catch(() => {});
+        // Chỉ đồng bộ lịch sử từ server khi đã đăng nhập
+        if (window.CQ_IS_LOGGED_IN) {
+            fetch('/api/history').then(r => r.json()).then(d => {
+                if (d.loggedIn && Array.isArray(d.items) && d.items.length > 0) {
+                    const localMap = JSON.parse(localStorage.getItem(window.CQ_HISTORY_KEY) || "{}");
+                    d.items.forEach(item => {
+                        const key = (item.key || item.question || '').trim().toLowerCase();
+                        if (key && (!localMap[key] || (item.timestampRaw || 0) >= (localMap[key].timestampRaw || 0))) {
+                            localMap[key] = item;
+                        }
+                    });
+                    localStorage.setItem(window.CQ_HISTORY_KEY, JSON.stringify(localMap));
+                    loadHistoryAndSidebarStats();
+                }
+            }).catch(() => {});
+        }
 
         loadHistoryAndSidebarStats();
     </script>

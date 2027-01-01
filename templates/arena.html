@@ -787,14 +787,20 @@
             }
         }
 
-        // Lưu lịch sử học tập duy nhất cho từng câu hỏi
+        const CQ_IS_LOGGED_IN = {{if .IsLoggedIn}}true{{else}}false{{end}};
+        const CQ_HISTORY_KEY = CQ_IS_LOGGED_IN ? "cq_history_{{if .Username}}{{.Username}}{{end}}" : "";
+
+        // CHỈ lưu lịch sử lỗi sai / học tập khi người chơi ĐÃ ĐĂNG NHẬP (tài khoản khách không lưu!)
         function recordUniqueHistory(mapName, question, code, userChoice, correctChoice, isCorrect, explanation) {
-            const historyMap = JSON.parse(localStorage.getItem("colosseum_unique_history") || "{}");
+            if (!CQ_IS_LOGGED_IN) {
+                return;
+            }
+            const historyMap = JSON.parse(localStorage.getItem(CQ_HISTORY_KEY) || "{}");
             const now = new Date();
             const timeStr = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + now.toLocaleDateString('vi-VN');
             const key = question.trim().toLowerCase();
 
-            historyMap[key] = {
+            const rec = {
                 mapName: mapName,
                 question: question,
                 code: code || "",
@@ -805,7 +811,14 @@
                 timestamp: timeStr,
                 timestampRaw: Date.now()
             };
-            localStorage.setItem("colosseum_unique_history", JSON.stringify(historyMap));
+            historyMap[key] = rec;
+            localStorage.setItem(CQ_HISTORY_KEY, JSON.stringify(historyMap));
+
+            fetch('/api/history', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(rec)
+            }).catch(() => {});
 
             fetch('/api/track-activity', {
                 method: 'POST',

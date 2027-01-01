@@ -787,10 +787,16 @@
                         <h2 style="font-family:'Orbitron',sans-serif; font-size:20px; color:#00f2fe;">PHÒNG RIÊNG: <span id="priv-room-code" style="color:#fb923c;">------</span></h2>
                         <div id="priv-players-summary" style="font-size:13.5px; color:#cbd5e1; max-width:460px;">Đang chờ bạn bè nhập mã phòng...</div>
                         <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
-                            <button type="button" onclick="copyPrivateCode()" style="background:rgba(0,242,254,0.15); border:1.5px solid #00f2fe; color:#00f2fe; padding:9px 16px; border-radius:10px; font-weight:800; cursor:pointer;">📋 Sao chép Mã</button>
+                            <button type="button" onclick="copyPrivateCode()" style="background:rgba(0,242,254,0.15); border:1.5px solid #00f2fe; color:#00f2fe; padding:9px 16px; border-radius:10px; font-weight:800; cursor:pointer;">📋 Copy Link & ID Phòng</button>
                             <button type="button" id="btn-start-private" onclick="startPrivateMatch()" style="display:none; background:linear-gradient(135deg,#ff6b00,#e11d48); color:#fff; border:none; padding:9px 20px; border-radius:10px; font-weight:800; cursor:pointer;">🚀 BẮT ĐẦU TRẬN ĐẤU</button>
                             <button type="button" onclick="leavePrivateRoom()" class="btn-cancel-queue" style="margin-top:0;">✕ Rời phòng</button>
                         </div>
+                        {{if .IsLoggedIn}}
+                        <div style="width:100%; max-width:440px; background:#040814; border:1px solid rgba(0,242,254,0.28); border-radius:12px; padding:10px 12px; text-align:left;">
+                            <div style="font-size:11.5px; color:#00f2fe; font-weight:800; margin-bottom:6px;">🤝 MỜI BẠN BÈ VÀO PHÒNG NÀY:</div>
+                            <div id="priv-friends-invite-list" style="display:flex; flex-wrap:wrap; gap:6px; font-size:12px; color:#94a3b8;">Đang tải danh sách bạn bè...</div>
+                        </div>
+                        {{end}}
                     </div>
 
                     <div class="searching-match-overlay" id="searching-overlay">
@@ -1040,8 +1046,48 @@
 
         function copyPrivateCode() {
             if (!currentPrivateCode) return;
-            navigator.clipboard.writeText(currentPrivateCode).then(() => alert("Đã sao chép mã phòng: " + currentPrivateCode)).catch(() => prompt("Mã phòng:", currentPrivateCode));
+            const link = `${window.location.origin}/arena/speed-duel?room=${currentPrivateCode}`;
+            navigator.clipboard.writeText(link).then(() => alert(`Đã copy link mời & ID phòng: ${currentPrivateCode}\n${link}`)).catch(() => prompt("Link & Mã phòng:", link));
         }
+
+        async function loadFriendsForQuizInvite() {
+            const box = document.getElementById("priv-friends-invite-list");
+            if (!box || !window.CQ_IS_LOGGED_IN) return;
+            try {
+                const d = await fetch('/api/friends').then(r => r.json());
+                const friends = d.friends || [];
+                if (friends.length === 0) {
+                    box.innerHTML = `Chưa có bạn bè. <a href="/friends" style="color:#fb923c;">Kết bạn ngay →</a>`;
+                    return;
+                }
+                box.innerHTML = friends.map(f => `
+                    <button type="button" onclick="inviteFriendToQuiz('${f.username}', this)" style="background:rgba(0,242,254,0.12); border:1px solid rgba(0,242,254,0.35); color:#e2e8f0; padding:5px 10px; border-radius:8px; cursor:pointer; font-size:12px; font-weight:700;">
+                        ${f.isOnline ? '🟢' : '⚫'} ${f.username} • Mời
+                    </button>
+                `).join('');
+            } catch (e) {}
+        }
+
+        async function inviteFriendToQuiz(target, btn) {
+            if (!currentPrivateCode) return;
+            btn.disabled = true;
+            await fetch('/api/friends/action', {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ action: 'invite_room', target, roomType: 'quiz', roomCode: currentPrivateCode, mode: selectedMode })
+            });
+            btn.innerText = `✓ Đã mời ${target}`;
+            btn.style.borderColor = '#4ade80';
+            btn.style.color = '#4ade80';
+        }
+
+        // Auto-join room from URL ?room=CODE (e.g. from Friend Invite or shared link)
+        ws.addEventListener("open", () => {
+            const roomParam = new URLSearchParams(window.location.search).get("room");
+            if (roomParam) {
+                document.getElementById("private-code-inp").value = roomParam.toUpperCase();
+                joinPrivateRoom();
+            }
+        });
 
         function backToLobbyRoom() {
             document.getElementById("end-modal").style.display = "none";
@@ -1103,6 +1149,7 @@
                     const myName = nameInput.value.trim() || "{{.Username}}";
                     document.getElementById("btn-start-private").style.display = (data.host === myName) ? "inline-block" : "none";
                     privOverlay.style.display = "flex";
+                    loadFriendsForQuizInvite();
                 } else {
                     privOverlay.style.display = "none";
                 }
@@ -1320,7 +1367,11 @@
         }
 
         function saveUniqueQuestionRecord(mapName, question, code, userChoice, correctChoice, isCorrect, explanation) {
-            const historyMap = JSON.parse(localStorage.getItem("colosseum_unique_history") || "{}");
+            // Tài khoản chưa đăng nhập KHÔNG lưu lịch sử lỗi sai!
+            if (!window.CQ_IS_LOGGED_IN) {
+                return;
+            }
+            const historyMap = JSON.parse(localStorage.getItem(window.CQ_HISTORY_KEY) || "{}");
             const now = new Date();
             const timeStr = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + now.toLocaleDateString('vi-VN');
             const key = question.trim().toLowerCase();
@@ -1337,7 +1388,7 @@
                 timestampRaw: Date.now()
             };
             historyMap[key] = rec;
-            localStorage.setItem("colosseum_unique_history", JSON.stringify(historyMap));
+            localStorage.setItem(window.CQ_HISTORY_KEY, JSON.stringify(historyMap));
             fetch('/api/history', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
