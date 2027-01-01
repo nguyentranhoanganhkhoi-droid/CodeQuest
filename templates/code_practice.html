@@ -121,7 +121,7 @@
         </div>
     </main>
 
-    <script src="/static/pyodide_runner.js"></script>
+    <script src="/static/pyodide_runner.js?v=4.2"></script>
     <script>
         const SOLVED_MAP = {
             {{if .User}}{{range $k, $v := .User.SolvedChallenges}}{{if $v}}"{{$k}}": true,{{end}}{{end}}{{end}}
@@ -180,8 +180,9 @@
             document.getElementById('code-console').style.color = '#86efac';
             document.getElementById('code-console').innerText = '# Viết lời giải Python rồi bấm "Nộp & Chấm Test-Case" hoặc "Phân Tích Từng Dòng Code"...';
             document.getElementById('tests-list').innerHTML = '';
-            document.getElementById('analysis-container').style.display = 'none';
+            document.getElementById('analysis-container').style.display = 'flex';
             document.getElementById('ref-solution-box').style.display = 'none';
+            analyzeCurrentCode(false, false);
         }
 
         function toggleHint() {
@@ -250,26 +251,26 @@
             } catch (e) { out.style.color = '#fda4af'; out.innerText = '❌ ' + e.message; }
         }
 
-        async function analyzeCurrentCode(showRefSolution = false) {
+        async function analyzeCurrentCode(showRefSolution = false, shouldScroll = true) {
             if (!activeProb) return;
             const code = document.getElementById('code-editor').value;
             const st = document.getElementById('py-status');
             const wrap = document.getElementById('analysis-container');
             wrap.style.display = 'flex';
-            document.getElementById('user-analysis-slot').innerHTML = `<div class="cq-hud-card" style="color:#00f2fe;">⏳ Đang phân tích từng dòng code bằng Python AST...</div>`;
+            document.getElementById('user-analysis-slot').innerHTML = `<div class="cq-hud-card" style="color:#00f2fe;">⏳ Đang phân tích từng dòng code...</div>`;
 
             try {
-                const userAna = await PyArenaRunner.analyzePythonCode(code, m => st.innerText = m);
+                const userAna = await PyArenaRunner.analyzePythonCode(code, m => st.innerText = m, activeProb);
                 document.getElementById('user-analysis-slot').innerHTML = PyArenaRunner.renderAnalysisHTML(userAna, 'PHÂN TÍCH TỪNG DÒNG CODE CỦA BẠN');
 
                 const refBox = document.getElementById('ref-solution-box');
                 if (showRefSolution || SOLVED_MAP['code_' + activeProb.id]) {
                     refBox.style.display = 'block';
                     document.getElementById('ref-complexity').innerText = '⚡ Độ phức tạp chuẩn: ' + activeProb.complexity;
-                    const refAna = await PyArenaRunner.analyzePythonCode(activeProb.solution, m => st.innerText = m);
+                    const refAna = await PyArenaRunner.analyzePythonCode(activeProb.solution, m => st.innerText = m, activeProb);
                     document.getElementById('ref-analysis-slot').innerHTML = PyArenaRunner.renderAnalysisHTML(refAna, 'PHÂN TÍCH TỪNG DÒNG — LỜI GIẢI MẪU TỐI ƯU');
                 }
-                wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                if (shouldScroll) wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             } catch (e) {
                 document.getElementById('user-analysis-slot').innerHTML = `<div class="cq-hud-card" style="color:#fda4af;">❌ Lỗi phân tích: ${esc(e.message)}</div>`;
             }

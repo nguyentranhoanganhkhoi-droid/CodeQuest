@@ -243,7 +243,7 @@
         </div>
     </main>
 
-    <script src="/static/pyodide_runner.js"></script>
+    <script src="/static/pyodide_runner.js?v=4.2"></script>
     <script>
         const MY_USER = "{{.Username}}" || ("Khách_" + Math.floor(100 + Math.random() * 899));
         let ws = null;
@@ -549,13 +549,13 @@
                 slot.innerHTML = entry.html;
                 return;
             }
-            slot.innerHTML = `<div style="color:#00f2fe; padding:16px;">⏳ Đang phân tích từng dòng code cho "${esc(entry.label)}" bằng Python AST...</div>`;
+            slot.innerHTML = `<div style="color:#00f2fe; padding:16px;">⏳ Đang phân tích từng dòng code cho "${esc(entry.label)}"...</div>`;
             try {
-                const ana = await PyArenaRunner.analyzePythonCode(entry.code);
+                const ana = await PyArenaRunner.analyzePythonCode(entry.code, null, postMatchData ? postMatchData.problem : null);
                 entry.html = PyArenaRunner.renderAnalysisHTML(ana, entry.label);
                 slot.innerHTML = entry.html;
             } catch (e) {
-                slot.innerHTML = `<pre style="background:#030611; padding:14px; border-radius:10px; color:#e2e8f0; overflow:auto;">${esc(entry.code)}</pre>`;
+                slot.innerHTML = `<div style="color:#fda4af; padding:12px;">Lỗi phân tích: ${esc(e.message)}</div><pre style="background:#030611; padding:14px; border-radius:10px; color:#e2e8f0; overflow:auto;">${esc(entry.code)}</pre>`;
             }
         }
 
