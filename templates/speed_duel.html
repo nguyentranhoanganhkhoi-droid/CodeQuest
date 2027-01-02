@@ -776,7 +776,7 @@
                             <button type="button" onclick="startSoloDrill()" style="background:rgba(0,242,254,0.12); border:1.5px solid rgba(0,242,254,0.45); color:#00f2fe; padding:8px 14px; border-radius:10px; font-size:12.5px; font-weight:800; cursor:pointer;">⚡ Luyện Solo Ngay</button>
                             <button type="button" onclick="createPrivateRoom()" style="background:rgba(255,107,0,0.14); border:1.5px solid rgba(255,107,0,0.45); color:#fb923c; padding:8px 14px; border-radius:10px; font-size:12.5px; font-weight:800; cursor:pointer;">🔒 Tạo Phòng Riêng</button>
                             <div style="display:flex; gap:6px;">
-                                <input type="text" id="private-code-inp" placeholder="Mã phòng..." maxlength="8" style="width:115px; background:#040814; border:1.5px solid rgba(0,242,254,0.3); color:#fff; padding:7px 10px; border-radius:9px; font-family:'Fira Code'; font-size:12px; text-transform:uppercase;">
+                                <input type="text" id="private-code-inp" inputmode="numeric" placeholder="Số ID phòng..." maxlength="6" onkeydown="if(event.key==='Enter')joinPrivateRoom()" style="width:130px; background:#040814; border:1.5px solid rgba(0,242,254,0.3); color:#fff; padding:7px 10px; border-radius:9px; font-family:'Fira Code'; font-size:12px; letter-spacing:1.5px; font-weight:800;">
                                 <button type="button" onclick="joinPrivateRoom()" style="background:#0284c7; color:#fff; border:none; padding:7px 12px; border-radius:9px; font-size:12px; font-weight:800; cursor:pointer;">Vào</button>
                             </div>
                         </div>

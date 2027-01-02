@@ -136,7 +136,7 @@
                                 </label>
                             </div>
                         </div>
-                        <button class="btn-cyan" style="width:100%;" onclick="createCodeRoom()">🚀 Tạo Phòng & Lấy ID Phòng 6 Ký Tự</button>
+                        <button class="btn-cyan" style="width:100%;" onclick="createCodeRoom()">🚀 Tạo Phòng & Lấy Số ID Phòng (6 Số)</button>
                     </div>
                 </div>
 
@@ -145,7 +145,7 @@
                     <div class="cq-hud-card">
                         <h3 style="font-family:'Orbitron',sans-serif; font-size:15px; color:#4ade80; margin-bottom:10px;">🚪 VÀO PHÒNG BẰNG ID PHÒNG</h3>
                         <div style="display:flex; gap:8px;">
-                            <input type="text" id="join-room-inp" class="inp-dark" placeholder="Nhập ID phòng (VD: C4K8PQ)" maxlength="8" style="font-family:'Fira Code'; text-transform:uppercase;">
+                            <input type="text" id="join-room-inp" class="inp-dark" inputmode="numeric" placeholder="Nhập số ID phòng (VD: 482916)" maxlength="6" onkeydown="if(event.key==='Enter')joinRoomByCode()" style="font-family:'Fira Code'; letter-spacing:2px; font-weight:800;">
                             <button class="btn-cyan" onclick="joinRoomByCode()">Vào</button>
                         </div>
                     </div>

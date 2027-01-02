@@ -599,9 +599,9 @@ func (p *CodeDuelPlayer) readLoop() {
 			h.mu.Lock()
 			h.removeFromQueueLocked(p)
 			if p.Room == nil {
-				code := "C" + generateInviteCode()[:5]
+				code := generateInviteCode()
 				for h.rooms[code] != nil {
-					code = "C" + generateInviteCode()[:5]
+					code = generateInviteCode()
 				}
 				prob := pickCodeProblem(req.Difficulty)
 				room := &CodeDuelRoom{
@@ -653,7 +653,10 @@ func (p *CodeDuelPlayer) readLoop() {
 				if len(h.queue) >= 1 {
 					opp := h.queue[0]
 					h.queue = h.queue[1:]
-					code := "Q" + generateInviteCode()[:5]
+					code := generateInviteCode()
+					for h.rooms[code] != nil {
+						code = generateInviteCode()
+					}
 					prob := pickCodeProblem(req.Difficulty)
 					room := &CodeDuelRoom{
 						Code:        code,

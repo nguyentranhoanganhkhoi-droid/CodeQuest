@@ -88,11 +88,12 @@ var GlobalArenaHub = &ArenaHub{
 }
 
 func generateInviteCode() string {
-	const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 	b := make([]byte, 6)
 	_, _ = rand.Read(b)
-	for i := range b {
-		b[i] = chars[int(b[i])%len(chars)]
+	// First digit 1..9 so it's always a clean 6-digit numeric room ID (e.g. 482916)
+	b[0] = '1' + (b[0] % 9)
+	for i := 1; i < 6; i++ {
+		b[i] = '0' + (b[i] % 10)
 	}
 	return string(b)
 }
