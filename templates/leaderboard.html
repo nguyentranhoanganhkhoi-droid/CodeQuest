@@ -7,35 +7,64 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;700&family=Orbitron:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/app.css">
+    <link rel="stylesheet" href="/static/app.css?v=5.0">
     <style>
         .hero-lb {
             position: relative;
-            background: radial-gradient(circle at 15% 20%, rgba(0, 242, 254, 0.14), transparent 50%), radial-gradient(circle at 85% 80%, rgba(255, 107, 0, 0.15), transparent 50%), #070e20;
+            background: radial-gradient(circle at 15% 20%, rgba(0, 242, 254, 0.16), transparent 50%), radial-gradient(circle at 85% 80%, rgba(255, 107, 0, 0.18), transparent 50%), #070e20;
             border: 1.5px solid rgba(0, 242, 254, 0.35); border-radius: 20px; padding: 24px 28px;
             display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
         }
         .hero-lb h1 { font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif; font-size: 24px; font-weight: 900; background: linear-gradient(90deg, #00f2fe, #ffffff, #fb923c); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
         .search-inp { background: #040814; border: 1.5px solid rgba(0, 242, 254, 0.32); color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 13.5px; min-width: 240px; outline: none; }
-        .search-inp:focus { border-color: #00f2fe; }
+        .search-inp:focus { border-color: #00f2fe; box-shadow: 0 0 0 3px rgba(0, 242, 254, 0.15); }
 
-        .podium-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+        .lb-tabs { display: flex; flex-wrap: wrap; gap: 10px; }
+        .lb-tab-btn {
+            background: #070e20; border: 1.5px solid rgba(0, 242, 254, 0.25); color: #94a3b8;
+            padding: 10px 18px; border-radius: 12px; font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif;
+            font-size: 12.5px; font-weight: 800; cursor: pointer; transition: 0.2s;
+        }
+        .lb-tab-btn:hover { border-color: #00f2fe; color: #fff; }
+        .lb-tab-btn.active { background: linear-gradient(135deg, rgba(0, 242, 254, 0.2), rgba(255, 107, 0, 0.12)); border-color: #00f2fe; color: #00f2fe; box-shadow: 0 0 18px rgba(0, 242, 254, 0.22); }
+        .lb-tab-btn.active-code { background: linear-gradient(135deg, rgba(255, 107, 0, 0.22), rgba(225, 29, 72, 0.12)); border-color: #fb923c; color: #fb923c; box-shadow: 0 0 18px rgba(255, 107, 0, 0.24); }
+
+        .lb-board-section {
+            background: linear-gradient(160deg, rgba(9, 19, 42, 0.96), rgba(4, 9, 22, 0.98));
+            border: 1.5px solid rgba(0, 242, 254, 0.3);
+            border-radius: 22px; padding: 22px;
+            display: flex; flex-direction: column; gap: 18px;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.68);
+        }
+        .lb-board-section.code-board {
+            border-color: rgba(255, 107, 0, 0.45);
+        }
+        .board-head {
+            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+            border-bottom: 1px solid rgba(0, 242, 254, 0.18); padding-bottom: 12px;
+        }
+        .board-head h2 {
+            font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif; font-size: 17px; font-weight: 900;
+        }
+
+        .podium-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
         .podium-card {
             background: linear-gradient(160deg, rgba(12, 24, 52, 0.94), rgba(5, 10, 24, 0.98));
-            border: 1.5px solid rgba(0, 242, 254, 0.3); border-radius: 18px; padding: 22px;
-            text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative; overflow: hidden;
+            border: 1.5px solid rgba(0, 242, 254, 0.3); border-radius: 16px; padding: 18px;
+            text-align: center; display: flex; flex-direction: column; align-items: center; gap: 7px; position: relative; overflow: hidden;
         }
         .podium-card::before { content: ""; position: absolute; top: 0; left: 12%; right: 12%; height: 3px; background: #00f2fe; }
-        .podium-1 { border-color: rgba(255, 107, 0, 0.65); }
+        .podium-1 { border-color: rgba(255, 107, 0, 0.68); }
         .podium-1::before { background: linear-gradient(90deg, #facc15, #ff6b00); }
         .podium-3 { border-color: rgba(244, 63, 94, 0.5); }
         .podium-3::before { background: #fb7185; }
-        .podium-elo { font-family: 'Orbitron', monospace; font-size: 20px; font-weight: 900; color: #00f2fe; }
+        .podium-elo { font-family: 'Orbitron', monospace; font-size: 19px; font-weight: 900; color: #00f2fe; }
 
-        .table-wrap { background: #070e20; border: 1.5px solid rgba(0, 242, 254, 0.25); border-radius: 18px; overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; min-width: 680px; }
-        th { background: #0c1730; color: #00f2fe; font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 0.6px; padding: 14px 18px; text-align: left; border-bottom: 1.5px solid rgba(0, 242, 254, 0.2); }
-        td { padding: 14px 18px; border-bottom: 1px solid rgba(30, 48, 84, 0.7); font-size: 14px; }
+        .table-wrap { background: #040814; border: 1.5px solid rgba(0, 242, 254, 0.22); border-radius: 16px; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 660px; }
+        th { background: #0b1630; color: #00f2fe; font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 0.6px; padding: 13px 16px; text-align: left; border-bottom: 1.5px solid rgba(0, 242, 254, 0.2); }
+        .code-board th { color: #fb923c; border-bottom-color: rgba(255, 107, 0, 0.25); }
+        td { padding: 13px 16px; border-bottom: 1px solid rgba(30, 48, 84, 0.65); font-size: 13.5px; }
         tr:hover td { background: rgba(0, 242, 254, 0.05); }
         tr.me-row td { background: rgba(0, 242, 254, 0.1); }
         .rank-dot { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-family: 'Orbitron', monospace; font-size: 12px; font-weight: 900; }
@@ -58,7 +87,7 @@
             </div>
             <div class="auth-btns">
                 {{if .IsLoggedIn}}
-                    <a href="/profile" class="user-pill-box">👤 {{.Username}}{{if gt .UserRank 0}} • #{{.UserRank}}{{end}}</a>
+                    <a href="/profile" class="user-pill-box">👤 {{.Username}}{{if gt .UserCodeRank 0}} • Code #{{.UserCodeRank}}{{end}}{{if gt .UserRank 0}} • ĐT #{{.UserRank}}{{end}}</a>
                     <a href="/logout" class="btn-logout-top">🚪 Đăng xuất</a>
                 {{else}}
                     <a href="/login" class="btn-login">Đăng nhập</a>
@@ -70,67 +99,156 @@
         <section class="hero-lb">
             <div>
                 <h1>🏆 BẢNG VINH DANH CHIẾN BINH CODEQUEST</h1>
-                <p style="font-size:13.5px; color:#94a3b8; margin-top:6px;">Cập nhật tự động từ Đấu trường 1v1–5v5, 9 Cột mốc EXP và 3 Bản đồ giả lập 4.0.</p>
+                <p style="font-size:13.5px; color:#94a3b8; margin-top:6px;">Hệ thống vinh danh 2 bảng riêng biệt: <strong>Bảng Thi Đấu Code 1v1</strong> và <strong>Bảng Đấu Trường 1v1–5v5</strong>.</p>
             </div>
-            <input type="text" id="lb-search" class="search-inp" placeholder="🔍 Tìm tên chiến binh..." oninput="filterLB()">
+            <input type="text" id="lb-search" class="search-inp" placeholder="🔍 Tìm tên chiến binh ở cả 2 bảng..." oninput="filterLB()">
         </section>
 
-        {{if ge (len .Users) 1}}
-        <section class="podium-grid">
-            {{range $i, $u := .Users}}
-                {{if lt $i 3}}
-                <div class="podium-card {{if eq $i 0}}podium-1{{else if eq $i 2}}podium-3{{end}}">
-                    <div style="font-size:32px;">{{if eq $i 0}}🥇{{else if eq $i 1}}🥈{{else}}🥉{{end}}</div>
-                    <div style="font-size:18px; font-weight:800; color:#fff;">{{$u.Username}}</div>
-                    <span class="tier-tag {{tierClass $u.Score}}">{{tierIcon $u.Score}} {{tierName $u.Score}}</span>
-                    <div class="podium-elo">{{$u.Score}} ELO</div>
-                    <div style="font-size:12px; color:#94a3b8;">{{$u.EXP}} EXP • {{$u.Wins}} thắng • {{countMilestones $u.CompletedMilestones}}/9 cột mốc</div>
-                </div>
-                {{end}}
-            {{end}}
-        </section>
-        {{end}}
-
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th style="width:74px;">HẠNG</th>
-                        <th>CHIẾN BINH</th>
-                        <th>CẤP BẬC</th>
-                        <th>THẮNG / TRẬN</th>
-                        <th>EXP HỌC TẬP</th>
-                        <th>ĐIỂM ELO</th>
-                    </tr>
-                </thead>
-                <tbody id="lb-body">
-                    {{range $idx, $u := .Users}}
-                    <tr class="{{if eq $u.Username $.Username}}me-row{{end}}" data-name="{{$u.Username}}">
-                        <td>
-                            {{if eq $idx 0}}<span class="rank-dot r1">1</span>
-                            {{else if eq $idx 1}}<span class="rank-dot r2">2</span>
-                            {{else if eq $idx 2}}<span class="rank-dot r3">3</span>
-                            {{else}}<span class="rank-dot rn">{{add $idx 1}}</span>{{end}}
-                        </td>
-                        <td>
-                            <strong style="{{if eq $u.Username $.Username}}color:#00f2fe;{{end}}">👤 {{$u.Username}}</strong>
-                            {{if eq $u.Username $.Username}}<span style="font-size:11px; color:#4ade80; margin-left:6px;">(Bạn)</span>{{end}}
-                            {{if $u.IsAdmin}}<span style="font-size:10px; background:rgba(244,63,94,0.2); color:#fda4af; padding:2px 6px; border-radius:4px; margin-left:6px;">ADMIN</span>{{end}}
-                        </td>
-                        <td><span class="tier-tag {{tierClass $u.Score}}">{{tierIcon $u.Score}} {{tierName $u.Score}}</span></td>
-                        <td><strong>{{$u.Wins}}</strong> / {{$u.MatchesPlayed}} {{if gt $u.MatchesPlayed 0}}<span style="color:#94a3b8; font-size:12px;">({{winRate $u.Wins $u.MatchesPlayed}}%)</span>{{end}}</td>
-                        <td style="font-family:'Fira Code'; color:#fb923c; font-weight:700;">{{$u.EXP}} EXP ({{countMilestones $u.CompletedMilestones}}/9)</td>
-                        <td style="font-family:'Orbitron', monospace; color:#00f2fe; font-weight:900;">{{$u.Score}}</td>
-                    </tr>
-                    {{end}}
-                </tbody>
-            </table>
+        <div class="lb-tabs">
+            <button class="lb-tab-btn active" id="tab-btn-both" onclick="switchLB('both')">📊 Xem Cả 2 Bảng</button>
+            <button class="lb-tab-btn" id="tab-btn-code" onclick="switchLB('code')">💻 Bảng 1: Thi Đấu Code (1v1)</button>
+            <button class="lb-tab-btn" id="tab-btn-arena" onclick="switchLB('arena')">⚔️ Bảng 2: Đấu Trường (1v1–5v5)</button>
         </div>
+
+        <!-- ==================== BẢNG 1: BẢNG XẾP HẠNG THI ĐẤU CODE ==================== -->
+        <section class="lb-board-section code-board" id="board-code">
+            <div class="board-head" style="border-bottom-color:rgba(255,107,0,0.28);">
+                <div>
+                    <h2 style="color:#fb923c;">💻 BẢNG 1: XẾP HẠNG THI ĐẤU CODE (SOLO 1V1 — 15 PHÚT)</h2>
+                    <div style="font-size:12.5px; color:#94a3b8; margin-top:3px;">Tính điểm Elo từ các trận Thi Đấu Code 1v1 & bài Luyện Code đạt 100% test-case.</div>
+                </div>
+                <a href="/code-duel" class="btn-register" style="background:linear-gradient(135deg,#ff6b00,#e11d48);">⚔️ Vào Thi Đấu Code 1v1</a>
+            </div>
+
+            {{if ge (len .CodeUsers) 1}}
+            <div class="podium-grid">
+                {{range $i, $u := .CodeUsers}}
+                    {{if lt $i 3}}
+                    <div class="podium-card {{if eq $i 0}}podium-1{{else if eq $i 2}}podium-3{{end}}">
+                        <div style="font-size:30px;">{{if eq $i 0}}🥇{{else if eq $i 1}}🥈{{else}}🥉{{end}}</div>
+                        <div style="font-size:17px; font-weight:800; color:#fff;">{{$u.Username}}</div>
+                        <span class="tier-tag {{tierClass $u.CodeScore}}">{{tierIcon $u.CodeScore}} {{tierName $u.CodeScore}}</span>
+                        <div class="podium-elo" style="color:#fb923c;">{{$u.CodeScore}} CODE ELO</div>
+                        <div style="font-size:12px; color:#94a3b8;">{{$u.CodeWins}} thắng / {{$u.CodeMatches}} trận • {{countChallenges $u.SolvedChallenges}} bài AC</div>
+                    </div>
+                    {{end}}
+                {{end}}
+            </div>
+            {{end}}
+
+            <div class="table-wrap" style="border-color:rgba(255,107,0,0.25);">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:74px;">HẠNG</th>
+                            <th>CHIẾN BINH</th>
+                            <th>CẤP BẬC CODE</th>
+                            <th>THẮNG / TRẬN CODE</th>
+                            <th>BÀI CODE ĐÃ GIẢI</th>
+                            <th>CODE ELO</th>
+                        </tr>
+                    </thead>
+                    <tbody class="lb-filter-body">
+                        {{range $idx, $u := .CodeUsers}}
+                        <tr class="{{if eq $u.Username $.Username}}me-row{{end}}" data-name="{{$u.Username}}">
+                            <td>
+                                {{if eq $idx 0}}<span class="rank-dot r1">1</span>
+                                {{else if eq $idx 1}}<span class="rank-dot r2">2</span>
+                                {{else if eq $idx 2}}<span class="rank-dot r3">3</span>
+                                {{else}}<span class="rank-dot rn">{{add $idx 1}}</span>{{end}}
+                            </td>
+                            <td>
+                                <strong style="{{if eq $u.Username $.Username}}color:#fb923c;{{end}}">👤 {{$u.Username}}</strong>
+                                {{if eq $u.Username $.Username}}<span style="font-size:11px; color:#4ade80; margin-left:6px;">(Bạn)</span>{{end}}
+                                {{if $u.IsAdmin}}<span style="font-size:10px; background:rgba(244,63,94,0.2); color:#fda4af; padding:2px 6px; border-radius:4px; margin-left:6px;">ADMIN</span>{{end}}
+                            </td>
+                            <td><span class="tier-tag {{tierClass $u.CodeScore}}">{{tierIcon $u.CodeScore}} {{tierName $u.CodeScore}}</span></td>
+                            <td><strong>{{$u.CodeWins}}</strong> / {{$u.CodeMatches}} {{if gt $u.CodeMatches 0}}<span style="color:#94a3b8; font-size:12px;">({{winRate $u.CodeWins $u.CodeMatches}}%)</span>{{end}}</td>
+                            <td style="font-family:'Fira Code'; color:#4ade80; font-weight:700;">{{countChallenges $u.SolvedChallenges}} bài AC</td>
+                            <td style="font-family:'Orbitron', monospace; color:#fb923c; font-weight:900;">{{$u.CodeScore}}</td>
+                        </tr>
+                        {{end}}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ==================== BẢNG 2: BẢNG XẾP HẠNG ĐẤU TRƯỜNG ==================== -->
+        <section class="lb-board-section" id="board-arena">
+            <div class="board-head">
+                <div>
+                    <h2 style="color:#00f2fe;">⚔️ BẢNG 2: XẾP HẠNG ĐẤU TRƯỜNG (1V1 • 2V2 • 3V3 • 5V5)</h2>
+                    <div style="font-size:12.5px; color:#94a3b8; margin-top:3px;">Cập nhật tự động từ Đấu trường tốc độ Xanh vs Đỏ, 9 Cột mốc EXP và 3 Bản đồ giả lập 4.0.</div>
+                </div>
+                <a href="/arena/speed-duel" class="btn-register">⚡ Vào Đấu Trường</a>
+            </div>
+
+            {{if ge (len .Users) 1}}
+            <div class="podium-grid">
+                {{range $i, $u := .Users}}
+                    {{if lt $i 3}}
+                    <div class="podium-card {{if eq $i 0}}podium-1{{else if eq $i 2}}podium-3{{end}}">
+                        <div style="font-size:30px;">{{if eq $i 0}}🥇{{else if eq $i 1}}🥈{{else}}🥉{{end}}</div>
+                        <div style="font-size:17px; font-weight:800; color:#fff;">{{$u.Username}}</div>
+                        <span class="tier-tag {{tierClass $u.Score}}">{{tierIcon $u.Score}} {{tierName $u.Score}}</span>
+                        <div class="podium-elo">{{$u.Score}} ELO</div>
+                        <div style="font-size:12px; color:#94a3b8;">{{$u.EXP}} EXP • {{$u.Wins}} thắng • {{countMilestones $u.CompletedMilestones}}/9 cột mốc</div>
+                    </div>
+                    {{end}}
+                {{end}}
+            </div>
+            {{end}}
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:74px;">HẠNG</th>
+                            <th>CHIẾN BINH</th>
+                            <th>CẤP BẬC</th>
+                            <th>THẮNG / TRẬN</th>
+                            <th>EXP HỌC TẬP</th>
+                            <th>ĐIỂM ELO</th>
+                        </tr>
+                    </thead>
+                    <tbody class="lb-filter-body">
+                        {{range $idx, $u := .Users}}
+                        <tr class="{{if eq $u.Username $.Username}}me-row{{end}}" data-name="{{$u.Username}}">
+                            <td>
+                                {{if eq $idx 0}}<span class="rank-dot r1">1</span>
+                                {{else if eq $idx 1}}<span class="rank-dot r2">2</span>
+                                {{else if eq $idx 2}}<span class="rank-dot r3">3</span>
+                                {{else}}<span class="rank-dot rn">{{add $idx 1}}</span>{{end}}
+                            </td>
+                            <td>
+                                <strong style="{{if eq $u.Username $.Username}}color:#00f2fe;{{end}}">👤 {{$u.Username}}</strong>
+                                {{if eq $u.Username $.Username}}<span style="font-size:11px; color:#4ade80; margin-left:6px;">(Bạn)</span>{{end}}
+                                {{if $u.IsAdmin}}<span style="font-size:10px; background:rgba(244,63,94,0.2); color:#fda4af; padding:2px 6px; border-radius:4px; margin-left:6px;">ADMIN</span>{{end}}
+                            </td>
+                            <td><span class="tier-tag {{tierClass $u.Score}}">{{tierIcon $u.Score}} {{tierName $u.Score}}</span></td>
+                            <td><strong>{{$u.Wins}}</strong> / {{$u.MatchesPlayed}} {{if gt $u.MatchesPlayed 0}}<span style="color:#94a3b8; font-size:12px;">({{winRate $u.Wins $u.MatchesPlayed}}%)</span>{{end}}</td>
+                            <td style="font-family:'Fira Code'; color:#fb923c; font-weight:700;">{{$u.EXP}} EXP ({{countMilestones $u.CompletedMilestones}}/9)</td>
+                            <td style="font-family:'Orbitron', monospace; color:#00f2fe; font-weight:900;">{{$u.Score}}</td>
+                        </tr>
+                        {{end}}
+                    </tbody>
+                </table>
+            </div>
+        </section>
     </main>
     <script>
+        function switchLB(mode) {
+            const bCode = document.getElementById('board-code');
+            const bArena = document.getElementById('board-arena');
+            document.getElementById('tab-btn-both').className = 'lb-tab-btn' + (mode === 'both' ? ' active' : '');
+            document.getElementById('tab-btn-code').className = 'lb-tab-btn' + (mode === 'code' ? ' active-code' : '');
+            document.getElementById('tab-btn-arena').className = 'lb-tab-btn' + (mode === 'arena' ? ' active' : '');
+            bCode.style.display = (mode === 'both' || mode === 'code') ? 'flex' : 'none';
+            bArena.style.display = (mode === 'both' || mode === 'arena') ? 'flex' : 'none';
+        }
         function filterLB() {
             const q = document.getElementById('lb-search').value.trim().toLowerCase();
-            document.querySelectorAll('#lb-body tr[data-name]').forEach(tr => {
+            document.querySelectorAll('.lb-filter-body tr[data-name]').forEach(tr => {
                 tr.style.display = tr.getAttribute('data-name').toLowerCase().includes(q) ? '' : 'none';
             });
         }

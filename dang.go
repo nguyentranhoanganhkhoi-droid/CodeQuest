@@ -21,9 +21,11 @@ type TemplateData struct {
 	IsAdmin        bool
 	User           *User
 	Users          []User
+	CodeUsers      []User
 	Matches        []MatchRecord
 	CodeDuels      []CodeDuelRecord
 	UserRank       int
+	UserCodeRank   int
 	PendingFriends int
 	PendingInvites int
 	Error          string
@@ -265,10 +267,18 @@ func friendsHandler(w http.ResponseWriter, r *http.Request) {
 func leaderboardHandler(w http.ResponseWriter, r *http.Request) {
 	data := buildBaseData(r, "leaderboard", "Bảng Vinh Danh Elo - CodeQuest 4.0")
 	users := GlobalStore.GetLeaderboard()
+	codeUsers := GlobalStore.GetCodeLeaderboard()
 	data.Users = users
+	data.CodeUsers = codeUsers
 	for i, u := range users {
 		if u.Username == data.Username {
 			data.UserRank = i + 1
+			break
+		}
+	}
+	for i, u := range codeUsers {
+		if u.Username == data.Username {
+			data.UserCodeRank = i + 1
 			break
 		}
 	}

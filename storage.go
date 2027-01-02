@@ -31,11 +31,15 @@ type User struct {
 	Username            string          `json:"username"`
 	Password            string          `json:"password"`
 	IsAdmin             bool            `json:"isAdmin"`
-	Score               int             `json:"score"` // Elo rating (default 1000)
+	Score               int             `json:"score"` // Arena Elo rating (default 1000)
+	CodeScore           int             `json:"codeScore"` // Code Duel Elo rating (default 1000)
 	EXP                 int             `json:"exp"`   // Milestone EXP (0..900+)
 	Wins                int             `json:"wins"`
 	Losses              int             `json:"losses"`
 	MatchesPlayed       int             `json:"matchesPlayed"`
+	CodeWins            int             `json:"codeWins"`
+	CodeLosses          int             `json:"codeLosses"`
+	CodeMatches         int             `json:"codeMatches"`
 	TotalPoints         int             `json:"totalPoints"`
 	CompletedMilestones map[string]bool `json:"completedMilestones"` // e.g. "1.1", "2.3"
 	CompletedMaps       map[int]int     `json:"completedMaps"`       // mapID -> best score
@@ -207,9 +211,12 @@ func InitStore(filePath string) error {
 		hashedUser, _ := bcrypt.GenerateFromPassword([]byte("123456"), bcrypt.DefaultCost)
 		u := newUser("chienbinh", string(hashedUser), false)
 		u.Score = 1080
+		u.CodeScore = 1060
 		u.EXP = 300
 		u.Wins = 3
 		u.MatchesPlayed = 5
+		u.CodeWins = 2
+		u.CodeMatches = 3
 		s.data.Users["chienbinh"] = u
 		changed = true
 	}
@@ -217,6 +224,7 @@ func InitStore(filePath string) error {
 		hashedAdmin, _ := bcrypt.GenerateFromPassword([]byte("admin@2026"), bcrypt.DefaultCost)
 		u := newUser("admin", string(hashedAdmin), true)
 		u.Score = 1250
+		u.CodeScore = 1200
 		u.EXP = 900
 		s.data.Users["admin"] = u
 		changed = true
@@ -276,6 +284,7 @@ func newUser(username, passwordHash string, isAdmin bool) *User {
 		Password:            passwordHash,
 		IsAdmin:             isAdmin,
 		Score:               1000,
+		CodeScore:           1000,
 		EXP:                 0,
 		CompletedMilestones: make(map[string]bool),
 		CompletedMaps:       make(map[int]int),
@@ -309,6 +318,9 @@ func ensureUserMaps(u *User) {
 	}
 	if u.Score == 0 {
 		u.Score = 1000
+	}
+	if u.CodeScore == 0 {
+		u.CodeScore = 1000
 	}
 }
 
@@ -531,6 +543,34 @@ func (s *Store) GetLeaderboard() []User {
 	return list
 }
 
+func (s *Store) GetCodeLeaderboard() []User {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	list := make([]User, 0, len(s.data.Users))
+	for _, u := range s.data.Users {
+		cp := cloneUser(u)
+		cp.Password = ""
+		if cp.CodeScore == 0 {
+			cp.CodeScore = 1000
+		}
+		list = append(list, cp)
+	}
+	sort.Slice(list, func(i, j int) bool {
+		if list[i].CodeScore != list[j].CodeScore {
+			return list[i].CodeScore > list[j].CodeScore
+		}
+		if list[i].CodeWins != list[j].CodeWins {
+			return list[i].CodeWins > list[j].CodeWins
+		}
+		if len(list[i].SolvedChallenges) != len(list[j].SolvedChallenges) {
+			return len(list[i].SolvedChallenges) > len(list[j].SolvedChallenges)
+		}
+		return list[i].Username < list[j].Username
+	})
+	return list
+}
+
 // ==================== PLAYER ACTIVITY TRACKING (CODEQUEST 4.0) ====================
 
 func (s *Store) TrackPlayer(username, action, status string) {
@@ -697,6 +737,7 @@ func (s *Store) SolveChallenge(username, challengeID string) (int, bool) {
 	u.SolvedChallenges[challengeID] = true
 	if isNew {
 		u.Score += 20
+		u.CodeScore += 15
 		u.EXP += 100
 	}
 	_ = s.saveLocked()
@@ -1275,28 +1316,28 @@ func (s *Store) RecordCodeDuelMatch(roomCode, problemID, problemTitle, winner st
 		if u, ok := s.data.Users[p.Username]; ok {
 			ensureUserMaps(u)
 			if isRanked {
-				u.MatchesPlayed++
+				u.CodeMatches++
 				delta := 0
 				if winner == p.Username {
-					u.Wins++
+					u.CodeWins++
 					delta = 30
 					u.EXP += 150
 				} else if winner != "DRAW" && winner != "" {
-					u.Losses++
+					u.CodeLosses++
 					delta = -15
 					u.EXP += 50
 				} else {
 					delta = 5
 					u.EXP += 80
 				}
-				u.Score += delta
-				if u.Score < 800 {
-					u.Score = 800
+				u.CodeScore += delta
+				if u.CodeScore < 800 {
+					u.CodeScore = 800
 				}
 				p.EloDelta = delta
-				p.NewElo = u.Score
+				p.NewElo = u.CodeScore
 			} else {
-				p.NewElo = u.Score
+				p.NewElo = u.CodeScore
 			}
 		}
 	}
