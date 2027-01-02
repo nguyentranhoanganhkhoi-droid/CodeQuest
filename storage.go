@@ -1319,6 +1319,17 @@ func (s *Store) RecordCodeDuelMatch(roomCode, problemID, problemTitle, winner st
 	return rec
 }
 
+func (s *Store) GetRecentCodeDuels(limit int) []CodeDuelRecord {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if limit <= 0 || limit > len(s.data.CodeDuels) {
+		limit = len(s.data.CodeDuels)
+	}
+	out := make([]CodeDuelRecord, limit)
+	copy(out, s.data.CodeDuels[:limit])
+	return out
+}
+
 func (s *Store) GetUserCodeDuels(username string, limit int) []CodeDuelRecord {
 	s.mu.RLock()
 	defer s.mu.RUnlock()

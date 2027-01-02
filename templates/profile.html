@@ -102,8 +102,25 @@
                     </div>
                 </div>
 
+                <div class="cq-hud-card" style="border-color:rgba(255,107,0,0.4);">
+                    <div class="panel-h" style="color:#fb923c;">💻 PHẦN 1: LỊCH SỬ THI ĐẤU CODE (1V1)</div>
+                    {{range .CodeDuels}}
+                    <div class="match-row" style="border-color:rgba(255,107,0,0.25);">
+                        <div>
+                            <div style="font-size:13.5px; font-weight:800;">Phòng <span style="color:#fb923c; font-family:'Fira Code';">{{.RoomCode}}</span> • {{.ProblemTitle}}</div>
+                            <div style="font-size:12px; color:#94a3b8; margin-top:2px;">
+                                {{range .Players}}👤 {{.Username}} ({{.PassedTests}}/{{.TotalTests}} test) &nbsp;{{end}}• {{.PlayedAt}}
+                            </div>
+                        </div>
+                        <span style="font-family:'Orbitron'; font-size:11.5px; font-weight:800; color:{{if eq .Winner "DRAW"}}#fbbf24{{else}}#4ade80{{end}};">🏆 {{.Winner}}</span>
+                    </div>
+                    {{else}}
+                    <div style="font-size:13px; color:#94a3b8;">Chưa có trận Thi Đấu Code 1v1 nào. Hãy vào phòng Solo 15 phút thử sức nhé!</div>
+                    {{end}}
+                </div>
+
                 <div class="cq-hud-card">
-                    <div class="panel-h">🕒 LỊCH SỬ ĐẤU TRƯỜNG GẦN ĐÂY</div>
+                    <div class="panel-h">⚔️ PHẦN 2: LỊCH SỬ ĐẤU TRƯỜNG (1V1 • 2V2 • 3V3 • 5V5)</div>
                     {{range .Matches}}
                     <div class="match-row">
                         <div>

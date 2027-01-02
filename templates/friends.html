@@ -55,11 +55,11 @@
         <div class="top-bar">
             <div style="display:flex; align-items:center; gap:10px;">
                 <button class="cq-mobile-menu-btn" onclick="toggleCqSidebar()">☰</button>
-                <div class="sys-ready"><span class="pulse-dot"></span><span>CODEQUEST // HỆ THỐNG BẠN BÈ & MỜI PHÒNG 4.0</span></div>
+                <div class="sys-ready"><span class="pulse-dot"></span><span>CODEQUEST // HỆ THỐNG BẠN BÈ 4.0</span></div>
             </div>
             <div class="auth-btns">
                 <a href="/code-duel" class="btn-orange">💻 Tạo Phòng Đấu Code 1v1</a>
-                <a href="/arena/speed-duel" class="btn-outline">⚔️ Tạo Phòng Quiz</a>
+                <a href="/arena/speed-duel" class="btn-outline">⚔️ Tạo Phòng Đấu Trường</a>
                 <a href="/profile" class="user-pill-box">👤 {{.Username}}</a>
             </div>
         </div>
@@ -124,7 +124,7 @@
                 const targetUrl = inv.roomType === 'code'
                     ? `/code-duel?room=${encodeURIComponent(inv.roomCode)}`
                     : `/arena/speed-duel?room=${encodeURIComponent(inv.roomCode)}`;
-                const typeLabel = inv.roomType === 'code' ? '💻 Thi Đấu Code 1v1 (15p)' : `⚔️ Đấu Trường Quiz (${inv.mode || '1v1'})`;
+                const typeLabel = inv.roomType === 'code' ? '💻 Thi Đấu Code 1v1 (15p)' : `⚔️ Đấu Trường (${inv.mode || '1v1'})`;
                 return `
                     <div class="invite-card">
                         <div>

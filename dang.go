@@ -22,6 +22,7 @@ type TemplateData struct {
 	User           *User
 	Users          []User
 	Matches        []MatchRecord
+	CodeDuels      []CodeDuelRecord
 	UserRank       int
 	PendingFriends int
 	PendingInvites int
@@ -291,6 +292,7 @@ func profileHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	data.Matches = GlobalStore.GetUserMatches(data.Username, 15)
+	data.CodeDuels = GlobalStore.GetUserCodeDuels(data.Username, 15)
 	renderTemplate(w, "profile.html", data)
 }
 
@@ -663,6 +665,7 @@ func adminDataHandler(w http.ResponseWriter, r *http.Request) {
 		"totalUsers":     len(GlobalStore.GetLeaderboard()),
 		"totalQuestions": len(GlobalStore.ListQuestions("all")),
 		"matches":        GlobalStore.GetRecentMatches(25),
+		"codeDuels":      GlobalStore.GetRecentCodeDuels(25),
 	})
 }
 
