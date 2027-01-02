@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&family=Orbitron:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/app.css">
+    <link rel="stylesheet" href="/static/app.css?v=5.0">
     <style>
         .hero-cd {
             background: radial-gradient(circle at 18% 20%, rgba(0, 242, 254, 0.16), transparent 50%), radial-gradient(circle at 82% 80%, rgba(255, 107, 0, 0.18), transparent 50%), #070e20;
@@ -233,17 +233,20 @@
 
             <div id="res-scoreboard" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px;"></div>
 
-            <div class="cq-hud-card">
-                <h2 style="font-family:'Orbitron','Plus Jakarta Sans',sans-serif; font-size:16px; color:#00f2fe; margin-bottom:14px;">🔍 PHÂN TÍCH BÀI CODE SAU TRẬN (TỪNG DÒNG + BIG-O)</h2>
-                <div class="ana-tabs" id="post-ana-tabs"></div>
-                <div id="post-ana-content">
-                    <div style="color:#00f2fe; padding:16px;">⏳ Đang phân tích từng dòng code của các đấu thủ bằng Python AST...</div>
+            <div class="cq-analysis-split">
+                <div class="cq-hud-card" style="padding:20px;">
+                    <h2 style="font-family:'Orbitron','Plus Jakarta Sans',sans-serif; font-size:15.5px; color:#00f2fe; margin-bottom:14px;">🔍 PHÂN TÍCH BÀI CODE SAU TRẬN (TỪNG DÒNG + BIG-O)</h2>
+                    <div class="ana-tabs" id="post-ana-tabs"></div>
+                    <div id="post-ana-content">
+                        <div style="color:#00f2fe; padding:16px;">⏳ Đang phân tích từng dòng code của các đấu thủ...</div>
+                    </div>
                 </div>
+                <div id="post-completed-code-slot"></div>
             </div>
         </div>
     </main>
 
-    <script src="/static/pyodide_runner.js?v=4.2"></script>
+    <script src="/static/pyodide_runner.js?v=5.0"></script>
     <script>
         const MY_USER = "{{.Username}}" || ("Khách_" + Math.floor(100 + Math.random() * 899));
         let ws = null;
@@ -329,7 +332,8 @@
                 document.getElementById('bt-prob-title').innerText = activeProblem.title;
                 document.getElementById('bt-prob-desc').innerHTML = activeProblem.description;
                 document.getElementById('bt-prob-ex').innerText = 'Ví dụ:\n' + activeProblem.examples;
-                document.getElementById('bt-editor').value = activeProblem.starterCode;
+                if (duelCyberEditor) duelCyberEditor.setValue(activeProblem.starterCode);
+                else document.getElementById('bt-editor').value = activeProblem.starterCode;
                 document.getElementById('bt-console').innerText = '# Thời gian 15:00 đã bắt đầu! Viết code Python và bấm Nộp Bài...';
                 document.getElementById('bt-tests-box').innerHTML = '';
 
@@ -529,11 +533,26 @@
             (data.players || []).forEach((p, idx) => {
                 tabs.push({ key: 'p_' + idx, label: `👤 Bài code của ${p.username}`, code: p.code || '# (Chưa nộp code)' });
             });
-            tabs.push({ key: 'ref', label: `🏆 Lời giải mẫu (${data.problem?.complexity || 'Tối ưu'})`, code: data.solution || '' });
+            tabs.push({ key: 'ref', label: `🏆 Phân tích lời giải mẫu`, code: data.solution || '' });
 
             tabsBox.innerHTML = tabs.map((t, i) => `
                 <button class="ana-tab-btn ${i === 0 ? 'active' : ''}" onclick="showPostAnalysisTab('${t.key}', this)">${esc(t.label)}</button>
             `).join('');
+
+            // Render side-by-side Completed Optimal Code right next to Post-Match Analysis
+            document.getElementById('post-completed-code-slot').innerHTML = PyArenaRunner.renderCompletedCodeHTML(
+                data.solution || '',
+                data.problem || null,
+                {
+                    title: 'CODE HOÀN THÀNH (LỜI GIẢI CHUẨN)',
+                    showApplyBtn: false,
+                    showAnalyzeBtn: false,
+                    startBlurred: false
+                }
+            );
+            if (data.winner === MY_USER) {
+                PyArenaRunner.triggerVictoryBurst(document.getElementById('res-winner-title'));
+            }
 
             tabs.forEach(t => { postAnalysisCache[t.key] = { label: t.label, code: t.code, html: null }; });
             if (tabs.length > 0) showPostAnalysisTab(tabs[0].key, tabsBox.querySelector('.ana-tab-btn'));
@@ -559,7 +578,11 @@
             }
         }
 
-        PyArenaRunner.enhanceEditorTextarea(document.getElementById('bt-editor'), runDuelCodeOnly);
+        const duelCyberEditor = PyArenaRunner.mountCyberEditor(document.getElementById('bt-editor'), {
+            filename: 'duel_1v1.py',
+            minHeight: 320,
+            onRunShortcut: runDuelCodeOnly
+        });
         connectWs();
         loadPublicCodeRooms();
         setInterval(() => {

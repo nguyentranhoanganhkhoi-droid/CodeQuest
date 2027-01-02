@@ -463,10 +463,480 @@ json.dumps({
         return String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
 
+    // ==================== CYBER PYTHON SYNTAX HIGHLIGHTER ====================
+    const PY_KEYWORDS = new Set([
+        'def', 'return', 'if', 'elif', 'else', 'for', 'in', 'while', 'break', 'continue',
+        'pass', 'import', 'from', 'as', 'and', 'or', 'not', 'is', 'True', 'False', 'None',
+        'lambda', 'try', 'except', 'finally', 'raise', 'class', 'yield', 'with', 'async',
+        'await', 'global', 'nonlocal', 'assert', 'del'
+    ]);
+    const PY_BUILTINS = new Set([
+        'print', 'range', 'len', 'set', 'dict', 'list', 'tuple', 'int', 'float', 'str',
+        'bool', 'sum', 'min', 'max', 'sorted', 'reversed', 'enumerate', 'zip', 'abs',
+        'map', 'filter', 'any', 'all', 'round', 'type', 'isinstance', 'chr', 'ord', 'input'
+    ]);
+
+    function highlightPythonLine(line) {
+        const s = String(line || '');
+        let out = '';
+        let i = 0;
+        let expectFuncName = false;
+        while (i < s.length) {
+            const ch = s[i];
+            // Comment
+            if (ch === '#') {
+                out += `<span class="py-cmt">${escHtml(s.slice(i))}</span>`;
+                break;
+            }
+            // String literal (single or double)
+            if (ch === "'" || ch === '"') {
+                const q = ch;
+                let j = i + 1;
+                while (j < s.length) {
+                    if (s[j] === '\\') { j += 2; continue; }
+                    if (s[j] === q) { j++; break; }
+                    j++;
+                }
+                out += `<span class="py-str">${escHtml(s.slice(i, j))}</span>`;
+                i = j;
+                continue;
+            }
+            // Number
+            if (/[0-9]/.test(ch) && (i === 0 || !/[a-zA-Z0-9_]/.test(s[i - 1]))) {
+                let j = i + 1;
+                while (j < s.length && /[0-9._]/.test(s[j])) j++;
+                out += `<span class="py-num">${escHtml(s.slice(i, j))}</span>`;
+                i = j;
+                continue;
+            }
+            // Identifier / keyword / builtin
+            if (/[a-zA-Z_]/.test(ch)) {
+                let j = i + 1;
+                while (j < s.length && /[a-zA-Z0-9_]/.test(s[j])) j++;
+                const word = s.slice(i, j);
+                if (expectFuncName) {
+                    out += `<span class="py-fn">${escHtml(word)}</span>`;
+                    expectFuncName = false;
+                } else if (PY_KEYWORDS.has(word)) {
+                    out += `<span class="py-kw">${escHtml(word)}</span>`;
+                    if (word === 'def' || word === 'class') expectFuncName = true;
+                } else if (PY_BUILTINS.has(word)) {
+                    out += `<span class="py-bi">${escHtml(word)}</span>`;
+                } else if (s[j] === '(') {
+                    out += `<span class="py-fn">${escHtml(word)}</span>`;
+                } else {
+                    out += escHtml(word);
+                }
+                i = j;
+                continue;
+            }
+            // Operators
+            if ('+-*/%=<>!&|^~:'.indexOf(ch) !== -1) {
+                out += `<span class="py-op">${escHtml(ch)}</span>`;
+                i++;
+                continue;
+            }
+            out += escHtml(ch);
+            i++;
+        }
+        return out || '&nbsp;';
+    }
+
+    function highlightPythonCode(code) {
+        return String(code || '').replace(/\r\n/g, '\n').split('\n').map(l => highlightPythonLine(l)).join('\n');
+    }
+
+    // ==================== CYBER PARTICLE ENGINE (TYPING SPARKS + VICTORY CONFETTI) ====================
+    let fxCanvas = null;
+    let fxCtx = null;
+    let fxParticles = [];
+    let fxAnimId = null;
+
+    function ensureFxCanvas() {
+        if (fxCanvas) return;
+        fxCanvas = document.createElement('canvas');
+        fxCanvas.className = 'cq-fx-canvas';
+        document.body.appendChild(fxCanvas);
+        fxCtx = fxCanvas.getContext('2d');
+        function resize() {
+            fxCanvas.width = window.innerWidth;
+            fxCanvas.height = window.innerHeight;
+        }
+        resize();
+        window.addEventListener('resize', resize);
+    }
+
+    function startFxLoop() {
+        if (fxAnimId) return;
+        function tick() {
+            fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+            for (let i = fxParticles.length - 1; i >= 0; i--) {
+                const p = fxParticles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += p.g;
+                p.life -= p.decay;
+                if (p.rot !== undefined) p.rot += p.vrot;
+                if (p.life <= 0) {
+                    fxParticles.splice(i, 1);
+                    continue;
+                }
+                fxCtx.save();
+                fxCtx.globalAlpha = Math.max(0, p.life);
+                fxCtx.fillStyle = p.color;
+                fxCtx.shadowColor = p.color;
+                fxCtx.shadowBlur = p.glow || 10;
+                if (p.shape === 'rect') {
+                    fxCtx.translate(p.x, p.y);
+                    fxCtx.rotate(p.rot || 0);
+                    fxCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+                } else {
+                    fxCtx.beginPath();
+                    fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    fxCtx.fill();
+                }
+                fxCtx.restore();
+            }
+            if (fxParticles.length > 0) {
+                fxAnimId = requestAnimationFrame(tick);
+            } else {
+                fxAnimId = null;
+            }
+        }
+        fxAnimId = requestAnimationFrame(tick);
+    }
+
+    function spawnTypingSparks(x, y, combo) {
+        ensureFxCanvas();
+        const palette = combo >= 15
+            ? ['#ff6b00', '#fb7185', '#facc15', '#00f2fe']
+            : ['#00f2fe', '#38bdf8', '#4ade80', '#ff6b00'];
+        const count = combo >= 15 ? 10 : 6;
+        for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 1.2 + Math.random() * (combo >= 15 ? 4.2 : 2.8);
+            fxParticles.push({
+                x, y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed - 1.3,
+                g: 0.14,
+                size: 1.8 + Math.random() * 2.4,
+                color: palette[Math.floor(Math.random() * palette.length)],
+                life: 1.0,
+                decay: 0.032 + Math.random() * 0.025,
+                glow: 12,
+                shape: 'dot'
+            });
+        }
+        startFxLoop();
+    }
+
+    function triggerVictoryBurst(originEl) {
+        ensureFxCanvas();
+        const rect = originEl ? originEl.getBoundingClientRect() : null;
+        const cx = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+        const cy = rect ? Math.min(rect.top + 80, window.innerHeight * 0.45) : window.innerHeight * 0.35;
+        const palette = ['#00f2fe', '#4ade80', '#ff6b00', '#fb7185', '#facc15', '#c084fc'];
+        for (let i = 0; i < 95; i++) {
+            const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.4;
+            const speed = 4 + Math.random() * 10;
+            fxParticles.push({
+                x: cx + (Math.random() - 0.5) * 80,
+                y: cy + (Math.random() - 0.5) * 30,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed - 2.5,
+                g: 0.22,
+                size: 5 + Math.random() * 5,
+                color: palette[Math.floor(Math.random() * palette.length)],
+                life: 1.0,
+                decay: 0.011 + Math.random() * 0.008,
+                glow: 10,
+                shape: 'rect',
+                rot: Math.random() * Math.PI,
+                vrot: (Math.random() - 0.5) * 0.22
+            });
+        }
+        startFxLoop();
+    }
+
+    // ==================== CYBER ESPORTS IDE WRAPPER ====================
+    function mountCyberEditor(textarea, opts) {
+        if (!textarea || textarea.dataset.cqIdeMounted) return null;
+        textarea.dataset.cqIdeMounted = '1';
+        const options = Object.assign({
+            filename: 'solution.py',
+            minHeight: 265,
+            onRunShortcut: null,
+            onChange: null
+        }, opts || {});
+
+        let fxEnabled = true;
+        let combo = 0;
+        let comboTimer = null;
+
+        // Build IDE shell around existing textarea
+        const shell = document.createElement('div');
+        shell.className = 'cq-ide-shell';
+
+        const header = document.createElement('div');
+        header.className = 'cq-ide-header';
+        header.innerHTML = `
+            <div style="display:flex; align-items:center;">
+                <div class="cq-ide-dots">
+                    <span class="cq-ide-dot r"></span>
+                    <span class="cq-ide-dot y"></span>
+                    <span class="cq-ide-dot g"></span>
+                </div>
+                <span class="cq-ide-filename">🐍 ${escHtml(options.filename)}</span>
+            </div>
+            <div class="cq-ide-controls">
+                <span class="cq-ide-cursor">Ln 1, Col 1</span>
+                <span class="cq-combo-badge">⚡ COMBO x0</span>
+                <button type="button" class="cq-ide-mini-btn fx-on" data-act="fx">✨ Hiệu ứng gõ: BẬT</button>
+                <button type="button" class="cq-ide-mini-btn" data-act="copy">📋 Copy</button>
+            </div>
+        `;
+
+        const body = document.createElement('div');
+        body.className = 'cq-ide-body';
+        body.style.height = options.minHeight + 'px';
+
+        const gutter = document.createElement('div');
+        gutter.className = 'cq-ide-gutter';
+
+        const stage = document.createElement('div');
+        stage.className = 'cq-ide-stage';
+
+        const activeLineBar = document.createElement('div');
+        activeLineBar.className = 'cq-ide-active-line';
+        activeLineBar.style.top = '14px';
+
+        const pre = document.createElement('pre');
+        pre.className = 'cq-ide-highlight';
+        pre.setAttribute('aria-hidden', 'true');
+
+        textarea.parentNode.insertBefore(shell, textarea);
+        textarea.className = 'cq-ide-textarea';
+        textarea.setAttribute('spellcheck', 'false');
+        textarea.setAttribute('autocomplete', 'off');
+        textarea.setAttribute('autocorrect', 'off');
+        textarea.setAttribute('autocapitalize', 'off');
+
+        stage.appendChild(activeLineBar);
+        stage.appendChild(pre);
+        stage.appendChild(textarea);
+        body.appendChild(gutter);
+        body.appendChild(stage);
+        shell.appendChild(header);
+        shell.appendChild(body);
+
+        const cursorEl = header.querySelector('.cq-ide-cursor');
+        const comboEl = header.querySelector('.cq-combo-badge');
+        const fxBtn = header.querySelector('[data-act="fx"]');
+        const copyBtn = header.querySelector('[data-act="copy"]');
+
+        fxBtn.addEventListener('click', () => {
+            fxEnabled = !fxEnabled;
+            fxBtn.textContent = fxEnabled ? '✨ Hiệu ứng gõ: BẬT' : '✨ Hiệu ứng gõ: TẮT';
+            fxBtn.classList.toggle('fx-on', fxEnabled);
+            if (!fxEnabled) shell.classList.remove('overdrive');
+        });
+
+        copyBtn.addEventListener('click', () => {
+            navigator.clipboard.writeText(textarea.value || '').then(() => {
+                copyBtn.textContent = '✅ Đã chép!';
+                setTimeout(() => { copyBtn.textContent = '📋 Copy'; }, 1400);
+            }).catch(() => {});
+        });
+
+        function getCaretLineCol() {
+            const pos = textarea.selectionStart || 0;
+            const before = textarea.value.slice(0, pos);
+            const parts = before.split('\n');
+            return { line: parts.length, col: parts[parts.length - 1].length + 1 };
+        }
+
+        function updateActiveLineAndGutter() {
+            const { line, col } = getCaretLineCol();
+            cursorEl.textContent = `Ln ${line}, Col ${col}`;
+            const lineHeight = 24;
+            activeLineBar.style.top = (14 + (line - 1) * lineHeight - textarea.scrollTop) + 'px';
+
+            const nums = gutter.children;
+            for (let i = 0; i < nums.length; i++) {
+                nums[i].classList.toggle('active', i === line - 1);
+            }
+        }
+
+        function syncHighlight() {
+            const val = textarea.value || '';
+            const lines = val.replace(/\r\n/g, '\n').split('\n');
+            pre.innerHTML = lines.map(l => highlightPythonLine(l)).join('\n') + '\n';
+            let gHtml = '';
+            for (let i = 1; i <= lines.length; i++) {
+                gHtml += `<div class="cq-ide-gutter-num">${i}</div>`;
+            }
+            gutter.innerHTML = gHtml;
+            pre.scrollTop = textarea.scrollTop;
+            pre.scrollLeft = textarea.scrollLeft;
+            gutter.scrollTop = textarea.scrollTop;
+            updateActiveLineAndGutter();
+        }
+
+        function bumpComboAndSpark() {
+            if (!fxEnabled) return;
+            combo++;
+            comboEl.textContent = combo >= 15 ? `🔥 OVERDRIVE x${combo}` : `⚡ COMBO x${combo}`;
+            comboEl.classList.toggle('hot', combo >= 5 && combo < 15);
+            comboEl.classList.toggle('fire', combo >= 15);
+            comboEl.classList.add('pop');
+            shell.classList.toggle('overdrive', combo >= 15);
+            setTimeout(() => comboEl.classList.remove('pop'), 110);
+
+            clearTimeout(comboTimer);
+            comboTimer = setTimeout(() => {
+                combo = 0;
+                comboEl.textContent = '⚡ COMBO x0';
+                comboEl.classList.remove('hot', 'fire');
+                shell.classList.remove('overdrive');
+            }, 2200);
+
+            // Compute exact caret screen position (monospace font 13.5px => ~8.1px char width)
+            const rect = textarea.getBoundingClientRect();
+            const { line, col } = getCaretLineCol();
+            const charW = 8.12;
+            const sx = Math.min(rect.right - 14, Math.max(rect.left + 18, rect.left + 16 + (col - 1) * charW - textarea.scrollLeft));
+            const sy = Math.min(rect.bottom - 10, Math.max(rect.top + 18, rect.top + 14 + (line - 0.5) * 24 - textarea.scrollTop));
+            spawnTypingSparks(sx, sy, combo);
+        }
+
+        textarea.addEventListener('focus', () => shell.classList.add('focused'));
+        textarea.addEventListener('blur', () => shell.classList.remove('focused', 'overdrive'));
+        textarea.addEventListener('scroll', () => {
+            pre.scrollTop = textarea.scrollTop;
+            pre.scrollLeft = textarea.scrollLeft;
+            gutter.scrollTop = textarea.scrollTop;
+            updateActiveLineAndGutter();
+        });
+        textarea.addEventListener('click', updateActiveLineAndGutter);
+        textarea.addEventListener('keyup', updateActiveLineAndGutter);
+
+        textarea.addEventListener('input', () => {
+            syncHighlight();
+            bumpComboAndSpark();
+            if (typeof options.onChange === 'function') options.onChange(textarea.value);
+        });
+
+        const PAIRS = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
+        textarea.addEventListener('keydown', function (e) {
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                const start = this.selectionStart;
+                const end = this.selectionEnd;
+                this.value = this.value.substring(0, start) + '    ' + this.value.substring(end);
+                this.selectionStart = this.selectionEnd = start + 4;
+                syncHighlight();
+                bumpComboAndSpark();
+                if (typeof options.onChange === 'function') options.onChange(this.value);
+            } else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                if (typeof options.onRunShortcut === 'function') options.onRunShortcut();
+            } else if (e.key === 'Enter') {
+                // Smart Python Auto-Indent!
+                const start = this.selectionStart;
+                const end = this.selectionEnd;
+                const before = this.value.slice(0, start);
+                const lastLine = before.split('\n').pop() || '';
+                const baseIndent = (lastLine.match(/^(\s*)/) || ['', ''])[1];
+                const extra = /:\s*(#.*)?$/.test(lastLine.trimEnd()) ? '    ' : '';
+                const insert = '\n' + baseIndent + extra;
+                e.preventDefault();
+                this.value = this.value.slice(0, start) + insert + this.value.slice(end);
+                this.selectionStart = this.selectionEnd = start + insert.length;
+                syncHighlight();
+                bumpComboAndSpark();
+                if (typeof options.onChange === 'function') options.onChange(this.value);
+            } else if (PAIRS[e.key] && this.selectionStart === this.selectionEnd && !e.ctrlKey && !e.metaKey) {
+                const start = this.selectionStart;
+                const nextChar = this.value[start] || '';
+                if (!nextChar || /[\s)\]}:,]/.test(nextChar)) {
+                    e.preventDefault();
+                    this.value = this.value.slice(0, start) + e.key + PAIRS[e.key] + this.value.slice(start);
+                    this.selectionStart = this.selectionEnd = start + 1;
+                    syncHighlight();
+                    bumpComboAndSpark();
+                    if (typeof options.onChange === 'function') options.onChange(this.value);
+                }
+            }
+        });
+
+        syncHighlight();
+
+        return {
+            shell,
+            sync: syncHighlight,
+            setValue(code) {
+                textarea.value = code || '';
+                syncHighlight();
+            }
+        };
+    }
+
     function formatInlineCode(text) {
         return escHtml(text)
             .replace(/\*\*([^*]+)\*\*/g, '<strong style="color:#fff;">$1</strong>')
             .replace(/`([^`]+)`/g, '<code style="background:rgba(0,242,254,0.12); color:#7dd3fc; padding:1px 5px; border-radius:4px; font-family:\'Fira Code\',monospace; font-size:12px;">$1</code>');
+    }
+
+    function renderCompletedCodeHTML(code, problemMeta, opts) {
+        const options = Object.assign({
+            title: 'CODE HOÀN THÀNH (LỜI GIẢI CHUẨN)',
+            showApplyBtn: true,
+            showAnalyzeBtn: true,
+            startBlurred: false
+        }, opts || {});
+
+        const lines = String(code || '').replace(/\r\n/g, '\n').trimEnd().split('\n');
+        const complexity = (problemMeta && problemMeta.complexity) ? problemMeta.complexity : 'Tối ưu';
+        const uid = 'sol_' + Math.random().toString(36).slice(2, 8);
+
+        const codeRows = lines.map((line, idx) => `
+            <div class="cq-sol-line">
+                <span class="cq-sol-lno">L${idx + 1}</span>
+                <span class="cq-sol-code-txt">${highlightPythonLine(line)}</span>
+            </div>
+        `).join('');
+
+        return `
+            <div class="cq-solution-panel" id="${uid}">
+                <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid rgba(74,222,128,0.25); padding-bottom:10px;">
+                    <strong style="font-family:'Orbitron','Plus Jakarta Sans',sans-serif; font-size:13.5px; color:#4ade80;">🏆 ${escHtml(options.title)}</strong>
+                    <button type="button" class="cq-ide-mini-btn" onclick="(function(btn){ const box = document.getElementById('${uid}_box'); const b = box.classList.toggle('blurred'); btn.textContent = b ? '👁️ Hiện Code' : '🙈 Ẩn Code'; })(this)">${options.startBlurred ? '👁️ Hiện Code' : '🙈 Ẩn Code'}</button>
+                </div>
+                <div style="font-family:'Fira Code',monospace; font-size:11.5px; color:#fb923c; background:rgba(255,107,0,0.1); border:1px solid rgba(255,107,0,0.3); border-radius:8px; padding:6px 10px;">
+                    ⚡ Độ phức tạp chuẩn: <strong style="color:#fff;">${escHtml(complexity)}</strong>
+                </div>
+                <div class="cq-sol-code-box ${options.startBlurred ? 'blurred' : ''}" id="${uid}_box">
+                    <div class="cq-sol-code-inner">${codeRows}</div>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                    <button type="button" class="cq-ide-mini-btn fx-on" style="flex:1; padding:7px 10px;" onclick="PyArenaRunner._copySolution('${uid}', this)">📋 Sao chép Code</button>
+                    ${options.showApplyBtn ? `<button type="button" class="cq-ide-mini-btn" style="flex:1; padding:7px 10px; border-color:rgba(255,107,0,0.5); color:#fb923c; background:rgba(255,107,0,0.12);" onclick="if(window.applyCompletedSolutionToEditor) window.applyCompletedSolutionToEditor()">⚡ Chép vào Editor</button>` : ''}
+                </div>
+                ${options.showAnalyzeBtn ? `<button type="button" class="cq-ide-mini-btn" style="width:100%; padding:8px 10px; border-color:rgba(0,242,254,0.45); color:#00f2fe;" onclick="if(window.toggleRefDeepAnalysis) window.toggleRefDeepAnalysis(this)">🔬 Phân tích từng dòng lời giải chuẩn</button>` : ''}
+                <textarea id="${uid}_raw" style="display:none;">${escHtml(code || '')}</textarea>
+            </div>
+        `;
+    }
+
+    function _copySolution(uid, btn) {
+        const rawEl = document.getElementById(uid + '_raw');
+        if (!rawEl) return;
+        navigator.clipboard.writeText(rawEl.value).then(() => {
+            const old = btn.textContent;
+            btn.textContent = '✅ Đã sao chép!';
+            setTimeout(() => { btn.textContent = old; }, 1400);
+        }).catch(() => {});
     }
 
     function renderAnalysisHTML(analysis, titleLabel) {
@@ -500,11 +970,11 @@ json.dumps({
                    </div>`
                 : '';
             return `
-                <div style="display:grid; grid-template-columns:44px 106px 1fr; gap:10px; align-items:start; padding:10px 12px; border-bottom:1px solid rgba(30,48,84,0.55); font-size:12.5px;">
+                <div class="cq-ana-line-card" style="display:grid; grid-template-columns:44px 106px 1fr; gap:10px; align-items:start; padding:10px 12px; border-bottom:1px solid rgba(30,48,84,0.55); font-size:12.5px;">
                     <span style="font-family:'Fira Code',monospace; color:#64748b; text-align:right; padding-top:4px;">L${l.no}</span>
                     <span style="font-family:'Fira Code',monospace; font-size:10.5px; font-weight:800; padding:3px 7px; border-radius:6px; text-align:center; ${tagColors[l.kind] || tagColors.normal}">${escHtml(l.tag)}</span>
                     <div style="min-width:0;">
-                        <div style="font-family:'Fira Code',monospace; color:#f8fafc; background:#030611; border:1px solid rgba(0,242,254,0.16); padding:5px 9px; border-radius:7px; overflow-x:auto; white-space:pre;">${escHtml(l.code)}</div>
+                        <div style="font-family:'Fira Code',monospace; color:#f8fafc; background:#020612; border:1px solid rgba(0,242,254,0.18); padding:6px 10px; border-radius:7px; overflow-x:auto; white-space:pre;">${highlightPythonLine(l.code)}</div>
                         <div style="color:#e2e8f0; margin-top:6px; line-height:1.55;"><strong style="color:#00f2fe;">📌 Nguyên dòng này làm gì:</strong> ${formatInlineCode(l.whatLineDoes)}</div>
                         ${exprHtml}
                         <div style="color:#94a3b8; margin-top:4px; font-size:12px; line-height:1.5;"><strong style="color:#4ade80;">🔗 Kết hợp vào bài:</strong> ${formatInlineCode(l.roleInWhole)}</div>
@@ -514,7 +984,7 @@ json.dumps({
         }).join('');
 
         return `
-            <div style="background:#070e20; border:1.5px solid rgba(0,242,254,0.38); border-radius:16px; padding:18px; display:flex; flex-direction:column; gap:14px;">
+            <div style="background:linear-gradient(160deg, rgba(8,18,40,0.96), rgba(4,9,22,0.99)); border:1.5px solid rgba(0,242,254,0.4); border-radius:18px; padding:18px; box-shadow:0 16px 40px rgba(0,0,0,0.65); display:flex; flex-direction:column; gap:14px;">
                 <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; border-bottom:1px solid rgba(0,242,254,0.2); padding-bottom:12px;">
                     <strong style="font-family:'Orbitron','Plus Jakarta Sans',sans-serif; font-size:14.5px; color:#00f2fe;">🔍 ${escHtml(titleLabel || 'PHÂN TÍCH TỪNG DÒNG CODE')}</strong>
                     <div style="display:flex; flex-wrap:wrap; gap:8px; font-family:'Fira Code',monospace; font-size:11.5px;">
@@ -568,6 +1038,12 @@ json.dumps({
         analyzePythonCode,
         analyzePythonCodeInstant,
         renderAnalysisHTML,
-        enhanceEditorTextarea
+        renderCompletedCodeHTML,
+        highlightPythonLine,
+        highlightPythonCode,
+        mountCyberEditor,
+        triggerVictoryBurst,
+        enhanceEditorTextarea,
+        _copySolution
     };
 })(window);

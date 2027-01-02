@@ -21,11 +21,34 @@
 
 body {
     background-color: var(--cq-bg);
+    background-image:
+        radial-gradient(circle at 15% 10%, rgba(0, 242, 254, 0.08) 0%, transparent 42%),
+        radial-gradient(circle at 85% 90%, rgba(255, 107, 0, 0.08) 0%, transparent 44%),
+        linear-gradient(rgba(0, 242, 254, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 242, 254, 0.025) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+    background-attachment: fixed;
     color: var(--cq-text);
     min-height: 100vh;
     display: flex;
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     overflow-x: hidden;
+}
+
+/* ==================== CYBER NEON SCROLLBARS ==================== */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 242, 254, 0.45) #050a18;
+}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #040814; border-radius: 99px; }
+::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, rgba(0, 242, 254, 0.65), rgba(255, 107, 0, 0.55));
+    border-radius: 99px;
+    border: 1.5px solid #040814;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, #00f2fe, #ff6b00);
 }
 
 /* ==================== SIDEBAR COMMAND DECK 4.0 ==================== */
@@ -276,7 +299,244 @@ body {
     border: 1.5px solid rgba(0, 242, 254, 0.3);
     border-radius: 20px;
     padding: 24px;
-    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.7);
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.cq-hud-card::before {
+    content: "";
+    position: absolute;
+    top: -1px; left: 28px; right: 28px; height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(0, 242, 254, 0.75), rgba(255, 107, 0, 0.65), transparent);
+    pointer-events: none;
+    border-radius: 99px;
+}
+
+/* ==================== CYBER ESPORTS CODE IDE 5.0 ==================== */
+.cq-ide-shell {
+    position: relative;
+    border-radius: 16px;
+    background: #020612;
+    border: 1.5px solid rgba(0, 242, 254, 0.38);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7), inset 0 0 28px rgba(0, 242, 254, 0.04);
+    overflow: hidden;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.12s ease;
+}
+.cq-ide-shell.focused {
+    border-color: #00f2fe;
+    box-shadow: 0 0 0 3px rgba(0, 242, 254, 0.16), 0 16px 40px rgba(0, 242, 254, 0.14);
+}
+.cq-ide-shell.overdrive {
+    border-color: #ff6b00;
+    box-shadow: 0 0 0 3px rgba(255, 107, 0, 0.22), 0 0 32px rgba(255, 107, 0, 0.25);
+}
+.cq-ide-header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 14px;
+    background: linear-gradient(90deg, rgba(8, 18, 40, 0.98), rgba(14, 24, 50, 0.95));
+    border-bottom: 1px solid rgba(0, 242, 254, 0.22);
+}
+.cq-ide-dots { display: flex; align-items: center; gap: 6px; }
+.cq-ide-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.cq-ide-dot.r { background: #fb7185; box-shadow: 0 0 8px rgba(251, 113, 133, 0.65); }
+.cq-ide-dot.y { background: #fbbf24; box-shadow: 0 0 8px rgba(251, 191, 36, 0.65); }
+.cq-ide-dot.g { background: #4ade80; box-shadow: 0 0 8px rgba(74, 222, 128, 0.65); }
+.cq-ide-filename {
+    font-family: 'Fira Code', monospace; font-size: 12px; font-weight: 700; color: #e2e8f0;
+    margin-left: 8px; display: inline-flex; align-items: center; gap: 6px;
+}
+.cq-ide-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cq-ide-cursor {
+    font-family: 'Fira Code', monospace; font-size: 11px; color: #7dd3fc;
+    background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.28);
+    padding: 3px 8px; border-radius: 6px;
+}
+.cq-combo-badge {
+    font-family: 'Orbitron', monospace; font-size: 11px; font-weight: 900;
+    padding: 3px 10px; border-radius: 99px;
+    background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(100, 116, 139, 0.45);
+    color: #94a3b8; transition: transform 0.12s ease, background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+.cq-combo-badge.hot {
+    background: linear-gradient(135deg, rgba(0, 242, 254, 0.24), rgba(56, 189, 248, 0.2));
+    border-color: #00f2fe; color: #00f2fe;
+    box-shadow: 0 0 12px rgba(0, 242, 254, 0.4);
+}
+.cq-combo-badge.fire {
+    background: linear-gradient(135deg, #ff6b00, #e11d48);
+    border-color: #fb923c; color: #fff;
+    box-shadow: 0 0 16px rgba(255, 107, 0, 0.65);
+}
+.cq-combo-badge.pop { transform: scale(1.18); }
+
+.cq-ide-mini-btn {
+    background: rgba(0, 242, 254, 0.1); border: 1px solid rgba(0, 242, 254, 0.3);
+    color: #7dd3fc; font-family: 'Fira Code', monospace; font-size: 11px; font-weight: 700;
+    padding: 3px 9px; border-radius: 6px; cursor: pointer; transition: 0.18s;
+}
+.cq-ide-mini-btn:hover { background: rgba(0, 242, 254, 0.22); color: #fff; border-color: #00f2fe; }
+.cq-ide-mini-btn.fx-on { border-color: rgba(74, 222, 128, 0.55); color: #4ade80; background: rgba(74, 222, 128, 0.12); }
+
+.cq-ide-body {
+    position: relative;
+    display: grid;
+    grid-template-columns: 48px 1fr;
+    height: 295px;
+    min-height: 220px;
+    resize: vertical;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 90% 10%, rgba(0, 242, 254, 0.05), transparent 40%),
+        #020612;
+}
+.cq-ide-gutter {
+    background: rgba(5, 11, 26, 0.96);
+    border-right: 1px solid rgba(0, 242, 254, 0.16);
+    padding: 14px 8px 40px 4px;
+    font-family: 'Fira Code', monospace;
+    font-size: 13.5px;
+    line-height: 24px;
+    color: #475569;
+    text-align: right;
+    user-select: none;
+    overflow: hidden;
+    height: 100%;
+}
+.cq-ide-gutter-num { height: 24px; padding-right: 4px; transition: color 0.12s; }
+.cq-ide-gutter-num.active {
+    color: #00f2fe;
+    font-weight: 800;
+    text-shadow: 0 0 8px rgba(0, 242, 254, 0.7);
+}
+
+.cq-ide-stage {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+}
+.cq-ide-active-line {
+    position: absolute;
+    left: 0; right: 0; height: 24px;
+    background: linear-gradient(90deg, rgba(0, 242, 254, 0.12), rgba(255, 107, 0, 0.04) 75%, transparent);
+    border-left: 2px solid #00f2fe;
+    pointer-events: none;
+    transition: top 0.08s ease-out;
+    z-index: 1;
+}
+.cq-ide-highlight,
+.cq-ide-textarea {
+    margin: 0;
+    padding: 14px 16px 40px 16px;
+    font-family: 'Fira Code', monospace;
+    font-size: 13.5px;
+    line-height: 24px;
+    letter-spacing: 0;
+    tab-size: 4;
+    white-space: pre;
+    word-wrap: normal;
+    overflow-wrap: normal;
+    box-sizing: border-box;
+    border: none;
+    width: 100%;
+    height: 100%;
+}
+.cq-ide-highlight {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    color: #e2e8f0;
+    z-index: 2;
+}
+.cq-ide-textarea {
+    position: relative;
+    display: block;
+    background: transparent;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    caret-color: #00f2fe;
+    outline: none;
+    resize: none;
+    overflow: auto;
+    z-index: 3;
+}
+.cq-ide-textarea::selection {
+    background: rgba(0, 242, 254, 0.28);
+    color: transparent;
+}
+.cq-fx-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 9999;
+}
+
+/* PYTHON SYNTAX HIGHLIGHT COLORS (CYBER NEON THEME) */
+.py-kw { color: #ff79c6; font-weight: 700; text-shadow: 0 0 8px rgba(255, 121, 198, 0.28); }
+.py-fn { color: #00f2fe; font-weight: 700; text-shadow: 0 0 8px rgba(0, 242, 254, 0.3); }
+.py-bi { color: #38bdf8; font-weight: 600; }
+.py-str { color: #4ade80; }
+.py-num { color: #fb923c; font-weight: 700; }
+.py-cmt { color: #64748b; font-style: italic; }
+.py-op { color: #facc15; }
+
+/* SIDE-BY-SIDE ANALYSIS + COMPLETED CODE LAYOUT */
+.cq-analysis-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.38fr) minmax(300px, 0.92fr);
+    gap: 18px;
+    align-items: start;
+}
+.cq-solution-panel {
+    position: sticky;
+    top: 18px;
+    background: linear-gradient(160deg, rgba(8, 22, 46, 0.96), rgba(4, 10, 24, 0.99));
+    border: 1.5px solid rgba(74, 222, 128, 0.45);
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72), 0 0 24px rgba(74, 222, 128, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.cq-sol-code-box {
+    background: #020612;
+    border: 1px solid rgba(74, 222, 128, 0.28);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: filter 0.25s ease;
+}
+.cq-sol-code-box.blurred .cq-sol-code-inner {
+    filter: blur(7px);
+    user-select: none;
+    pointer-events: none;
+}
+.cq-sol-line {
+    display: grid;
+    grid-template-columns: 38px 1fr;
+    gap: 10px;
+    padding: 4px 12px 4px 8px;
+    font-family: 'Fira Code', monospace;
+    font-size: 12.5px;
+    line-height: 1.65;
+    border-bottom: 1px solid rgba(30, 48, 84, 0.28);
+    transition: background 0.15s;
+}
+.cq-sol-line:hover { background: rgba(0, 242, 254, 0.09); }
+.cq-sol-lno { color: #475569; text-align: right; user-select: none; }
+.cq-sol-code-txt { white-space: pre; overflow-x: auto; color: #f8fafc; }
+
+.cq-ana-line-card {
+    transition: background 0.16s ease, border-color 0.16s ease;
+}
+.cq-ana-line-card:hover {
+    background: rgba(0, 242, 254, 0.055);
+}
+
+@media (max-width: 1180px) {
+    .cq-analysis-split { grid-template-columns: 1fr; }
+    .cq-solution-panel { position: static; }
 }
 
 @media (max-width: 980px) {

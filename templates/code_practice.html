@@ -7,44 +7,139 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&family=Orbitron:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/app.css">
+    <link rel="stylesheet" href="/static/app.css?v=5.0">
     <style>
         .practice-layout { display: grid; grid-template-columns: 300px 1fr; gap: 20px; align-items: start; }
-        .prob-list-box { background: #070e20; border: 1.5px solid rgba(0, 242, 254, 0.25); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px; position: sticky; top: 18px; max-height: calc(100vh - 110px); overflow-y: auto; }
-        .prob-item {
-            background: #040814; border: 1.5px solid rgba(30, 48, 84, 0.85); border-radius: 12px;
-            padding: 11px 12px; text-align: left; cursor: pointer; color: #e2e8f0; transition: 0.2s;
+        .prob-list-box {
+            background: linear-gradient(165deg, rgba(8, 17, 38, 0.96), rgba(4, 9, 22, 0.98));
+            border: 1.5px solid rgba(0, 242, 254, 0.28);
+            border-radius: 18px; padding: 14px;
+            display: flex; flex-direction: column; gap: 10px;
+            position: sticky; top: 18px; max-height: calc(100vh - 110px); overflow-y: auto;
+            box-shadow: 0 16px 38px rgba(0, 0, 0, 0.65);
         }
-        .prob-item:hover { border-color: #00f2fe; }
-        .prob-item.active { background: rgba(0, 242, 254, 0.14); border-color: #00f2fe; box-shadow: 0 0 18px rgba(0, 242, 254, 0.16); }
-        .prob-item.solved { border-color: rgba(74, 222, 128, 0.5); }
+        .prob-progress-wrap {
+            background: rgba(3, 6, 17, 0.85); border: 1px solid rgba(0, 242, 254, 0.2);
+            border-radius: 11px; padding: 9px 11px;
+        }
+        .prob-progress-bar {
+            height: 6px; width: 100%; background: #0c162c; border-radius: 99px; overflow: hidden; margin-top: 6px;
+        }
+        .prob-progress-fill {
+            height: 100%; width: 0%;
+            background: linear-gradient(90deg, #00f2fe, #4ade80, #ff6b00);
+            box-shadow: 0 0 10px rgba(0, 242, 254, 0.6);
+            transition: width 0.4s ease;
+        }
+        .prob-item {
+            position: relative;
+            background: rgba(4, 9, 22, 0.92); border: 1.5px solid rgba(30, 48, 84, 0.85); border-radius: 12px;
+            padding: 11px 12px; text-align: left; cursor: pointer; color: #e2e8f0;
+            transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+            overflow: hidden;
+        }
+        .prob-item::before {
+            content: ""; position: absolute; left: 0; top: 18%; bottom: 18%; width: 3px;
+            background: transparent; border-radius: 0 4px 4px 0; transition: 0.2s;
+        }
+        .prob-item:hover {
+            border-color: rgba(0, 242, 254, 0.7);
+            background: rgba(0, 242, 254, 0.08);
+            transform: translateX(3px);
+        }
+        .prob-item.active {
+            background: linear-gradient(90deg, rgba(0, 242, 254, 0.18), rgba(14, 165, 233, 0.05));
+            border-color: #00f2fe;
+            box-shadow: 0 0 22px rgba(0, 242, 254, 0.2);
+        }
+        .prob-item.active::before { background: #00f2fe; box-shadow: 0 0 10px #00f2fe; }
+        .prob-item.solved { border-color: rgba(74, 222, 128, 0.55); }
 
         .diff-pill { font-family: 'Fira Code'; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 6px; text-transform: uppercase; }
-        .diff-easy { background: rgba(74, 222, 128, 0.16); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.4); }
-        .diff-medium { background: rgba(255, 107, 0, 0.18); color: #fb923c; border: 1px solid rgba(255, 107, 0, 0.45); }
-        .diff-hard { background: rgba(244, 63, 94, 0.18); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.45); }
+        .diff-easy { background: rgba(74, 222, 128, 0.16); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.45); }
+        .diff-medium { background: rgba(255, 107, 0, 0.18); color: #fb923c; border: 1px solid rgba(255, 107, 0, 0.48); }
+        .diff-hard { background: rgba(244, 63, 94, 0.18); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.48); }
 
-        .workspace-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-        .prob-desc-box { background: #040814; border: 1px solid rgba(0, 242, 254, 0.22); border-radius: 12px; padding: 14px 16px; font-size: 14px; color: #e2e8f0; line-height: 1.65; }
-        .prob-ex-box { background: #030611; border: 1px dashed rgba(255, 107, 0, 0.35); border-radius: 10px; padding: 10px 14px; font-family: 'Fira Code', monospace; font-size: 12.5px; color: #7dd3fc; white-space: pre-wrap; margin-top: 10px; }
-
-        .py-editor {
-            width: 100%; min-height: 240px; background: #030611; border: 1.5px solid rgba(0, 242, 254, 0.32);
-            border-radius: 14px; padding: 14px 16px; color: #f8fafc; font-family: 'Fira Code', monospace;
-            font-size: 13.5px; line-height: 1.65; outline: none; resize: vertical; tab-size: 4;
+        .workspace-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+        .prob-hero-card {
+            background:
+                radial-gradient(circle at 12% 10%, rgba(0, 242, 254, 0.1), transparent 45%),
+                radial-gradient(circle at 92% 90%, rgba(255, 107, 0, 0.1), transparent 45%),
+                linear-gradient(155deg, rgba(10, 22, 48, 0.96), rgba(5, 10, 24, 0.99));
         }
-        .py-editor:focus { border-color: #00f2fe; box-shadow: 0 0 0 3px rgba(0, 242, 254, 0.15); }
+        .prob-desc-box {
+            background: rgba(3, 8, 20, 0.9); border: 1px solid rgba(0, 242, 254, 0.24);
+            border-radius: 13px; padding: 14px 16px; font-size: 14px; color: #e2e8f0; line-height: 1.65;
+        }
+        .prob-desc-box code {
+            background: rgba(0, 242, 254, 0.12); color: #00f2fe; padding: 2px 6px;
+            border-radius: 5px; font-family: 'Fira Code', monospace; font-size: 12.5px;
+        }
+        .prob-ex-box {
+            background: #02050f; border: 1px dashed rgba(255, 107, 0, 0.42);
+            border-radius: 10px; padding: 10px 14px; font-family: 'Fira Code', monospace;
+            font-size: 12.5px; color: #7dd3fc; white-space: pre-wrap; margin-top: 10px;
+        }
 
         .actions-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-        .btn-grade { background: linear-gradient(135deg, #00d2ff, #10b981); color: #030611; border: none; padding: 10px 20px; border-radius: 10px; font-weight: 800; font-size: 13.5px; cursor: pointer; }
-        .btn-run { background: rgba(0, 242, 254, 0.12); border: 1.5px solid #00f2fe; color: #00f2fe; padding: 9px 16px; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer; }
-        .btn-analyze { background: linear-gradient(135deg, #ff6b00, #e11d48); color: #fff; border: none; padding: 10px 18px; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer; }
-        .btn-ghost { background: #0b1429; border: 1px solid rgba(56, 189, 248, 0.3); color: #94a3b8; padding: 9px 14px; border-radius: 10px; font-weight: 700; font-size: 12.5px; cursor: pointer; }
+        .btn-grade {
+            background: linear-gradient(135deg, #00f2fe, #10b981); color: #030611; border: none;
+            padding: 10px 20px; border-radius: 11px; font-weight: 900; font-size: 13.5px; cursor: pointer;
+            box-shadow: 0 6px 22px rgba(0, 242, 254, 0.34); transition: transform 0.16s, box-shadow 0.2s;
+        }
+        .btn-grade:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(16, 185, 129, 0.48); }
+        .btn-run {
+            background: rgba(0, 242, 254, 0.12); border: 1.5px solid #00f2fe; color: #00f2fe;
+            padding: 9px 16px; border-radius: 11px; font-weight: 800; font-size: 13px; cursor: pointer;
+            transition: transform 0.16s, background 0.2s, box-shadow 0.2s;
+        }
+        .btn-run:hover { background: rgba(0, 242, 254, 0.22); transform: translateY(-1px); box-shadow: 0 0 16px rgba(0, 242, 254, 0.32); }
+        .btn-analyze {
+            background: linear-gradient(135deg, #ff6b00, #e11d48); color: #fff; border: none;
+            padding: 10px 18px; border-radius: 11px; font-weight: 800; font-size: 13px; cursor: pointer;
+            box-shadow: 0 6px 20px rgba(255, 107, 0, 0.35); transition: transform 0.16s, box-shadow 0.2s;
+        }
+        .btn-analyze:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(225, 29, 72, 0.48); }
+        .btn-ghost {
+            background: rgba(11, 20, 41, 0.92); border: 1px solid rgba(56, 189, 248, 0.32); color: #cbd5e1;
+            padding: 9px 14px; border-radius: 11px; font-weight: 700; font-size: 12.5px; cursor: pointer; transition: 0.18s;
+        }
+        .btn-ghost:hover { border-color: #00f2fe; color: #fff; background: rgba(0, 242, 254, 0.12); }
 
-        .console-out { background: #02050c; border: 1px solid rgba(0, 242, 254, 0.22); border-radius: 10px; padding: 12px 14px; font-family: 'Fira Code', monospace; font-size: 12.5px; color: #86efac; min-height: 60px; max-height: 200px; overflow: auto; white-space: pre-wrap; }
-        .test-row { padding: 9px 13px; border-radius: 9px; font-family: 'Fira Code', monospace; font-size: 12.5px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+        .console-shell {
+            background: #02050c; border: 1px solid rgba(0, 242, 254, 0.24); border-radius: 12px; overflow: hidden;
+        }
+        .console-head {
+            display: flex; justify-content: space-between; align-items: center; padding: 6px 12px;
+            background: rgba(8, 17, 36, 0.92); border-bottom: 1px solid rgba(0, 242, 254, 0.15);
+            font-family: 'Orbitron', monospace; font-size: 10.5px; font-weight: 800; color: #7dd3fc;
+        }
+        .console-out {
+            padding: 12px 14px; font-family: 'Fira Code', monospace; font-size: 12.5px;
+            color: #86efac; min-height: 58px; max-height: 190px; overflow: auto; white-space: pre-wrap;
+        }
+        .test-row {
+            padding: 9px 13px; border-radius: 10px; font-family: 'Fira Code', monospace; font-size: 12.5px;
+            display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+            animation: cqSlideIn 0.25s ease-out;
+        }
+        @keyframes cqSlideIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
         .t-pass { background: rgba(74, 222, 128, 0.14); border: 1px solid rgba(74, 222, 128, 0.45); color: #86efac; }
         .t-fail { background: rgba(244, 63, 94, 0.15); border: 1px solid rgba(244, 63, 94, 0.45); color: #fda4af; }
+
+        .ana-mode-bar {
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+            margin-bottom: 10px;
+        }
+        .ana-switch-btn {
+            background: rgba(8, 17, 38, 0.95); border: 1.5px solid rgba(0, 242, 254, 0.28);
+            color: #94a3b8; padding: 7px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 800;
+            cursor: pointer; transition: 0.2s;
+        }
+        .ana-switch-btn.active {
+            background: linear-gradient(135deg, rgba(0, 242, 254, 0.2), rgba(56, 189, 248, 0.1));
+            border-color: #00f2fe; color: #00f2fe; box-shadow: 0 0 14px rgba(0, 242, 254, 0.22);
+        }
 
         @media (max-width: 960px) { .practice-layout { grid-template-columns: 1fr; } .prob-list-box { position: static; max-height: 260px; } }
     </style>
@@ -56,7 +151,7 @@
         <div class="top-bar">
             <div style="display:flex; align-items:center; gap:10px;">
                 <button class="cq-mobile-menu-btn" onclick="toggleCqSidebar()">☰</button>
-                <div class="sys-ready"><span class="pulse-dot"></span><span>CODEQUEST // LUYỆN CODE PYTHON & PHÂN TÍCH TỪNG DÒNG</span></div>
+                <div class="sys-ready"><span class="pulse-dot"></span><span>CODEQUEST // CYBER IDE 5.0 — LUYỆN CODE PYTHON & PHÂN TÍCH TỪNG DÒNG</span></div>
             </div>
             <div class="auth-btns">
                 <a href="/code-duel" class="btn-register" style="background:linear-gradient(135deg,#ff6b00,#e11d48);">⚔️ Thi Đấu Code 1v1 (15p)</a>
@@ -66,70 +161,104 @@
 
         <div class="practice-layout">
             <aside class="prob-list-box">
-                <div style="font-family:'Orbitron',sans-serif; font-size:12px; color:#00f2fe; font-weight:800; padding:4px 4px 6px 4px;">
-                    💻 10 BÀI LUYỆN CODE PYTHON
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:2px 4px;">
+                    <span style="font-family:'Orbitron',sans-serif; font-size:12px; color:#00f2fe; font-weight:800;">💻 10 BÀI LUYỆN CODE</span>
+                    <span id="solved-count-pill" style="font-family:'Fira Code'; font-size:11px; color:#4ade80; font-weight:700;">0/10</span>
+                </div>
+                <div class="prob-progress-wrap">
+                    <div style="display:flex; justify-content:space-between; font-size:11px; color:#94a3b8; font-weight:700;">
+                        <span>Tiến độ hoàn thành</span>
+                        <span id="solved-pct-lbl" style="color:#00f2fe;">0%</span>
+                    </div>
+                    <div class="prob-progress-bar"><div id="solved-bar-fill" class="prob-progress-fill"></div></div>
                 </div>
                 <div id="prob-list-items" style="display:flex; flex-direction:column; gap:8px;"></div>
             </aside>
 
             <div class="workspace-col">
-                <div class="cq-hud-card" style="display:flex; flex-direction:column; gap:12px;">
+                <div class="cq-hud-card prob-hero-card" style="display:flex; flex-direction:column; gap:14px;">
                     <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
                         <div>
                             <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                                 <span id="p-diff-pill" class="diff-pill diff-easy">EASY</span>
                                 <span id="p-topic" style="font-family:'Fira Code'; font-size:11.5px; color:#fb923c;"></span>
                             </div>
-                            <h1 id="p-title" style="font-family:'Orbitron','Plus Jakarta Sans',sans-serif; font-size:21px; font-weight:900; color:#fff;">Đang tải bài tập...</h1>
+                            <h1 id="p-title" style="font-family:'Orbitron','Plus Jakarta Sans',sans-serif; font-size:22px; font-weight:900; background:linear-gradient(90deg,#fff,#7dd3fc); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">Đang tải bài tập...</h1>
                         </div>
-                        <span id="py-status" style="font-family:'Fira Code'; font-size:11.5px; color:#00f2fe;">⚡ Pyodide Python 3.12 sẵn sàng</span>
+                        <span id="py-status" style="font-family:'Fira Code'; font-size:11.5px; color:#00f2fe; background:rgba(0,242,254,0.08); border:1px solid rgba(0,242,254,0.28); padding:5px 10px; border-radius:8px;">⚡ Pyodide Python 3.12 sẵn sàng</span>
                     </div>
 
                     <div class="prob-desc-box">
                         <div id="p-desc"></div>
                         <div id="p-examples" class="prob-ex-box"></div>
-                        <div id="p-hint-box" style="display:none; margin-top:10px; font-size:12.5px; color:#fed7aa; background:rgba(255,107,0,0.12); padding:8px 12px; border-radius:8px; border-left:3px solid #ff6b00;"></div>
+                        <div id="p-hint-box" style="display:none; margin-top:10px; font-size:12.5px; color:#fed7aa; background:rgba(255,107,0,0.12); padding:9px 12px; border-radius:8px; border-left:3px solid #ff6b00;"></div>
                     </div>
 
-                    <textarea id="code-editor" class="py-editor" spellcheck="false"></textarea>
+                    <!-- CYBER IDE 5.0 MOUNT TARGET -->
+                    <textarea id="code-editor" spellcheck="false"></textarea>
 
                     <div class="actions-bar">
                         <button class="btn-grade" onclick="submitAndGrade()">✅ Nộp & Chấm Test-Case</button>
                         <button class="btn-run" onclick="runCodeOnly()">▶ Chạy Thử (Ctrl+Enter)</button>
-                        <button class="btn-analyze" onclick="analyzeCurrentCode()">🔍 Phân Tích Từng Dòng Code</button>
+                        <button class="btn-analyze" onclick="analyzeCurrentCode('user', true)">🔍 Phân Tích Từng Dòng Code</button>
                         <button class="btn-ghost" onclick="toggleHint()">💡 Gợi ý</button>
-                        <button class="btn-ghost" onclick="resetEditor()">↺ Code mẫu</button>
+                        <button class="btn-ghost" onclick="resetEditor()">↺ Code ban đầu</button>
                     </div>
 
-                    <div style="font-size:11.5px; font-weight:800; color:#94a3b8;">OUTPUT CONSOLE:</div>
-                    <div id="code-console" class="console-out"># Nhấn "Chạy Thử" hoặc "Nộp & Chấm Test-Case" — sau khi làm xong hệ thống sẽ tự động phân tích từng dòng code của bạn!</div>
+                    <div class="console-shell">
+                        <div class="console-head">
+                            <span>>_ TERMINAL OUTPUT CONSOLE</span>
+                            <span style="color:#4ade80;">PYTHON 3.12 WASM</span>
+                        </div>
+                        <div id="code-console" class="console-out"># Gõ code Python để trải nghiệm hiệu ứng Cyber Sparks, tô màu cú pháp & phân tích từng dòng trực tiếp!</div>
+                    </div>
                     <div id="tests-list" style="display:flex; flex-direction:column; gap:7px;"></div>
                 </div>
 
-                <!-- KHU VỰC PHÂN TÍCH TỪNG DÒNG CODE + SO SÁNH LỜI GIẢI MẪU -->
-                <div id="analysis-container" style="display:none; flex-direction:column; gap:16px;">
-                    <div id="user-analysis-slot"></div>
-                    <div id="ref-solution-box" class="cq-hud-card" style="display:none; border-color:rgba(74,222,128,0.45);">
-                        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
-                            <strong style="font-family:'Orbitron',sans-serif; font-size:14px; color:#4ade80;">🏆 LỜI GIẢI MẪU TỐI ƯU & PHÂN TÍCH</strong>
-                            <span id="ref-complexity" style="font-family:'Fira Code'; font-size:12px; color:#fb923c;"></span>
+                <!-- KHU VỰC 2 CỘT KẾ BÊN NHAU: TRÁI = PHÂN TÍCH TỪNG DÒNG | PHẢI = CODE HOÀN THÀNH -->
+                <div id="analysis-container" class="cq-analysis-split">
+                    <div style="min-width:0;">
+                        <div class="ana-mode-bar">
+                            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                                <button id="tab-ana-user" class="ana-switch-btn active" onclick="switchAnalysisMode('user')">🔍 Phân tích Code của bạn</button>
+                                <button id="tab-ana-ref" class="ana-switch-btn" onclick="switchAnalysisMode('ref')">🏆 Phân tích Code hoàn thành</button>
+                            </div>
+                            <span style="font-family:'Fira Code'; font-size:11px; color:#64748b;">⚡ Cập nhật tự động khi bạn gõ</span>
                         </div>
-                        <div id="ref-analysis-slot"></div>
+                        <div id="user-analysis-slot"></div>
                     </div>
+
+                    <!-- CỘT KẾ BÊN: CODE HOÀN THÀNH (LỜI GIẢI CHUẨN TỐI ƯU) -->
+                    <div id="completed-code-slot" style="min-width:0;"></div>
                 </div>
             </div>
         </div>
     </main>
 
-    <script src="/static/pyodide_runner.js?v=4.2"></script>
+    <script src="/static/pyodide_runner.js?v=5.0"></script>
     <script>
         const SOLVED_MAP = {
             {{if .User}}{{range $k, $v := .User.SolvedChallenges}}{{if $v}}"{{$k}}": true,{{end}}{{end}}{{end}}
         };
         let PROBLEMS = [];
         let activeProb = null;
+        let activeAnaMode = 'user';
+        let liveAnaDebounce = null;
 
         function esc(s) { return String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+        // Mount Cyber IDE 5.0 with live syntax highlighting, line numbers, auto-indent & Cyber Typing Sparks
+        const cyberEditor = PyArenaRunner.mountCyberEditor(document.getElementById('code-editor'), {
+            filename: 'solution.py',
+            minHeight: 270,
+            onRunShortcut: runCodeOnly,
+            onChange: () => {
+                clearTimeout(liveAnaDebounce);
+                liveAnaDebounce = setTimeout(() => {
+                    if (activeAnaMode === 'user') analyzeCurrentCode('user', false);
+                }, 420);
+            }
+        });
 
         async function initProblems() {
             const d = await fetch('/api/code-problems').then(r => r.json());
@@ -140,6 +269,13 @@
 
         function renderProblemList() {
             const box = document.getElementById('prob-list-items');
+            const total = PROBLEMS.length || 10;
+            const solvedCount = PROBLEMS.filter(p => !!SOLVED_MAP['code_' + p.id]).length;
+            const pct = Math.round((solvedCount / total) * 100);
+            document.getElementById('solved-count-pill').innerText = `${solvedCount}/${total}`;
+            document.getElementById('solved-pct-lbl').innerText = `${pct}%`;
+            document.getElementById('solved-bar-fill').style.width = `${pct}%`;
+
             box.innerHTML = PROBLEMS.map((p, idx) => {
                 const solved = !!SOLVED_MAP['code_' + p.id];
                 const isAct = activeProb && activeProb.id === p.id;
@@ -161,6 +297,7 @@
         function selectProblem(id) {
             activeProb = PROBLEMS.find(p => p.id === id) || PROBLEMS[0];
             if (!activeProb) return;
+            activeAnaMode = 'user';
             renderProblemList();
 
             const dCls = activeProb.difficulty === 'hard' ? 'diff-hard' : (activeProb.difficulty === 'medium' ? 'diff-medium' : 'diff-easy');
@@ -176,20 +313,61 @@
             document.getElementById('p-hint-box').innerHTML = "💡 <strong>Gợi ý:</strong> " + esc(activeProb.hint);
             document.getElementById('p-hint-box').style.display = 'none';
 
-            document.getElementById('code-editor').value = activeProb.starterCode;
+            if (cyberEditor) cyberEditor.setValue(activeProb.starterCode);
+            else document.getElementById('code-editor').value = activeProb.starterCode;
+
             document.getElementById('code-console').style.color = '#86efac';
-            document.getElementById('code-console').innerText = '# Viết lời giải Python rồi bấm "Nộp & Chấm Test-Case" hoặc "Phân Tích Từng Dòng Code"...';
+            document.getElementById('code-console').innerText = '# Viết lời giải Python ở khung Cyber IDE phía trên rồi bấm "Nộp & Chấm Test-Case"! Xem Code hoàn thành kế bên phần phân tích.';
             document.getElementById('tests-list').innerHTML = '';
-            document.getElementById('analysis-container').style.display = 'flex';
-            document.getElementById('ref-solution-box').style.display = 'none';
-            analyzeCurrentCode(false, false);
+
+            renderCompletedCodeSidePanel();
+            switchAnalysisMode('user', false);
+        }
+
+        function renderCompletedCodeSidePanel() {
+            if (!activeProb) return;
+            document.getElementById('completed-code-slot').innerHTML = PyArenaRunner.renderCompletedCodeHTML(
+                activeProb.solution,
+                activeProb,
+                {
+                    title: 'CODE HOÀN THÀNH (LỜI GIẢI CHUẨN)',
+                    showApplyBtn: true,
+                    showAnalyzeBtn: true,
+                    startBlurred: false
+                }
+            );
+        }
+
+        window.applyCompletedSolutionToEditor = function () {
+            if (!activeProb) return;
+            if (cyberEditor) cyberEditor.setValue(activeProb.solution);
+            else document.getElementById('code-editor').value = activeProb.solution;
+            PyArenaRunner.triggerVictoryBurst(document.getElementById('code-editor'));
+            switchAnalysisMode('user', false);
+            document.getElementById('code-editor').focus();
+        };
+
+        window.toggleRefDeepAnalysis = function () {
+            switchAnalysisMode(activeAnaMode === 'ref' ? 'user' : 'ref', true);
+        };
+
+        function switchAnalysisMode(mode, shouldScroll = false) {
+            activeAnaMode = mode;
+            document.getElementById('tab-ana-user').classList.toggle('active', mode === 'user');
+            document.getElementById('tab-ana-ref').classList.toggle('active', mode === 'ref');
+            analyzeCurrentCode(mode, shouldScroll);
         }
 
         function toggleHint() {
             const b = document.getElementById('p-hint-box');
             b.style.display = b.style.display === 'none' ? 'block' : 'none';
         }
-        function resetEditor() { if (activeProb) document.getElementById('code-editor').value = activeProb.starterCode; }
+        function resetEditor() {
+            if (!activeProb) return;
+            if (cyberEditor) cyberEditor.setValue(activeProb.starterCode);
+            else document.getElementById('code-editor').value = activeProb.starterCode;
+            analyzeCurrentCode('user', false);
+        }
 
         async function runCodeOnly() {
             const out = document.getElementById('code-console');
@@ -218,7 +396,7 @@
                 if (res.compileError) {
                     out.style.color = '#fda4af';
                     out.innerText = res.compileError;
-                    await analyzeCurrentCode(false);
+                    await analyzeCurrentCode('user', false);
                     return;
                 }
                 out.innerText = (res.stdout || '(Biên dịch & chạy thành công)') + `\n--- Kết quả: ${res.passedCount}/${res.totalCount} test (${res.ms}ms) ---`;
@@ -232,10 +410,12 @@
                 if (res.allPassed) {
                     SOLVED_MAP['code_' + activeProb.id] = true;
                     renderProblemList();
+                    PyArenaRunner.triggerVictoryBurst(tBox);
                     const win = document.createElement('div');
                     win.className = 'test-row t-pass';
-                    win.style.fontWeight = '800';
-                    win.innerText = '🏆 CHÍNH XÁC 100%! Đang tự động phân tích từng dòng code & so sánh với lời giải mẫu tối ưu bên dưới...';
+                    win.style.fontWeight = '900';
+                    win.style.boxShadow = '0 0 22px rgba(74, 222, 128, 0.35)';
+                    win.innerText = '🏆 CHÍNH XÁC 100%! Đối chiếu phân tích từng dòng code của bạn với Code hoàn thành kế bên nhé!';
                     tBox.prepend(win);
 
                     if (window.CQ_IS_LOGGED_IN) {
@@ -244,39 +424,31 @@
                             body: JSON.stringify({ challengeId: 'code_' + activeProb.id })
                         }).catch(() => {});
                     }
-                    await analyzeCurrentCode(true);
+                    await analyzeCurrentCode('user', true);
                 } else {
-                    await analyzeCurrentCode(false);
+                    await analyzeCurrentCode('user', false);
                 }
             } catch (e) { out.style.color = '#fda4af'; out.innerText = '❌ ' + e.message; }
         }
 
-        async function analyzeCurrentCode(showRefSolution = false, shouldScroll = true) {
+        async function analyzeCurrentCode(mode = 'user', shouldScroll = true) {
             if (!activeProb) return;
-            const code = document.getElementById('code-editor').value;
+            const targetCode = mode === 'ref' ? activeProb.solution : document.getElementById('code-editor').value;
+            const titleLbl = mode === 'ref'
+                ? 'PHÂN TÍCH TỪNG DÒNG — CODE HOÀN THÀNH TỐI ƯU'
+                : 'PHÂN TÍCH TỪNG DÒNG CODE CỦA BẠN';
             const st = document.getElementById('py-status');
             const wrap = document.getElementById('analysis-container');
-            wrap.style.display = 'flex';
-            document.getElementById('user-analysis-slot').innerHTML = `<div class="cq-hud-card" style="color:#00f2fe;">⏳ Đang phân tích từng dòng code...</div>`;
 
             try {
-                const userAna = await PyArenaRunner.analyzePythonCode(code, m => st.innerText = m, activeProb);
-                document.getElementById('user-analysis-slot').innerHTML = PyArenaRunner.renderAnalysisHTML(userAna, 'PHÂN TÍCH TỪNG DÒNG CODE CỦA BẠN');
-
-                const refBox = document.getElementById('ref-solution-box');
-                if (showRefSolution || SOLVED_MAP['code_' + activeProb.id]) {
-                    refBox.style.display = 'block';
-                    document.getElementById('ref-complexity').innerText = '⚡ Độ phức tạp chuẩn: ' + activeProb.complexity;
-                    const refAna = await PyArenaRunner.analyzePythonCode(activeProb.solution, m => st.innerText = m, activeProb);
-                    document.getElementById('ref-analysis-slot').innerHTML = PyArenaRunner.renderAnalysisHTML(refAna, 'PHÂN TÍCH TỪNG DÒNG — LỜI GIẢI MẪU TỐI ƯU');
-                }
+                const ana = await PyArenaRunner.analyzePythonCode(targetCode, m => st.innerText = m, activeProb);
+                document.getElementById('user-analysis-slot').innerHTML = PyArenaRunner.renderAnalysisHTML(ana, titleLbl);
                 if (shouldScroll) wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             } catch (e) {
                 document.getElementById('user-analysis-slot').innerHTML = `<div class="cq-hud-card" style="color:#fda4af;">❌ Lỗi phân tích: ${esc(e.message)}</div>`;
             }
         }
 
-        PyArenaRunner.enhanceEditorTextarea(document.getElementById('code-editor'), runCodeOnly);
         initProblems();
     </script>
 </body>
